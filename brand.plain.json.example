@@ -1,4 +1,18 @@
 {
   "airportName": "NodeUnion",
-  "airportUrl": "https://example.org/"
+  "airportUrl": "https://example.org/",
+  "ads": {
+    "enabled": false,
+    "bannerAndroid": "ca-app-pub-3940256099942544/6300978111",
+    "bannerIos": "...",
+    "interstitialAndroid": "ca-app-pub-3940256099942544/1033173712",
+    "interstitialIos": "...",
+    "nativeAndroid": "ca-app-pub-3940256099942544/2247696110",
+    "nativeIos": "...",
+    "appOpenAndroid": "ca-app-pub-3940256099942544/9257395921",
+    "appOpenIos": "...",
+    "interstitialDelaySeconds": 8,
+    "interstitialCooldownSeconds": 180,
+    "appOpenCooldownSeconds": 240
+  }
 }

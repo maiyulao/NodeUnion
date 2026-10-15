@@ -1,44 +1,31 @@
+import 'package:flutter/material.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/models/models.dart';
-import 'package:flutter/material.dart';
 
 class SubscriptionInfoView extends StatelessWidget {
   final SubscriptionInfo? subscriptionInfo;
-
   const SubscriptionInfoView({super.key, this.subscriptionInfo});
-
   @override
   Widget build(BuildContext context) {
-    if (subscriptionInfo == null) {
-      return Container();
-    }
-    if (subscriptionInfo?.total == 0) {
-      return Container();
-    }
-    final use = subscriptionInfo!.upload + subscriptionInfo!.download;
-    final total = subscriptionInfo!.total;
-    final progress = use / total;
-
-    final useShow = use.traffic.show;
-    final totalShow = total.traffic.show;
-    final expireShow =
-        subscriptionInfo?.expire != null && subscriptionInfo!.expire != 0
-        ? DateTime.fromMillisecondsSinceEpoch(
-            subscriptionInfo!.expire * 1000,
-          ).show
-        : appLocalizations.infiniteTime;
+    final info = subscriptionInfo;
+    final knownTotal = info != null && info.total > 0;
+    final used = info == null ? 0 : info.upload + info.download;
+    final expires = info != null && info.expire > 0
+        ? DateTime.fromMillisecondsSinceEpoch(info.expire * 1000).show
+        : toolText('unknown');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LinearProgressIndicator(
-          minHeight: 6,
-          value: progress,
-          backgroundColor: context.colorScheme.primary.opacity15,
-        ),
-        const SizedBox(height: 8),
+        if (knownTotal) ...[
+          LinearProgressIndicator(
+            value: (used / info.total).clamp(0.0, 1.0),
+            minHeight: 6,
+          ),
+          const SizedBox(height: 8),
+        ],
         Text(
-          '$useShow / $totalShow · $expireShow',
-          style: context.textTheme.labelMedium?.toLight,
+          '${knownTotal ? '${used.traffic.show} / ${info.total.traffic.show}' : toolText('unknown')} · $expires',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 4),
       ],

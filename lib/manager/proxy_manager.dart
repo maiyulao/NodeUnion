@@ -1,3 +1,5 @@
+import 'package:jichanglianmeng/common/common.dart';
+import 'package:jichanglianmeng/controller.dart';
 import 'package:jichanglianmeng/common/proxy.dart';
 import 'package:jichanglianmeng/models/models.dart';
 import 'package:jichanglianmeng/providers/state.dart';
@@ -15,28 +17,28 @@ class ProxyManager extends ConsumerStatefulWidget {
 
 class _ProxyManagerState extends ConsumerState<ProxyManager> {
   Future<void> _updateProxy(ProxyState proxyState) async {
+    if (toolRuntime.transitioning) return;
     final isStart = proxyState.isStart;
     final systemProxy = proxyState.systemProxy;
     final port = proxyState.port;
     if (isStart && systemProxy) {
-      proxy?.startProxy(port, proxyState.bassDomain);
+      if (await proxy?.startProxy(port, proxyState.bassDomain) != true) {
+        toolRuntime.failure.value = toolText('proxyFailed');
+        await appController.updateStatus(false);
+      }
     } else {
-      proxy?.stopProxy();
+      await proxy?.stopProxy();
     }
   }
 
   @override
   void initState() {
     super.initState();
-    ref.listenManual(
-      proxyStateProvider,
-      (prev, next) {
-        if (prev != next) {
-          _updateProxy(next);
-        }
-      },
-      fireImmediately: true,
-    );
+    ref.listenManual(proxyStateProvider, (prev, next) {
+      if (prev != next) {
+        _updateProxy(next);
+      }
+    }, fireImmediately: true);
   }
 
   @override

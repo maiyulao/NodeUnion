@@ -1,3 +1,4 @@
+import 'tool.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/models/models.dart';
@@ -9,6 +10,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'app.dart';
 import 'config.dart';
 import 'database.dart';
+import 'brand_config.dart';
 
 part 'generated/state.g.dart';
 
@@ -52,6 +54,7 @@ NavigationItemsState navigationItemsState(Ref ref) {
   final isInit = ref.watch(initProvider);
   return NavigationItemsState(
     value: navigation.getItems(
+      hasService: ref.watch(brandConfigProvider).hasValidAirportUrl,
       openLogs: openLogs,
       hasProxies: !isInit ? hasProfiles : hasProxies,
     ),
@@ -241,15 +244,18 @@ ProfilesState profilesState(Ref ref) {
 @riverpod
 GroupsState filterGroupsState(Ref ref, String query) {
   final currentGroups = ref.watch(currentGroupsStateProvider);
-  if (query.isEmpty) {
-    return currentGroups;
-  }
+  final region = ref.watch(nodeRegionProvider);
+  if (query.isEmpty && region == null) return currentGroups;
   final lowQuery = query.toLowerCase();
   final groups = currentGroups.value
       .map((group) {
         return group.copyWith(
           all: group.all
-              .where((proxy) => proxy.name.toLowerCase().contains(lowQuery))
+              .where(
+                (proxy) =>
+                    proxy.name.toLowerCase().contains(lowQuery) &&
+                    (region == null || proxyRegion(proxy.name) == region),
+              )
               .toList(),
         );
       })

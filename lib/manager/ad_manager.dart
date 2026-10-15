@@ -1,11 +1,12 @@
+import 'package:jichanglianmeng/state.dart';
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:jichanglianmeng/common/admob.dart';
 import 'package:jichanglianmeng/common/common.dart';
-import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/models/brand_config_ads.dart';
+import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/providers/ad.dart';
 import 'package:jichanglianmeng/providers/providers.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +30,7 @@ class _AdManagerState extends ConsumerState<AdManager>
   bool _isShowingFullScreenAd = false;
   DateTime? _lastInterstitialShownAt;
   DateTime? _lastAppOpenShownAt;
-  Timer? _interstitialTimer;
+  ProviderSubscription<PageLabel>? _navigationSub;
   ProviderSubscription<bool>? _canRequestSub;
   ProviderSubscription<bool>? _adsEnabledSub;
 
@@ -38,29 +39,35 @@ class _AdManagerState extends ConsumerState<AdManager>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _syncInitialVpnState();
-    _canRequestSub = ref.listenManual<bool>(
-      canRequestAdsProvider,
-      (previous, next) {
-        if (previous == next) {
-          return;
-        }
-        if (next) {
-          _scheduleInterstitial();
-          unawaited(_loadAppOpenAd());
-        } else {
-          _interstitialTimer?.cancel();
-        }
-      },
-      fireImmediately: true,
-    );
-    _adsEnabledSub = ref.listenManual<bool>(
-      adsEnabledProvider,
-      (previous, next) {
-        if (previous == true && next == false) {
-          _disposeAllAds();
-        }
-      },
-    );
+    _canRequestSub = ref.listenManual<bool>(canRequestAdsProvider, (
+      previous,
+      next,
+    ) {
+      if (previous == next) {
+        return;
+      }
+      if (next) {
+        unawaited(_loadAppOpenAd());
+      }
+    }, fireImmediately: true);
+    _navigationSub = ref.listenManual<PageLabel>(currentPageLabelProvider, (
+      previous,
+      next,
+    ) {
+      if (previous != next && next == PageLabel.tools && _canShowNow()) {
+        final ads = ref.read(brandConfigAdsProvider);
+        if (ads != null && ads.enabled)
+          unawaited(_loadAndShowInterstitial(ads));
+      }
+    });
+    _adsEnabledSub = ref.listenManual<bool>(adsEnabledProvider, (
+      previous,
+      next,
+    ) {
+      if (previous == true && next == false) {
+        _disposeAllAds();
+      }
+    });
   }
 
   @override
@@ -75,31 +82,24 @@ class _AdManagerState extends ConsumerState<AdManager>
     if (!mounted) {
       return;
     }
-    ref.read(hasSystemVpnProvider.notifier).setHasVpn(
-      results.contains(ConnectivityResult.vpn),
-    );
+    ref
+        .read(hasSystemVpnProvider.notifier)
+        .setHasVpn(results.contains(ConnectivityResult.vpn));
   }
 
   void _disposeAllAds() {
-    _interstitialTimer?.cancel();
     _disposeInterstitial();
     _disposeAppOpenAd();
   }
 
-  void _scheduleInterstitial() {
-    _interstitialTimer?.cancel();
-    final ads = ref.read(brandConfigAdsProvider);
-    if (ads == null || !ads.enabled) {
-      return;
-    }
-    final delay = Duration(seconds: ads.interstitialDelaySeconds);
-    _interstitialTimer = Timer(delay, () {
-      if (!mounted || !ref.read(canRequestAdsProvider)) {
-        return;
-      }
-      unawaited(_loadAndShowInterstitial(ads));
-    });
-  }
+  bool _canShowNow() =>
+      mounted &&
+      toolRuntime.canShowFullScreenAd &&
+      ref.read(initProvider) &&
+      ref.read(currentProfileProvider) != null &&
+      ref.read(currentPageLabelProvider) == PageLabel.tools &&
+      !(globalState.navigatorKey.currentState?.canPop() ?? false) &&
+      ref.read(canRequestAdsProvider);
 
   bool _canShowInterstitial(BrandConfigAds ads) {
     final lastShown = _lastInterstitialShownAt;
@@ -120,7 +120,8 @@ class _AdManagerState extends ConsumerState<AdManager>
   }
 
   Future<void> _loadAndShowInterstitial(BrandConfigAds ads) async {
-    if (_isInterstitialLoading ||
+    if (!_canShowNow() ||
+        _isInterstitialLoading ||
         _interstitialAd != null ||
         _isShowingFullScreenAd ||
         !_canShowInterstitial(ads)) {
@@ -138,7 +139,7 @@ class _AdManagerState extends ConsumerState<AdManager>
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
           _isInterstitialLoading = false;
-          if (!mounted || !ref.read(adsEnabledProvider)) {
+          if (!_canShowNow()) {
             ad.dispose();
             return;
           }
@@ -152,9 +153,6 @@ class _AdManagerState extends ConsumerState<AdManager>
               _interstitialAd = null;
               _isShowingFullScreenAd = false;
               _lastInterstitialShownAt = DateTime.now();
-              if (ref.read(canRequestAdsProvider)) {
-                _scheduleInterstitial();
-              }
             },
             onAdFailedToShowFullScreenContent: (ad, error) {
               commonPrint.log(
@@ -166,6 +164,7 @@ class _AdManagerState extends ConsumerState<AdManager>
               _isShowingFullScreenAd = false;
             },
           );
+          _isShowingFullScreenAd = true;
           ad.show();
         },
         onAdFailedToLoad: (error) {
@@ -207,7 +206,6 @@ class _AdManagerState extends ConsumerState<AdManager>
             return;
           }
           _appOpenAd = ad;
-          unawaited(_showAppOpenAdIfAvailable());
         },
         onAdFailedToLoad: (error) {
           _isAppOpenLoading = false;
@@ -221,7 +219,7 @@ class _AdManagerState extends ConsumerState<AdManager>
   }
 
   Future<void> _showAppOpenAdIfAvailable() async {
-    if (_isShowingFullScreenAd || !ref.read(adsEnabledProvider)) {
+    if (!_canShowNow() || _isShowingFullScreenAd) {
       return;
     }
     final ads = ref.read(brandConfigAdsProvider);
@@ -259,6 +257,7 @@ class _AdManagerState extends ConsumerState<AdManager>
         _isShowingFullScreenAd = false;
       },
     );
+    _isShowingFullScreenAd = true;
     await ad.show();
   }
 
@@ -277,7 +276,7 @@ class _AdManagerState extends ConsumerState<AdManager>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _interstitialTimer?.cancel();
+    _navigationSub?.close();
     _canRequestSub?.close();
     _adsEnabledSub?.close();
     _disposeAllAds();
@@ -321,8 +320,9 @@ class _AdBannerState extends ConsumerState<AdBanner> {
     _loadedAdUnitId = adUnitId;
 
     final width = MediaQuery.sizeOf(context).width.truncate();
-    final size =
-        await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
+    final size = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+      width,
+    );
     if (!mounted || size == null || !ref.read(canRequestAdsProvider)) {
       return;
     }

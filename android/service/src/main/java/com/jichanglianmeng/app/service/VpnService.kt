@@ -239,8 +239,9 @@ class VpnService : SystemVpnService(), IBaseService,
             State.options?.let {
                 handleStart(it)
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
             stop()
+            throw error
         }
     }
 

@@ -25,20 +25,7 @@ class _ProfilesViewState extends State<ProfilesView> {
   Function? applyConfigDebounce;
   bool _isUpdating = false;
 
-  void _handleShowAddExtendPage() {
-    showExtend(
-      globalState.navigatorKey.currentState!.context,
-      builder: (_, type) {
-        return AdaptiveSheetScaffold(
-          type: type,
-          body: AddProfileView(
-            context: globalState.navigatorKey.currentState!.context,
-          ),
-          title: '${appLocalizations.add}${appLocalizations.profile}',
-        );
-      },
-    );
-  }
+  void _handleShowAddExtendPage() => showProfileImport(context);
 
   Future<void> _updateProfiles(List<Profile> profiles) async {
     if (_isUpdating == true) {
@@ -108,12 +95,12 @@ class _ProfilesViewState extends State<ProfilesView> {
         final spacing = 14.mAp;
         return CommonScaffold(
           isLoading: isLoading,
-          title: appLocalizations.profiles,
+          title: toolText('subscriptions'),
           floatingActionButton: _buildFAB(),
           actions: _buildActions(state.profiles),
           body: state.profiles.isEmpty
               ? NullStatus(
-                  label: appLocalizations.nullProfileDesc,
+                  label: toolText('emptyHint'),
                   illustration: ProfileEmptyIllustration(),
                 )
               : Align(
@@ -138,10 +125,9 @@ class _ProfilesViewState extends State<ProfilesView> {
                               profile: state.profiles[i],
                               groupValue: state.currentProfileId,
                               onChanged: (profileId) {
-                                ref
-                                        .read(currentProfileIdProvider.notifier)
-                                        .value =
-                                    profileId;
+                                appController.safeRun(
+                                  () => appController.selectProfile(profileId),
+                                );
                               },
                             ),
                           ),
@@ -216,8 +202,11 @@ class ProfileItem extends StatelessWidget {
     final subscriptionInfo = profile.subscriptionInfo;
     return [
       const SizedBox(height: 8),
-      if (subscriptionInfo != null)
-        SubscriptionInfoView(subscriptionInfo: subscriptionInfo),
+      Text(
+        Uri.tryParse(profile.url)?.host ?? '',
+        style: Theme.of(context).textTheme.labelSmall,
+      ),
+      SubscriptionInfoView(subscriptionInfo: subscriptionInfo),
       Text(
         profile.lastUpdateDate?.lastUpdateTimeDesc ?? '',
         style: context.textTheme.labelMedium?.toLighter,
@@ -388,6 +377,15 @@ class ProfileItem extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (profile.id == groupValue)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Icon(
+                    Icons.check_circle,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 20,
+                  ),
+                ),
               Text(
                 profile.realLabel,
                 style: context.textTheme.titleMedium,

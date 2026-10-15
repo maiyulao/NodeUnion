@@ -49,3 +49,6 @@ export 'utils.dart';
 export 'window.dart';
 export 'webview_environment.dart';
 export 'yaml.dart';
+
+export 'tool_runtime.dart';
+export 'tool_strings.dart';

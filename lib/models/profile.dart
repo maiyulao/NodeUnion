@@ -25,12 +25,14 @@ abstract class SubscriptionInfo with _$SubscriptionInfo {
       _$SubscriptionInfoFromJson(json);
 
   factory SubscriptionInfo.formHString(String? info) {
-    if (info == null) return const SubscriptionInfo();
-    final list = info.split(';');
-    Map<String, int?> map = {};
-    for (final i in list) {
-      final keyValue = i.trim().split('=');
-      map[keyValue[0]] = int.tryParse(keyValue[1]);
+    if (info == null || info.trim().isEmpty) return const SubscriptionInfo();
+    final map = <String, int?>{};
+    for (final entry in info.split(';')) {
+      final separator = entry.indexOf('=');
+      if (separator <= 0) continue;
+      final key = entry.substring(0, separator).trim();
+      final value = int.tryParse(entry.substring(separator + 1).trim());
+      if (value != null && value >= 0) map[key] = value;
     }
     return SubscriptionInfo(
       upload: map['upload'] ?? 0,
@@ -168,7 +170,11 @@ extension ProfileExtension on Profile {
 
   bool get realAutoUpdate => url.isEmpty == true ? false : autoUpdate;
 
-  String get realLabel => label.takeFirstValid([id.toString()]);
+  String get realLabel => label.isEmpty || label == id.toString()
+      ? (url.isEmpty
+            ? appLocalizations.file
+            : Uri.tryParse(url)?.host ?? appLocalizations.profile)
+      : label;
 
   String get fileName => '$id.yaml';
 
@@ -226,15 +232,16 @@ extension ProfileExtension on Profile {
   Future<Profile> saveFile(Uint8List bytes) async {
     final path = await appPath.tempFilePath;
     final tempFile = File(path);
-    await tempFile.safeWriteAsBytes(bytes);
-    final message = await coreController.validateConfig(path);
-    if (message.isNotEmpty) {
-      throw message;
+    try {
+      await tempFile.safeWriteAsBytes(bytes);
+      final message = await coreController.validateConfig(path);
+      if (message.isNotEmpty) throw StateError(message);
+      final mFile = await file;
+      await tempFile.copy(mFile.path);
+      return copyWith(lastUpdateDate: DateTime.now());
+    } finally {
+      await tempFile.safeDelete();
     }
-    final mFile = await file;
-    await tempFile.copy(mFile.path);
-    await tempFile.safeDelete();
-    return copyWith(lastUpdateDate: DateTime.now());
   }
 
   Future<Profile> saveFileWithPath(String path) async {

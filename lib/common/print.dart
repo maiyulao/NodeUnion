@@ -1,3 +1,4 @@
+import 'tool_runtime.dart';
 import 'package:jichanglianmeng/controller.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/models/models.dart';
@@ -14,7 +15,7 @@ class CommonPrint {
   }
 
   void log(String? text, {LogLevel logLevel = LogLevel.info}) {
-    final payload = '[APP] $text';
+    final payload = redactDiagnosticText('[APP] $text');
     debugPrint(payload);
     if (!appController.isAttach) {
       return;

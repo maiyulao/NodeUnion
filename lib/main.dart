@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -14,6 +16,12 @@ import 'common/common.dart';
 Future<void> main() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
+    await linkManager.captureInitialLink();
+    LicenseRegistry.addLicense(() async* {
+      yield LicenseEntryWithLineBreaks([
+        'mihomo / Clash.Meta',
+      ], await rootBundle.loadString('assets/licenses/mihomo.txt'));
+    });
     if (AdMobConfig.isSupportedPlatform) {
       await MobileAds.instance.initialize();
     }

@@ -71,22 +71,22 @@ class AppLocalizations {
 
   /// `Dashboard`
   String get dashboard {
-    return Intl.message('Dashboard', name: 'dashboard', desc: '', args: []);
+    return Intl.message('Connect', name: 'dashboard', desc: '', args: []);
   }
 
   /// `Proxies`
   String get proxies {
-    return Intl.message('Proxies', name: 'proxies', desc: '', args: []);
+    return Intl.message('Nodes', name: 'proxies', desc: '', args: []);
   }
 
   /// `Profile`
   String get profile {
-    return Intl.message('Profile', name: 'profile', desc: '', args: []);
+    return Intl.message('Subscription', name: 'profile', desc: '', args: []);
   }
 
   /// `Profiles`
   String get profiles {
-    return Intl.message('Profiles', name: 'profiles', desc: '', args: []);
+    return Intl.message('Subscriptions', name: 'profiles', desc: '', args: []);
   }
 
   /// `Airport`
@@ -136,7 +136,7 @@ class AppLocalizations {
 
   /// `Tools`
   String get tools {
-    return Intl.message('Tools', name: 'tools', desc: '', args: []);
+    return Intl.message('Settings', name: 'tools', desc: '', args: []);
   }
 
   /// `Logs`
@@ -969,10 +969,10 @@ class AppLocalizations {
     );
   }
 
-  /// `A subscription proxy client forked from FlClash, with built-in access to proxy service providers.`
+  /// `Cross-platform proxy connections and network tools.`
   String get desc {
     return Intl.message(
-      'A subscription proxy client forked from FlClash, with built-in access to proxy service providers.',
+      'Cross-platform proxy connections and network tools.',
       name: 'desc',
       desc: '',
       args: [],

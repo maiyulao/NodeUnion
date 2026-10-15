@@ -1,137 +1,90 @@
-import 'package:jichanglianmeng/common/common.dart';
-import 'package:jichanglianmeng/controller.dart';
-import 'package:jichanglianmeng/enum/enum.dart';
-import 'package:jichanglianmeng/providers/database.dart';
-import 'package:jichanglianmeng/providers/providers.dart';
-import 'package:jichanglianmeng/state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jichanglianmeng/common/common.dart';
+import 'package:jichanglianmeng/controller.dart';
+import 'package:jichanglianmeng/providers/providers.dart';
 
-class StartButton extends ConsumerStatefulWidget {
-  const StartButton({super.key});
-
+class StartButton extends ConsumerWidget {
+  final bool expanded;
+  const StartButton({super.key, this.expanded = false});
   @override
-  ConsumerState<StartButton> createState() => _StartButtonState();
-}
-
-class _StartButtonState extends ConsumerState<StartButton>
-    with SingleTickerProviderStateMixin {
-  AnimationController? _controller;
-  late Animation<double> _animation;
-  bool isStart = false;
-
-  @override
-  void initState() {
-    super.initState();
-    isStart = ref.read(isStartProvider);
-    _controller = AnimationController(
-      vsync: this,
-      value: isStart ? 1 : 0,
-      duration: const Duration(milliseconds: 200),
-    );
-    _animation = CurvedAnimation(
-      parent: _controller!,
-      curve: Curves.easeOutBack,
-    );
-    ref.listenManual(isStartProvider, (prev, next) {
-      if (next != isStart) {
-        isStart = next;
-        updateController();
-      }
-    }, fireImmediately: true);
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    _controller = null;
-    super.dispose();
-  }
-
-  void handleSwitchStart() {
-    isStart = !isStart;
-    updateController();
-    debouncer.call(FunctionTag.updateStatus, () {
-      appController.updateStatus(isStart, isInit: !ref.read(initProvider));
-    }, duration: commonDuration);
-  }
-
-  void updateController() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (isStart && mounted) {
-        _controller?.forward();
-      } else {
-        _controller?.reverse();
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasProfile = ref.watch(
-      profilesProvider.select((state) => state.isNotEmpty),
-    );
-    if (!hasProfile) {
-      return Container();
-    }
-    return Theme(
-      data: Theme.of(context).copyWith(
-        floatingActionButtonTheme: Theme.of(context).floatingActionButtonTheme
-            .copyWith(
-              sizeConstraints: BoxConstraints(minWidth: 56, maxWidth: 200),
-            ),
-      ),
-      child: AnimatedBuilder(
-        animation: _controller!.view,
-        builder: (_, child) {
-          final textWidth =
-              globalState.measure
-                  .computeTextSize(
-                    Text(
-                      utils.getTimeDifference(DateTime.now()),
-                      style: context.textTheme.titleMedium?.toSoftBold,
-                    ),
-                  )
-                  .width +
-              16;
-          return FloatingActionButton(
-            clipBehavior: Clip.antiAlias,
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-            heroTag: null,
-            onPressed: () {
-              handleSwitchStart();
-            },
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  height: 56,
-                  width: 56,
-                  alignment: Alignment.center,
-                  child: AnimatedIcon(
-                    icon: AnimatedIcons.play_pause,
-                    progress: _animation,
-                  ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final started = ref.watch(isStartProvider);
+    final initialized = ref.watch(initProvider);
+    final runTime = ref.watch(runTimeProvider);
+    return AnimatedBuilder(
+      animation: Listenable.merge([toolRuntime.phase, toolRuntime.busy]),
+      builder: (context, _) {
+        final phase = toolRuntime.phase.value;
+        final activePhase = phase == ConnectionPhase.disconnected && started
+            ? ConnectionPhase.connected
+            : phase;
+        final label = switch (activePhase) {
+          ConnectionPhase.disconnected => 'disconnected',
+          ConnectionPhase.preparing => 'preparing',
+          ConnectionPhase.awaitingPermission => 'permission',
+          ConnectionPhase.connecting => 'connecting',
+          ConnectionPhase.connected => 'connected',
+          ConnectionPhase.disconnecting => 'disconnecting',
+          ConnectionPhase.failed => 'failed',
+        };
+        final busy =
+            toolRuntime.transitioning ||
+            !initialized ||
+            toolRuntime.busy.value > 0;
+        final button = FilledButton.icon(
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          ),
+          onPressed: busy ? null : () => appController.updateStatus(!started),
+          icon: busy
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  started
+                      ? Icons.stop_rounded
+                      : Icons.power_settings_new_rounded,
                 ),
-                SizedBox(width: textWidth * _animation.value, child: child!),
-              ],
+          label: Text(
+            busy
+                ? toolText(label)
+                : toolText(started ? 'disconnect' : 'connect'),
+          ),
+        );
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              toolText(label),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-          );
-        },
-        child: Consumer(
-          builder: (_, ref, _) {
-            final runTime = ref.watch(runTimeProvider);
-            final text = utils.getTimeText(runTime);
-            return Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.visible,
-              style: Theme.of(context).textTheme.titleMedium?.toSoftBold
-                  .copyWith(color: context.colorScheme.onPrimaryContainer),
-            );
-          },
-        ),
-      ),
+            const SizedBox(height: 12),
+            button,
+            if (started)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  utils.getTimeText(runTime),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ValueListenableBuilder<String?>(
+              valueListenable: toolRuntime.failure,
+              builder: (_, failure, _) => failure == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(failure, textAlign: TextAlign.center),
+                    ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

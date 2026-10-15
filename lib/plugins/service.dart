@@ -30,6 +30,13 @@ class Service {
     methodChannel = const MethodChannel('$packageName/service');
     methodChannel.setMethodCallHandler((call) async {
       switch (call.method) {
+        case 'connectionStage':
+          final name = call.arguments as String?;
+          if (name == 'permission')
+            toolRuntime.phase.value = ConnectionPhase.awaitingPermission;
+          if (name == 'connecting')
+            toolRuntime.phase.value = ConnectionPhase.connecting;
+          break;
         case 'event':
           final data = call.arguments as String? ?? '';
           final result = ActionResult.fromJson(json.decode(data));

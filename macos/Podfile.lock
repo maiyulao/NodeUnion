@@ -184,7 +184,7 @@ SPEC CHECKSUMS:
   FirebaseCoreInternal: 37bee58388fc6d183f0ab1b32d69ae44f2cf8aad
   fjs: 3e2d70e0ed8c68fc79c0c46a4b850c281a1e7758
   flutter_inappwebview_macos: bdf207b8f4ebd58e86ae06cd96b147de99a67c9b
-  FlutterMacOS: d0db08ddef1a9af05a5ec4b724367152bb0500b1
+  FlutterMacOS: c232990155153907050900a2e175c7773903ba4e
   GoogleUtilities: 00c88b9a86066ef77f0da2fab05f65d7768ed8e1
   HotKey: 400beb7caa29054ea8d864c96f5ba7e5b4852277
   hotkey_manager_macos: 1e2edb0c7ae4fe67108af44a9d3445de41404160
@@ -202,6 +202,6 @@ SPEC CHECKSUMS:
   window_ext: cbf41f054296dcfb15a1cb53610ef3eab6311f13
   window_manager: e25faf20d88283a0d46e7b1a759d07261ca27575
 
-PODFILE CHECKSUM: f4e64defdfb520517df90092a029dc2a7d378221
+PODFILE CHECKSUM: 9e4a2d8308272d8b0f54bc6620ad799c5df98b50
 
 COCOAPODS: 1.16.2

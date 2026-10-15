@@ -1,3 +1,4 @@
+import 'tool_strings.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/models/models.dart';
 import 'package:jichanglianmeng/views/views.dart';
@@ -10,7 +11,13 @@ String pageLabelMessage(PageLabel label, {String? airportName}) {
       airportName.isNotEmpty) {
     return airportName;
   }
-  return Intl.message(label.name);
+  return switch (label) {
+    PageLabel.dashboard => toolText('connect'),
+    PageLabel.proxies => toolText('nodes'),
+    PageLabel.profiles => toolText('subscriptions'),
+    PageLabel.tools => toolText('settings'),
+    _ => Intl.message(label.name),
+  };
 }
 
 class Navigation {
@@ -19,6 +26,7 @@ class Navigation {
   List<NavigationItem> getItems({
     bool openLogs = false,
     bool hasProxies = false,
+    bool hasService = false,
   }) {
     return [
       NavigationItem(
@@ -33,9 +41,7 @@ class Navigation {
         label: PageLabel.proxies,
         builder: (_) =>
             const ProxiesView(key: GlobalObjectKey(PageLabel.proxies)),
-        modes: hasProxies
-            ? [NavigationItemMode.mobile, NavigationItemMode.desktop]
-            : [],
+        modes: [NavigationItemMode.mobile, NavigationItemMode.desktop],
       ),
       NavigationItem(
         icon: Icon(Icons.folder),
@@ -49,7 +55,9 @@ class Navigation {
         description: 'airportDesc',
         builder: (_) =>
             const AirportWebView(key: GlobalObjectKey(PageLabel.airport)),
-        modes: [NavigationItemMode.mobile, NavigationItemMode.desktop],
+        modes: hasService
+            ? [NavigationItemMode.mobile, NavigationItemMode.desktop]
+            : [],
       ),
       NavigationItem(
         icon: Icon(Icons.view_timeline),
@@ -57,7 +65,7 @@ class Navigation {
         builder: (_) =>
             const RequestsView(key: GlobalObjectKey(PageLabel.requests)),
         description: 'requestsDesc',
-        modes: [NavigationItemMode.desktop, NavigationItemMode.more],
+        modes: [NavigationItemMode.more],
       ),
       NavigationItem(
         icon: Icon(Icons.ballot),
@@ -65,7 +73,7 @@ class Navigation {
         builder: (_) =>
             const ConnectionsView(key: GlobalObjectKey(PageLabel.connections)),
         description: 'connectionsDesc',
-        modes: [NavigationItemMode.desktop, NavigationItemMode.more],
+        modes: [NavigationItemMode.more],
       ),
       NavigationItem(
         icon: Icon(Icons.storage),
@@ -80,9 +88,7 @@ class Navigation {
         label: PageLabel.logs,
         builder: (_) => const LogsView(key: GlobalObjectKey(PageLabel.logs)),
         description: 'logsDesc',
-        modes: openLogs
-            ? [NavigationItemMode.desktop, NavigationItemMode.more]
-            : [],
+        modes: [NavigationItemMode.more],
       ),
       NavigationItem(
         icon: Icon(Icons.construction),

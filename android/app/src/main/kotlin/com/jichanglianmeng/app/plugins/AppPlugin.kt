@@ -54,7 +54,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     private lateinit var scope: CoroutineScope
 
-    private var vpnPrepareCallback: (suspend () -> Unit)? = null
+    private var vpnPrepareCallback: (suspend (Boolean) -> Unit)? = null
 
     private var requestNotificationCallback: (() -> Unit)? = null
 
@@ -257,7 +257,9 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 invokeRequestNotificationCallback()
                 return
             }
-            activityRef?.get()?.let {
+            val activity = activityRef?.get()
+            if (activity == null) { invokeRequestNotificationCallback(); return }
+            activity.let {
                 ActivityCompat.requestPermissions(
                     it,
                     arrayOf(Manifest.permission.POST_NOTIFICATIONS),
@@ -276,7 +278,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         requestNotificationCallback = null
     }
 
-    fun prepare(needPrepare: Boolean, callBack: (suspend () -> Unit)) {
+    fun prepare(needPrepare: Boolean, callBack: (suspend (Boolean) -> Unit)) {
         vpnPrepareCallback = callBack
         if (!needPrepare) {
             invokeVpnPrepareCallback()
@@ -284,16 +286,19 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         }
         val intent = VpnService.prepare(GlobalState.application)
         if (intent != null) {
-            activityRef?.get()?.startActivityForResult(intent, VPN_PERMISSION_REQUEST_CODE)
+            val activity = activityRef?.get()
+            if (activity == null) invokeVpnPrepareCallback(false)
+            else activity.startActivityForResult(intent, VPN_PERMISSION_REQUEST_CODE)
             return
         }
         invokeVpnPrepareCallback()
     }
 
-    fun invokeVpnPrepareCallback() {
+    fun invokeVpnPrepareCallback(granted: Boolean = true) {
         GlobalState.launch {
-            vpnPrepareCallback?.invoke()
+            val callback = vpnPrepareCallback
             vpnPrepareCallback = null
+            callback?.invoke(granted)
         }
     }
 
@@ -389,7 +394,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        activityRef = WeakReference(binding.activity)
+        onAttachedToActivity(binding)
     }
 
     override fun onDetachedFromActivity() {
@@ -399,11 +404,10 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     private fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         if (requestCode == VPN_PERMISSION_REQUEST_CODE) {
-            if (resultCode == FlutterActivity.RESULT_OK) {
-                invokeVpnPrepareCallback()
-            }
+            invokeVpnPrepareCallback(resultCode == FlutterActivity.RESULT_OK)
+            return true
         }
-        return true
+        return false
     }
 
     private fun onRequestPermissionsResultListener(

@@ -27,11 +27,13 @@ class RemoteService : Service(),
     private fun handleStopService(result: IResultInterface) {
         launch {
             runLock.withLock {
-                delegate?.useService { service ->
-                    service.stop()
+                val stopped = delegate?.useService { service -> service.stop() }
+                if (stopped == null || stopped.isSuccess) {
                     delegate?.unbind()
+                    delegate = null
+                    intent = null
+                    State.runTime = 0
                 }
-                State.runTime = 0
                 result.onResult(0)
             }
         }
@@ -62,12 +64,14 @@ class RemoteService : Service(),
                     intent = nextIntent
                     delegate?.bind()
                 }
-                delegate?.useService { service ->
-                    service.start()
-                }
-                State.runTime = when (runTime != 0L) {
-                    true -> runTime
-                    false -> System.currentTimeMillis()
+                val started = delegate?.useService { service -> service.start() }?.isSuccess == true
+                State.runTime = if (started) {
+                    if (runTime != 0L) runTime else System.currentTimeMillis()
+                } else {
+                    delegate?.unbind()
+                    delegate = null
+                    intent = null
+                    0L
                 }
                 result.onResult(State.runTime)
             }

@@ -1,6 +1,6 @@
 # NodeUnion
 
-A cross-platform proxy client forked from [FlClash](https://github.com/chen08209/FlClash), tailored for proxy-provider (“airport”) operators. It keeps the full Clash.Meta (mihomo) stack while adding a remote brand config for the provider portal and optional ads.
+A cross-platform proxy connection and network utility. Manage subscriptions from multiple services and local configurations, select nodes, connect, and diagnose networking.
 
 **Languages:** [中文](README.zh.md) · English
 
@@ -16,15 +16,16 @@ Official Telegram: [t.me/NodeUnion](http://t.me/NodeUnion)
 
 ## Features
 
-- **Full proxy stack**: profile import/edit, nodes and policy groups, rules and DNS, connections and traffic stats (inherited from FlClash)
-- **Built-in provider WebView**: loads the provider site from brand config; navigation can show a custom provider name
+- **Four main pages**: Connect, Nodes, Subscriptions, and Settings, with diagnostics and advanced controls grouped in Settings
+- **General imports**: URL, clipboard, QR, local files, and protocol links; duplicate subscription updates and rollback on failed switches
+- **Optional services**: configured service entries live in Settings; Linux opens the system browser
 - **Remote brand config**: compile-time injection of encrypted config URLs and key; multi-CDN racing fetch with local cache
 - **Optional AdMob**: remotely toggle banner, interstitial, native, and app-open ads plus cooldown rules via brand config
 - **i18n**: Chinese, English, Japanese, Russian
 
 ## Relationship to FlClash
 
-This project forks FlClash and adds a provider WebView, brand configuration, and ad modules on top of the core proxy stack. Credits and dependency notes are in the in-app About screen. When using or redistributing, comply with FlClash, Clash.Meta, and related dependency licenses.
+This project forks FlClash and adds a provider WebView, brand configuration, and ad modules on top of the core proxy stack. Credits and dependency notes are in the in-app About → Open-source licenses screen. When using or redistributing, comply with FlClash, Clash.Meta, and related dependency licenses.
 
 ## Quick start
 
@@ -32,6 +33,7 @@ This project forks FlClash and adds a provider WebView, brand configuration, and
 
 - [Flutter](https://flutter.dev/) SDK **>= 3.8.0**
 - [Go](https://go.dev/) (to build the Clash.Meta core)
+- The macOS client requires macOS 12.0 or later
 - Native toolchains for your target platform (Android SDK, Visual Studio, Xcode for macOS desktop, etc.)
 
 ### Clone and dependencies
@@ -54,7 +56,7 @@ dart run setup.dart android   # or linux / windows / macos
 
 ### Run locally
 
-Without brand defines, proxy features still work, but the Airport tab shows a not-configured state:
+Without brand defines, proxy features still work and optional service entries are hidden:
 
 ```bash
 flutter run
@@ -148,11 +150,14 @@ After running `dart run setup.dart <platform>`:
 | Platform | Example command |
 |----------|-----------------|
 | Android APK | `dart run setup.dart android` |
+| Android AAB (Google Play) | `dart run setup.dart android --format aab` |
 | Windows | `dart run setup.dart windows` |
 | macOS | `dart run setup.dart macos` |
 | Linux | `dart run setup.dart linux --arch <arm64 or amd64>` |
 
 `setup.dart` uses [flutter_distributor](https://github.com/leanflutter/flutter_distributor) to produce artifacts (`apk`, `exe`, `deb`, `dmg`, etc.) and passes `dart-define` values from `env.json` into the Flutter build.
+
+AAB builds include all supported Android architectures by default and automatically inject `env.json`. Configure release signing with your upload keystore in `android/key.properties` before building for Google Play; AAB builds do not fall back to debug signing.
 
 Core only, no app package:
 

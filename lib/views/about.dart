@@ -6,6 +6,7 @@ import 'package:jichanglianmeng/providers/config.dart';
 import 'package:jichanglianmeng/state.dart';
 import 'package:jichanglianmeng/widgets/list.dart';
 import 'package:jichanglianmeng/widgets/scaffold.dart';
+import 'package:jichanglianmeng/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -64,7 +65,7 @@ class AboutView extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildThanksSection(BuildContext context) {
+  static List<Widget> _buildThanksSection(BuildContext context) {
     return generateSection(
       separated: false,
       title: appLocalizations.thanksOriginalProject,
@@ -119,16 +120,11 @@ class AboutView extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
               const SizedBox(height: 8),
-              // SingleChildScrollView(
-              //   scrollDirection: Axis.horizontal,
-              //   child: Wrap(
-              //     spacing: 24,
-              //     children: [
-              //       for (final contributor in _originalContributors)
-              //         Avatar(contributor: contributor),
-              //     ],
-              //   ),
-              // ),
+              for (final contributor in _originalContributors)
+                TextButton(
+                  onPressed: () => globalState.openUrl(contributor.link),
+                  child: Text(contributor.name),
+                ),
             ],
           ),
         ),
@@ -193,7 +189,27 @@ class AboutView extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      ..._buildThanksSection(context),
+      ...generateSection(
+        title: 'NodeUnion',
+        items: [
+          ListItem(
+            title: Text(toolText('project')),
+            trailing: const Icon(Icons.launch),
+            onTap: () =>
+                globalState.openUrl('https://github.com/$forkRepository'),
+          ),
+          ListItem(
+            title: Text(toolText('community')),
+            trailing: const Icon(Icons.launch),
+            onTap: () => globalState.openUrl(forkTelegramUrl),
+          ),
+          ListItem(
+            title: Text(toolText('licenses')),
+            leading: const Icon(Icons.code),
+            onTap: () => BaseNavigator.push(context, const OpenSourceView()),
+          ),
+        ],
+      ),
       ..._buildMoreSection(context),
     ];
     return BaseScaffold(
@@ -204,6 +220,29 @@ class AboutView extends StatelessWidget {
       ),
     );
   }
+}
+
+class OpenSourceView extends StatelessWidget {
+  const OpenSourceView({super.key});
+  @override
+  Widget build(BuildContext context) => BaseScaffold(
+    title: toolText('licenses'),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        ...AboutView._buildThanksSection(context),
+        ListTile(
+          title: Text(toolText('licenses')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showLicensePage(
+            context: context,
+            applicationName: appName,
+            applicationVersion: globalState.packageInfo.version,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class Avatar extends StatelessWidget {

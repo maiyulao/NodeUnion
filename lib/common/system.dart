@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
@@ -42,7 +43,7 @@ class System {
   }
 
   Future<bool> checkIsAdmin() async {
-    final corePath = appPath.corePath.replaceAll(' ', '\\\\ ');
+    final corePath = appPath.corePath;
     if (system.isWindows) {
       final result = await windows?.checkService();
       return result == WindowsHelperServiceStatus.running;
@@ -68,7 +69,7 @@ class System {
     if (system.isAndroid) {
       return AuthorizeCode.error;
     }
-    final corePath = appPath.corePath.replaceAll(' ', '\\\\ ');
+    final corePath = appPath.corePath;
     final isAdmin = await checkIsAdmin();
     if (isAdmin) {
       return AuthorizeCode.none;
@@ -83,10 +84,11 @@ class System {
     }
 
     if (system.isMacOS) {
-      final shell = 'chown root:admin $corePath; chmod +sx $corePath';
+      final quoted = "'${corePath.replaceAll("'", "'\"'\"'")}'";
+      final shell = 'chown root:admin $quoted && chmod +sx $quoted';
       final arguments = [
         '-e',
-        'do shell script "$shell" with administrator privileges',
+        'do shell script ${json.encode(shell)} with administrator privileges',
       ];
       final result = await Process.run('osascript', arguments);
       if (result.exitCode != 0) {
@@ -94,7 +96,6 @@ class System {
       }
       return AuthorizeCode.success;
     } else if (Platform.isLinux) {
-      final shell = Platform.environment['SHELL'] ?? 'bash';
       final password = await globalState.showCommonDialog<String>(
         child: InputDialog(
           obscureText: true,
@@ -102,13 +103,17 @@ class System {
           value: '',
         ),
       );
-      final arguments = [
-        '-c',
-        'echo "$password" | sudo -S chown root:root "$corePath" && echo "$password" | sudo -S chmod +sx "$corePath"',
-      ];
-      final result = await Process.run(shell, arguments);
-      if (result.exitCode != 0) {
-        return AuthorizeCode.error;
+      if (password == null || password.isEmpty) return AuthorizeCode.error;
+      for (final args in [
+        ['chown', 'root:root', corePath],
+        ['chmod', '+sx', corePath],
+      ]) {
+        final process = await Process.start('sudo', ['-S', '-p', '', ...args]);
+        process.stdin.writeln(password);
+        await process.stdin.close();
+        process.stdout.drain<void>();
+        process.stderr.drain<void>();
+        if (await process.exitCode != 0) return AuthorizeCode.error;
       }
       return AuthorizeCode.success;
     }
@@ -248,6 +253,7 @@ class Windows {
       'create',
       appHelperService,
       'binPath= "${appPath.helperPath}"',
+      'DisplayName= "NodeUnion Helper Service"',
       'start= auto',
       '&&',
       'sc',

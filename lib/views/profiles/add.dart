@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/controller.dart';
 import 'package:jichanglianmeng/pages/scan.dart';
@@ -5,22 +6,42 @@ import 'package:jichanglianmeng/state.dart';
 import 'package:jichanglianmeng/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 
+void showProfileImport(BuildContext context) {
+  toolRuntime.enter();
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) => SafeArea(
+      child: SizedBox(height: 330, child: AddProfileView(context: context)),
+    ),
+  ).whenComplete(toolRuntime.leave);
+}
+
 class AddProfileView extends StatelessWidget {
   final BuildContext context;
 
   const AddProfileView({super.key, required this.context});
 
   Future<void> _handleAddProfileFormFile() async {
-    appController.addProfileFormFile();
+    await appController.safeRun(appController.addProfileFormFile);
+    if (context.mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _handleAddProfileFormURL(String url) async {
-    appController.addProfileFormURL(url);
+    await appController.safeRun(() => appController.addProfileFormURL(url));
+    if (context.mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _toScan() async {
     if (system.isDesktop) {
-      appController.addProfileFormQrCode();
+      await appController.safeRun(appController.addProfileFormQrCode);
+      if (context.mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
       return;
     }
     final url = await BaseNavigator.push(context, const ScanPage());
@@ -58,6 +79,14 @@ class AddProfileView extends StatelessWidget {
   Widget build(context) {
     return ListView(
       children: [
+        ListItem(
+          leading: const Icon(Icons.content_paste),
+          title: Text(toolText('clipboard')),
+          onTap: () async {
+            final data = await Clipboard.getData(Clipboard.kTextPlain);
+            if (data?.text != null) await _handleAddProfileFormURL(data!.text!);
+          },
+        ),
         ListItem(
           leading: const Icon(Icons.qr_code_sharp),
           title: Text(appLocalizations.qrcode),

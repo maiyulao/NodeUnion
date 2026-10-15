@@ -49,6 +49,10 @@ android {
 
     buildTypes {
         release {
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
@@ -72,4 +76,12 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics.ndk)
     implementation(libs.firebase.analytics)
+}
+
+// Local package validation can skip the network-only mapping upload.
+// Release builds keep uploading unless this Gradle property is explicitly set.
+tasks.matching { it.name == "uploadCrashlyticsMappingFileRelease" }.configureEach {
+    onlyIf {
+        providers.gradleProperty("nodeunionSkipCrashlyticsUpload").orNull != "true"
+    }
 }

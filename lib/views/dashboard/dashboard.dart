@@ -1,400 +1,266 @@
-import 'dart:math';
-
-import 'package:defer_pointer/defer_pointer.dart';
+import 'package:jichanglianmeng/models/models.dart';
 import 'package:jichanglianmeng/common/admob.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/controller.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/manager/ad_manager.dart';
 import 'package:jichanglianmeng/providers/providers.dart';
-import 'package:jichanglianmeng/state.dart';
 import 'package:jichanglianmeng/widgets/widgets.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:jichanglianmeng/widgets/tool_card.dart';
+import 'package:jichanglianmeng/views/profiles/add.dart';
+import 'diagnostics.dart';
 import 'widgets/start_button.dart';
 
-typedef _IsEditWidgetBuilder = Widget Function(bool isEdit);
-
-class DashboardView extends ConsumerStatefulWidget {
+class DashboardView extends ConsumerWidget {
   const DashboardView({super.key});
-
   @override
-  ConsumerState<DashboardView> createState() => _DashboardViewState();
-}
-
-class _DashboardViewState extends ConsumerState<DashboardView> {
-  final key = GlobalKey<SuperGridState>();
-  final _isEditNotifier = ValueNotifier<bool>(false);
-  final _addedWidgetsNotifier = ValueNotifier<List<GridItem>>([]);
-
-  @override
-  dispose() {
-    _isEditNotifier.dispose();
-    _addedWidgetsNotifier.dispose();
-    super.dispose();
-  }
-
-  Widget _buildIsEdit(_IsEditWidgetBuilder builder) {
-    return ValueListenableBuilder(
-      valueListenable: _isEditNotifier,
-      builder: (_, isEdit, _) {
-        return builder(isEdit);
-      },
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(currentProfileProvider);
+    final groups = ref.watch(currentGroupsStateProvider).value;
+    final groupName =
+        (groups.where((g) => g.name == profile?.currentGroupName).firstOrNull ??
+                groups.firstOrNull)
+            ?.name;
+    final mode = ref.watch(patchClashConfigProvider.select((v) => v.mode));
+    final node = mode == Mode.direct
+        ? 'DIRECT'
+        : groupName == null
+        ? '—'
+        : ref.watch(realSelectedProxyStateProvider(groupName)).proxyName;
+    final traffic = ref.watch(trafficsProvider).list;
+    final total = ref.watch(totalTrafficProvider);
+    final theme = Theme.of(context);
+    final heroForeground = ToolCard.foregroundFor(
+      theme.colorScheme.primaryContainer,
+      theme.colorScheme.onPrimaryContainer,
     );
-  }
-
-  Future<void> _handleConnection() async {
-    final coreStatus = ref.read(coreStatusProvider);
-    if (coreStatus == CoreStatus.connecting) {
-      return;
-    }
-    final tip = coreStatus == CoreStatus.connected
-        ? appLocalizations.forceRestartCoreTip
-        : appLocalizations.restartCoreTip;
-    final res = await globalState.showMessage(message: TextSpan(text: tip));
-    if (res != true) {
-      return;
-    }
-    appController.restartCore();
-  }
-
-  List<Widget> _buildActions(bool isEdit) {
-    return [
-      if (!isEdit)
-        Consumer(
-          builder: (_, ref, _) {
-            final coreStatus = ref.watch(coreStatusProvider);
-            return Tooltip(
-              message: appLocalizations.coreStatus,
-              child: FadeScaleBox(
-                alignment: Alignment.centerRight,
-                child: coreStatus == CoreStatus.connected
-                    ? IconButton.filled(
-                        visualDensity: VisualDensity.compact,
-                        iconSize: 20,
-                        padding: EdgeInsets.zero,
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.greenAccent,
-                          foregroundColor: switch (Theme.brightnessOf(
-                            context,
-                          )) {
-                            Brightness.light =>
-                              context.colorScheme.onSurfaceVariant,
-                            Brightness.dark =>
-                              context.colorScheme.onPrimaryFixedVariant,
-                          },
-                        ),
-                        onPressed: _handleConnection,
-                        icon: Icon(Icons.check, fontWeight: FontWeight.w900),
-                      )
-                    : FilledButton.icon(
-                        key: ValueKey(coreStatus),
-                        onPressed: _handleConnection,
-                        style: FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          backgroundColor: switch (coreStatus) {
-                            CoreStatus.connecting => null,
-                            CoreStatus.connected => Colors.greenAccent,
-                            CoreStatus.disconnected =>
-                              context.colorScheme.error,
-                          },
-                          foregroundColor: switch (coreStatus) {
-                            CoreStatus.connecting => null,
-                            CoreStatus.connected => switch (Theme.brightnessOf(
-                              context,
-                            )) {
-                              Brightness.light =>
-                                context.colorScheme.onSurfaceVariant,
-                              Brightness.dark => null,
-                            },
-                            CoreStatus.disconnected =>
-                              context.colorScheme.onError,
-                          },
-                        ),
-                        icon: SizedBox(
-                          height: globalState.measure.bodyMediumHeight,
-                          width: globalState.measure.bodyMediumHeight,
-                          child: switch (coreStatus) {
-                            CoreStatus.connecting => Padding(
-                              padding: EdgeInsets.all(2),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 3,
-                                color: context.colorScheme.onPrimary,
-                                backgroundColor: Colors.transparent,
-                              ),
-                            ),
-                            CoreStatus.connected => Icon(
-                              Icons.check_sharp,
-                              fontWeight: FontWeight.w900,
-                            ),
-                            CoreStatus.disconnected => Icon(
-                              Icons.restart_alt_sharp,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          },
-                        ),
-                        label: Text(switch (coreStatus) {
-                          CoreStatus.connecting => appLocalizations.connecting,
-                          CoreStatus.connected => appLocalizations.connected,
-                          CoreStatus.disconnected =>
-                            appLocalizations.disconnected,
-                        }),
-                      ),
-              ),
-            );
-          },
+    return CommonScaffold(
+      title: toolText('connect'),
+      actions: [
+        IconButton(
+          tooltip: toolText('diagnostics'),
+          icon: const Icon(Icons.monitor_heart_outlined),
+          onPressed: () =>
+              BaseNavigator.push(context, const DiagnosticDashboardView()),
         ),
-      if (isEdit)
-        ValueListenableBuilder(
-          valueListenable: _addedWidgetsNotifier,
-          builder: (_, addedChildren, child) {
-            if (addedChildren.isEmpty) {
-              return Container();
-            }
-            return child!;
-          },
-          child: IconButton(
-            onPressed: () {
-              _showAddWidgetsModal();
-            },
-            icon: Icon(Icons.add_circle),
-          ),
-        ),
-      FadeRotationScaleBox(
-        child: isEdit
-            ? IconButton(
-                key: ValueKey(true),
-                icon: Icon(Icons.save, key: ValueKey('save-icon')),
-                onPressed: _handleUpdateIsEdit,
-              )
-            : IconButton(
-                key: ValueKey(false),
-                icon: Icon(Icons.edit, key: ValueKey('edit-icon')),
-                onPressed: _handleUpdateIsEdit,
-              ),
-      ),
-    ];
-  }
-
-  void _showAddWidgetsModal() {
-    showSheet(
-      builder: (_, type) {
-        return ValueListenableBuilder(
-          valueListenable: _addedWidgetsNotifier,
-          builder: (_, value, _) {
-            return AdaptiveSheetScaffold(
-              type: type,
-              body: _AddDashboardWidgetModal(
-                items: value,
-                onAdd: (gridItem) {
-                  key.currentState?.handleAdd(gridItem);
-                },
-              ),
-              title: appLocalizations.add,
-            );
-          },
-        );
-      },
-      context: context,
-    );
-  }
-
-  Future<void> _handleUpdateIsEdit() async {
-    if (_isEditNotifier.value == true) {
-      await _handleSave();
-    }
-    _isEditNotifier.value = !_isEditNotifier.value;
-  }
-
-  Future<void> _handleSave() async {
-    final currentState = key.currentState;
-    if (currentState == null) {
-      return;
-    }
-    if (mounted) {
-      await currentState.isTransformCompleter;
-      final dashboardWidgets = currentState.children
-          .map((item) => DashboardWidget.getDashboardWidget(item))
-          .toList();
-      ref
-          .read(appSettingProvider.notifier)
-          .update(
-            (state) => state.copyWith(dashboardWidgets: dashboardWidgets),
-          );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dashboardState = ref.watch(dashboardStateProvider);
-    final columns = max(4 * ((dashboardState.contentWidth / 280).ceil()), 8);
-    final spacing = 14.mAp;
-    final children = [
-      ...dashboardState.dashboardWidgets
-          .where(
-            (item) => item.platforms.contains(SupportPlatform.currentPlatform),
-          )
-          .map((item) => item.widget),
-    ];
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _addedWidgetsNotifier.value = DashboardWidget.values
-          .where(
-            (item) =>
-                !children.contains(item.widget) &&
-                item.platforms.contains(SupportPlatform.currentPlatform),
-          )
-          .map((item) => item.widget)
-          .toList();
-    });
-    return _buildIsEdit(
-      (isEdit) => CommonScaffold(
-        title: appLocalizations.dashboard,
-        actions: _buildActions(isEdit),
-        floatingActionButton: const StartButton(),
-        body: Align(
+      ],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Align(
           alignment: Alignment.topCenter,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16).copyWith(bottom: 88),
-            child: isEdit
-                ? SystemBackBlock(
-                    child: CommonPopScope(
-                      child: SuperGrid(
-                        key: key,
-                        crossAxisCount: columns,
-                        crossAxisSpacing: spacing,
-                        mainAxisSpacing: spacing,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Image.asset(
+                      'assets/images/icon.png',
+                      width: 44,
+                      height: 44,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          ...dashboardState.dashboardWidgets
-                              .where(
-                                (item) => item.platforms.contains(
-                                  SupportPlatform.currentPlatform,
-                                ),
-                              )
-                              .map((item) => item.widget),
+                          Text(
+                            'NodeUnion',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            toolText('intro'),
+                            style: theme.textTheme.bodySmall,
+                          ),
                         ],
-                        onUpdate: () {
-                          _handleSave();
-                        },
                       ),
-                      onPop: (context) {
-                        _handleUpdateIsEdit();
-                        return false;
-                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                if (profile == null)
+                  ToolCard(
+                    prominent: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.add_link, size: 40),
+                        const SizedBox(height: 16),
+                        Text(
+                          toolText('empty'),
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            color: heroForeground,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          toolText('emptyHint'),
+                          style: TextStyle(color: heroForeground),
+                        ),
+                        const SizedBox(height: 20),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => showProfileImport(context),
+                              icon: const Icon(Icons.add_link),
+                              label: Text(toolText('import')),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  appController.addProfileFormFile(),
+                              icon: const Icon(Icons.upload_file),
+                              label: Text(toolText('local')),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Grid(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: spacing,
-                        mainAxisSpacing: spacing,
-                        children: children,
-                      ),
-                      if (AdMobConfig.isSupportedPlatform) ...[
-                        SizedBox(height: spacing),
-                        const AdNativeCard(),
+                else ...[
+                  ToolCard(
+                    prominent: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          profile.realLabel,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: heroForeground,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 8),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.route_outlined),
+                          title: Text(
+                            node.isEmpty ? '—' : node,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(toolText('activeNode')),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => appController.toPage(PageLabel.proxies),
+                        ),
+                        const SizedBox(height: 16),
+                        const StartButton(expanded: true),
+                        const SizedBox(height: 12),
+                        Text(
+                          toolText('networkHint'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: heroForeground,
+                          ),
+                        ),
                       ],
-                    ],
+                    ),
                   ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AddDashboardWidgetModal extends StatelessWidget {
-  final List<GridItem> items;
-  final Function(GridItem item) onAdd;
-
-  const _AddDashboardWidgetModal({required this.items, required this.onAdd});
-
-  @override
-  Widget build(BuildContext context) {
-    return DeferredPointerHandler(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
-        child: Grid(
-          crossAxisCount: 8,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
-          children: items
-              .map(
-                (item) => item.wrap(
-                  builder: (child) {
-                    return _AddedContainer(
-                      onAdd: () {
-                        onAdd(item);
-                      },
-                      child: child,
-                    );
-                  },
-                ),
-              )
-              .toList(),
-        ),
-      ),
-    );
-  }
-}
-
-class _AddedContainer extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onAdd;
-
-  const _AddedContainer({required this.child, required this.onAdd});
-
-  @override
-  State<_AddedContainer> createState() => _AddedContainerState();
-}
-
-class _AddedContainerState extends State<_AddedContainer> {
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void didUpdateWidget(_AddedContainer oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.child != widget.child) {}
-  }
-
-  Future<void> _handleAdd() async {
-    widget.onAdd();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        ActivateBox(child: widget.child),
-        Positioned(
-          top: -8,
-          right: -8,
-          child: DeferPointer(
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: IconButton.filled(
-                iconSize: 20,
-                padding: EdgeInsets.all(2),
-                onPressed: _handleAdd,
-                icon: Icon(Icons.add),
-              ),
+                  const SizedBox(height: 16),
+                  ToolCard(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final value in Mode.values)
+                          ChoiceChip(
+                            showCheckmark: false,
+                            label: Text(switch (value) {
+                              Mode.rule => appLocalizations.rule,
+                              Mode.global => appLocalizations.global,
+                              Mode.direct => appLocalizations.direct,
+                            }),
+                            selected: value == mode,
+                            onSelected: (_) => appController.changeMode(value),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ToolCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          toolText('sessionUsage'),
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 28,
+                          runSpacing: 12,
+                          children: [
+                            Text(
+                              '↑ ${traffic.isEmpty ? '0 B' : traffic.last.up.traffic.show}/s',
+                            ),
+                            Text(
+                              '↓ ${traffic.isEmpty ? '0 B' : traffic.last.down.traffic.show}/s',
+                            ),
+                            Text(
+                              '${toolText('sessionUsage')}: ${(total.up + total.down).traffic.show}',
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (profile.type == ProfileType.url) ...[
+                    const SizedBox(height: 16),
+                    ToolCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            toolText('subscriptionUsage'),
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 12),
+                          SubscriptionInfoView(
+                            subscriptionInfo: profile.subscriptionInfo,
+                          ),
+                          Text(
+                            profile.lastUpdateDate?.lastUpdateTimeDesc ??
+                                toolText('unknown'),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: () => appController.safeRun(
+                              () => appController.updateProfile(
+                                profile,
+                                showLoading: true,
+                              ),
+                            ),
+                            icon: const Icon(Icons.sync),
+                            label: Text(appLocalizations.sync),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+                if (AdMobConfig.isSupportedPlatform &&
+                    ref.watch(canRequestAdsProvider)) ...[
+                  const SizedBox(height: 24),
+                  Text(
+                    toolText('advertisement'),
+                    style: theme.textTheme.labelSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  const AdNativeCard(),
+                ],
+                const SizedBox(height: 24),
+              ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

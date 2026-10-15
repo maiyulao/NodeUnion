@@ -1,3 +1,5 @@
+import 'package:jichanglianmeng/enum/enum.dart';
+import 'package:jichanglianmeng/views/dashboard/diagnostics.dart';
 import 'dart:io';
 
 import 'package:jichanglianmeng/common/common.dart';
@@ -40,19 +42,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
-  Widget _buildNavigationMenu(List<NavigationItem> navigationItems) {
-    return Column(
-      children: [
-        for (final navigationItem in navigationItems) ...[
-          _buildNavigationMenuItem(navigationItem),
-          navigationItems.last != navigationItem
-              ? const Divider(height: 0)
-              : Container(),
-        ],
-      ],
-    );
-  }
-
   List<Widget> _getOtherList(bool enableDeveloperMode) {
     return generateSection(
       title: context.appLocalizations.other,
@@ -70,12 +59,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       items: [
         const _LocaleItem(),
         const _ThemeItem(),
-        const _BackupItem(),
-        if (system.isDesktop) const _HotkeyItem(),
-        if (system.isWindows) const _LoopbackItem(),
         if (system.isAndroid) const _AccessItem(),
         const _ConfigItem(),
-        const _AdvancedConfigItem(),
         const _SettingItem(),
       ],
     );
@@ -88,26 +73,40 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         (state) => VM2(state.locale, state.developerMode),
       ),
     );
+    final more = ref.watch(moreToolsSelectorStateProvider).navigationItems;
     final items = [
-      Consumer(
-        builder: (_, ref, _) {
-          final state = ref.watch(moreToolsSelectorStateProvider);
-          if (state.navigationItems.isEmpty) {
-            return Container();
-          }
-          return Column(
-            children: [
-              ListHeader(title: context.appLocalizations.more),
-              _buildNavigationMenu(state.navigationItems),
-            ],
-          );
-        },
-      ),
       ..._getSettingList(),
+      ExpansionTile(
+        leading: const Icon(Icons.monitor_heart_outlined),
+        title: Text(toolText('diagnostics')),
+        children: [
+          ListItem.open(
+            leading: const Icon(Icons.speed),
+            title: Text(appLocalizations.networkDetection),
+            delegate: OpenDelegate(widget: const DiagnosticDashboardView()),
+          ),
+          ...more
+              .where((item) => item.label != PageLabel.resources)
+              .map(_buildNavigationMenuItem),
+        ],
+      ),
+      ExpansionTile(
+        leading: const Icon(Icons.tune),
+        title: Text(toolText('advanced')),
+        children: [
+          const _AdvancedConfigItem(),
+          const _BackupItem(),
+          if (system.isDesktop) const _HotkeyItem(),
+          if (system.isWindows) const _LoopbackItem(),
+          ...more
+              .where((item) => item.label == PageLabel.resources)
+              .map(_buildNavigationMenuItem),
+        ],
+      ),
       ..._getOtherList(vm2.b),
     ];
     return CommonScaffold(
-      title: context.appLocalizations.tools,
+      title: toolText('settings'),
       body: ListView.builder(
         key: toolsStoreKey,
         itemCount: items.length,

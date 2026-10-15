@@ -404,7 +404,7 @@ class _ListHeaderState extends State<ListHeader> {
 
   String get groupName => widget.group.name;
 
-  String get groupType => widget.group.type.name;
+  String get groupType => groupModeText(widget.group.type.name);
 
   bool get isExpand => widget.isExpand;
 

@@ -33,9 +33,16 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
   @override
   void initState() {
     super.initState();
+    toolRuntime.enter();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(brandConfigProvider.notifier).refresh(force: true);
     });
+  }
+
+  @override
+  void dispose() {
+    toolRuntime.leave();
+    super.dispose();
   }
 
   Future<void> _openInExternalBrowser(String airportUrl) async {
@@ -54,9 +61,12 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
     if (uri.host != 'install-config') {
       return false;
     }
-    final isInstallScheme = const {'clash', 'clashmeta', 'flclash'}.contains(
-      uri.scheme,
-    );
+    final isInstallScheme = const {
+      'nodeunion',
+      'clash',
+      'clashmeta',
+      'flclash',
+    }.contains(uri.scheme);
     if (!isInstallScheme) {
       return false;
     }
@@ -64,7 +74,7 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
     if (url == null || url.isEmpty) {
       return true;
     }
-    appController.addProfileFormURL(url);
+    appController.safeRun(() => appController.addProfileFormURL(url));
     return true;
   }
 
@@ -135,9 +145,7 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
         actions: [
           IconButton(
             onPressed: () {
-              ref.read(brandConfigProvider.notifier).refresh(
-                    force: true,
-                  );
+              ref.read(brandConfigProvider.notifier).refresh(force: true);
             },
             icon: const Icon(Icons.refresh),
           ),
@@ -152,9 +160,7 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
         actions: [
           IconButton(
             onPressed: () {
-              ref.read(brandConfigProvider.notifier).refresh(
-                    force: true,
-                  );
+              ref.read(brandConfigProvider.notifier).refresh(force: true);
             },
             icon: const Icon(Icons.refresh),
           ),

@@ -42,6 +42,7 @@ class GlobalState {
   DateTime? startTime;
   UpdateTasks tasks = [];
   SetupState? lastSetupState;
+  SetupParams? lastSetupParams;
   VpnState? lastVpnState;
 
   bool get isStart => startTime != null && startTime!.isBeforeNow;
@@ -151,11 +152,18 @@ class GlobalState {
     timer = null;
   }
 
-  Future<void> handleStart([UpdateTasks? tasks]) async {
-    startTime ??= DateTime.now();
-    await coreController.startListener();
-    await service?.start();
-    startUpdateTasks(tasks);
+  Future<void> handleStart([
+    UpdateTasks? tasks,
+    Future<void> Function()? beforeCommit,
+  ]) async {
+    if (!await coreController.startListener())
+      throw StateError(toolText('startFailed'));
+    if (system.isAndroid && await service?.start() != true)
+      throw StateError(toolText('startFailed'));
+    await beforeCommit?.call();
+    startTime = system.isAndroid ? await service?.getRunTime() : DateTime.now();
+    if (startTime == null) throw StateError(toolText('startFailed'));
+    await startUpdateTasks(tasks);
   }
 
   Future updateStartTime() async {
@@ -163,9 +171,11 @@ class GlobalState {
   }
 
   Future handleStop() async {
+    if (system.isAndroid && await service?.stop() != true)
+      throw StateError(toolText('startFailed'));
+    if (!await coreController.stopListener())
+      throw StateError(toolText('startFailed'));
     startTime = null;
-    await coreController.stopListener();
-    await service?.stop();
     stopUpdateTasks();
   }
 

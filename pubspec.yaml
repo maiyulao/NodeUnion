@@ -1,5 +1,5 @@
 name: jichanglianmeng
-description: "基于 FlClash 二次开发的机场代理客户端"
+description: "跨平台代理连接与网络工具"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -106,6 +106,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/licenses/
     - assets/data/
     - assets/fonts/
     - assets/images/

@@ -81,13 +81,15 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
     }
 
     private fun handleStart(result: MethodChannel.Result) {
-        State.handleStartService()
-        result.success(true)
+        State.handleStartService { outcome ->
+            result.success(outcome.isSuccess && (outcome.getOrNull() ?: 0L) > 0L)
+        }
     }
 
     private fun handleStop(result: MethodChannel.Result) {
-        State.handleStopService()
-        result.success(true)
+        State.handleStopService { outcome ->
+            result.success(outcome.isSuccess && outcome.getOrNull() == 0L)
+        }
     }
 
     val semaphore = Semaphore(10)
@@ -98,6 +100,10 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
                 flutterMethodChannel.invokeMethod("event", value)
             }
         }
+    }
+
+    fun handleConnectionStage(stage: String) {
+        flutterMethodChannel.invokeMethod("connectionStage", stage)
     }
 
     private fun onServiceDisconnected(message: String) {

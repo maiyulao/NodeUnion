@@ -1,3 +1,4 @@
+import 'package:jichanglianmeng/common/core_process.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -21,6 +22,7 @@ class CoreService extends CoreHandlerInterface {
   final Map<String, Completer> _callbackCompleterMap = {};
 
   Process? _process;
+  int _socketGeneration = 0;
 
   factory CoreService() {
     _instance ??= CoreService._internal();
@@ -63,12 +65,16 @@ class CoreService extends CoreHandlerInterface {
       retryIf: (server) => server == null,
     );
     if (server == null) {
-      exit(0);
+      _serverCompleter.completeError(
+        StateError('Could not open the core connection server'),
+      );
+      return;
     }
     _serverCompleter.complete(server);
   }
 
   Future<void> _attachSocket(Socket socket) async {
+    final generation = ++_socketGeneration;
     await _destroySocket();
     _socketCompleter.complete(socket);
     socket
@@ -80,7 +86,7 @@ class CoreService extends CoreHandlerInterface {
           handleResult(ActionResult.fromJson(dataJson));
         })
         .onDone(() {
-          _handleInvokeCrashEvent();
+          if (generation == _socketGeneration) _handleInvokeCrashEvent();
           if (!_shutdownCompleter.isCompleted) {
             _shutdownCompleter.complete(true);
           }
@@ -94,28 +100,30 @@ class CoreService extends CoreHandlerInterface {
   }
 
   Future<void> start() async {
-    if (_process != null) {
-      await shutdown(false);
-    }
-    final serverSocket = await _serverCompleter.future;
+    if (_process != null) await shutdown(false);
+    final serverSocket = await _serverCompleter.future.timeout(
+      const Duration(seconds: 15),
+    );
     final arg = system.isWindows
         ? '${serverSocket.port}'
         : serverSocket.address.address;
     if (system.isWindows && await system.checkIsAdmin()) {
-      final isSuccess = await request.startCoreByHelper(arg);
-      if (isSuccess) {
-        return;
+      if (await request.startCoreByHelper(arg)) {
+        try {
+          await _socketCompleter.future.timeout(const Duration(seconds: 15));
+          return;
+        } catch (_) {
+          await request.stopCoreByHelper();
+        }
       }
     }
-    _process = await Process.start(appPath.corePath, [arg]);
-    _process?.stdout.listen((_) {});
-    _process?.stderr.listen((e) {
-      final error = utf8.decode(e);
-      if (error.isNotEmpty) {
-        commonPrint.log(error, logLevel: LogLevel.warning);
-      }
-    });
-    await _socketCompleter.future;
+    _process = await launchConnectedCore(
+      executable: appPath.corePath,
+      arguments: [arg],
+      connected: _socketCompleter.future.then<void>((_) {}),
+      onDiagnostic: (error) =>
+          commonPrint.log(error, logLevel: LogLevel.warning),
+    );
   }
 
   @override
@@ -128,7 +136,9 @@ class CoreService extends CoreHandlerInterface {
   }
 
   Future<void> sendMessage(String message) async {
-    final socket = await _socketCompleter.future;
+    final socket = await _socketCompleter.future.timeout(
+      const Duration(seconds: 15),
+    );
     socket.writeln(message);
   }
 
@@ -153,6 +163,7 @@ class CoreService extends CoreHandlerInterface {
       return false;
     }
     _shutdownCompleter = Completer();
+    _socketGeneration++;
     await _destroySocket();
     _clearCompleter();
     if (system.isWindows) {
@@ -188,7 +199,14 @@ class CoreService extends CoreHandlerInterface {
   }) async {
     final id = '${method.name}#${utils.id}';
     _callbackCompleterMap[id] = Completer<T?>();
-    sendMessage(json.encode(Action(id: id, method: method, data: data)));
+    try {
+      await sendMessage(
+        json.encode(Action(id: id, method: method, data: data)),
+      );
+    } catch (_) {
+      _callbackCompleterMap.remove(id);
+      rethrow;
+    }
     return (_callbackCompleterMap[id] as Completer<T?>).future.withTimeout(
       timeout: timeout,
       onLast: () {

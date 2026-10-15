@@ -399,6 +399,12 @@ class BuildCommand extends Command {
   BuildCommand({required this.target}) {
     if (target == Target.android) {
       argParser.addOption(
+        'format',
+        allowed: ['apk', 'aab'],
+        defaultsTo: 'apk',
+        help: 'Android package format: APK for installation, AAB for Google Play',
+      );
+      argParser.addOption(
         'arch',
         valueHelp: arches.map((e) => e.name).join(','),
         help: 'Android ABI filter (optional)',
@@ -674,6 +680,16 @@ class BuildCommand extends Command {
   Future<void> run() async {
     final mode = target == Target.android ? Mode.lib : Mode.core;
     final String out = argResults?['out'] ?? 'app';
+    final androidFormat = target == Target.android
+        ? argResults!['format'] as String
+        : null;
+    if (out == 'app' && androidFormat == 'aab' &&
+        !File(join(current, 'android', 'key.properties')).existsSync()) {
+      throw StateError(
+        'Google Play AAB requires release signing. Configure android/key.properties '
+        'with your upload keystore before building.',
+      );
+    }
     final archName = argResults?['arch'];
     final envOverride =
         (argResults?.wasParsed('env') ?? false) ? argResults!['env'] as String : null;
@@ -757,11 +773,11 @@ class BuildCommand extends Command {
             .join(',');
         await _buildDistributor(
           target: target,
-          targets: 'apk',
-          flutterBuildArgs: const [
+          targets: androidFormat!,
+          flutterBuildArgs: [
             'verbose',
             'dart-define-from-file=env.json',
-            'split-per-abi',
+            if (androidFormat == 'apk') 'split-per-abi',
           ],
           extraArgs: ['--build-target-platform', defaultTargets],
         );

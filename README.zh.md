@@ -1,6 +1,6 @@
 # NodeUnion
 
-基于 [FlClash](https://github.com/chen08209/FlClash) 二次开发的跨平台代理客户端，面向「机场」运营场景：在保留 Clash.Meta (mihomo) 完整代理能力的同时，通过远程品牌配置接入机场门户与可选广告。
+跨平台代理连接与网络工具，支持多个服务的订阅与本地配置，提供连接、节点选择、订阅管理和诊断能力。
 
 **语言：** 中文 · [English](README.md)
 
@@ -18,15 +18,16 @@
 
 ## 特性
 
-- **完整代理能力**：配置导入/编辑、节点与策略组、规则与 DNS、连接与流量统计等（继承自 FlClash）
-- **内置机场 WebView**：根据品牌配置加载机场站点，导航栏可显示自定义机场名称
+- **四个主要页面**：连接、节点、订阅、设置；诊断工具与高级功能集中在设置中
+- **通用导入**：URL、剪贴板、二维码、本地文件和协议回流；支持重复订阅更新与切换失败回滚
+- **可选服务**：有效品牌配置下在设置中展示服务入口；Linux 使用系统浏览器
 - **远程品牌配置**：编译期注入加密配置地址与密钥；支持多 CDN 竞速拉取与本地缓存
 - **可选 AdMob**：通过品牌配置远程开关 Banner / 插屏 / 原生 / 开屏广告及冷却策略
 - **多语言**：中文、英文、日文、俄文
 
 ## 与 FlClash 的关系
 
-本项目 fork 自 FlClash，在核心代理栈之上增加了机场 WebView、品牌配置与广告模块。上游致谢与依赖说明见应用内「关于」页面；使用与分发时请同时遵守 FlClash、Clash.Meta 及相关依赖的开源许可证。
+本项目 fork 自 FlClash，在核心代理栈之上增加了机场 WebView、品牌配置与广告模块。上游致谢与依赖说明见应用内「关于 → 开源许可」；使用与分发时请同时遵守 FlClash、Clash.Meta 及相关依赖的开源许可证。
 
 ## 快速开始
 
@@ -34,6 +35,7 @@
 
 - [Flutter](https://flutter.dev/) SDK **>= 3.8.0**
 - [Go](https://go.dev/)（用于编译 Clash.Meta 内核）
+- macOS 客户端最低支持 macOS 12.0
 - 目标平台对应的原生工具链（Android SDK / Visual Studio / Xcode（macOS 桌面）等）
 
 ### 克隆与依赖
@@ -56,7 +58,7 @@ dart run setup.dart android   # 或 linux / windows / macos
 
 ### 本地调试运行
 
-未配置品牌参数时，代理功能仍可使用，但「机场」页会提示未配置：
+未配置品牌参数时，代理功能仍可使用，设置中的可选服务入口隐藏：
 
 ```bash
 flutter run
@@ -79,7 +81,7 @@ cp brand.plain.json.example brand.plain.json
 
 | 字段            | 类型     | 说明                                       |
 | ------------- | ------ | ---------------------------------------- |
-| `airportName` | string | 机场显示名称（用于导航栏等）                           |
+| `airportName` | string | 可选服务显示名称（用于设置入口）                           |
 | `airportUrl`  | string | 机场门户 URL（`http` / `https`）               |
 | `ads`         | object | 可选；AdMob 单元 ID 与展示策略，默认 `enabled: false` |
 
@@ -153,12 +155,15 @@ flutter build apk --release --dart-define-from-file=env.json
 | 平台          | 命令示例                          |
 | ----------- | ----------------------------- |
 | Android APK | `dart run setup.dart android` |
+| Android AAB（Google Play） | `dart run setup.dart android --format aab` |
 | Windows     | `dart run setup.dart windows` |
 | macOS       | `dart run setup.dart macos`   |
 | Linux       | `dart run setup.dart linux --arch <arm64 or amd64>`   |
 
 
 `setup.dart` 会通过 [flutter_distributor](https://github.com/leanflutter/flutter_distributor) 打包对应产物（如 `apk`、`exe`、`deb`、`dmg` 等），并自动把 `env.json` 中的 `dart-define` 传入 Flutter 构建。
+
+AAB 默认包含全部支持的 Android 架构，也会自动注入 `env.json`。上传 Google Play 前，需要在 `android/key.properties` 中配置上传密钥的发布签名；AAB 构建不会回退到调试签名。
 
 仅编译内核、不打包应用：
 

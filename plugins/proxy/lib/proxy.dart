@@ -134,7 +134,8 @@ class Proxy extends ProxyPlatform {
         }
       }
       for (final cmd in cmdList) {
-        await Process.run(cmd[0], cmd.sublist(1), runInShell: true);
+        final result = await Process.run(cmd[0], cmd.sublist(1));
+        if (result.exitCode != 0) return false;
       }
       return true;
     } catch (_) {
@@ -168,7 +169,8 @@ class Proxy extends ProxyPlatform {
         );
       }
       for (final cmd in cmdList) {
-        await Process.run(cmd[0], cmd.sublist(1));
+        final result = await Process.run(cmd[0], cmd.sublist(1));
+        if (result.exitCode != 0) return false;
       }
       return true;
     } catch (_) {
@@ -179,8 +181,9 @@ class Proxy extends ProxyPlatform {
   Future<bool> _startProxyWithMacos(int port, List<String> bypassDomain) async {
     try {
       final devices = await _getNetworkDeviceListWithMacos();
+      if (devices.isEmpty) return false;
       for (final dev in devices) {
-        await Future.wait([
+        final results = await Future.wait([
           Process.run(
             "/usr/sbin/networksetup",
             ["-setwebproxystate", dev, "on"],
@@ -210,10 +213,11 @@ class Proxy extends ProxyPlatform {
             [
               "-setproxybypassdomains",
               dev,
-              bypassDomain.join(","),
+              ...bypassDomain.isEmpty ? ["Empty"] : bypassDomain,
             ],
           ),
         ]);
+        if (results.any((result) => result.exitCode != 0)) return false;
       }
       return true;
     } catch (e) {
@@ -224,8 +228,9 @@ class Proxy extends ProxyPlatform {
   Future<bool> _stopProxyWithMacos() async {
     try {
       final devices = await _getNetworkDeviceListWithMacos();
+      if (devices.isEmpty) return false;
       for (final dev in devices) {
-        await Future.wait([
+        final results = await Future.wait([
           Process.run(
             "/usr/sbin/networksetup",
             ["-setautoproxystate", dev, "off"],
@@ -247,6 +252,7 @@ class Proxy extends ProxyPlatform {
             ["-setproxybypassdomains", dev, ""],
           ),
         ]);
+        if (results.any((result) => result.exitCode != 0)) return false;
       }
       return true;
     } catch (e) {
@@ -257,8 +263,8 @@ class Proxy extends ProxyPlatform {
   Future<List<String>> _getNetworkDeviceListWithMacos() async {
     final res = await Process.run(
         "/usr/sbin/networksetup", ["-listallnetworkservices"]);
-    final lines = res.stdout.toString().split("\n");
-    lines.removeWhere((element) => element.contains("*"));
-    return lines;
+    if (res.exitCode != 0) throw StateError('Unable to list network services');
+    return res.stdout.toString().split("\n").skip(1)
+      .map((line) => line.trim()).where((line) => line.isNotEmpty && !line.startsWith('*')).toList();
   }
 }

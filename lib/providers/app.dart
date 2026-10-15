@@ -26,7 +26,8 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
   }
 
   void addLog(Log value) {
-    this.value = state.copyWith()..add(value);
+    this.value = state.copyWith()
+      ..add(value.copyWith(payload: redactDiagnosticText(value.payload)));
   }
 }
 

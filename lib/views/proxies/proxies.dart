@@ -1,3 +1,4 @@
+import 'package:jichanglianmeng/providers/tool.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/models/common.dart';
@@ -144,12 +145,90 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       resizeToAvoidBottomInset: false,
       floatingActionButton: _buildFAB(),
       actions: _buildActions(),
-      title: appLocalizations.proxies,
+      title: toolText('nodes'),
       searchState: AppBarSearchState(onSearch: _onSearch),
-      body: switch (proxiesType) {
-        ProxiesType.tab => ProxiesTabView(key: _proxiesTabKey),
-        ProxiesType.list => const ProxiesListView(),
-      },
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Consumer(
+              builder: (context, ref, _) {
+                final groups = ref.watch(currentGroupsStateProvider).value;
+                final name = ref
+                    .watch(currentProfileProvider)
+                    ?.currentGroupName;
+                final group =
+                    groups.where((g) => g.name == name).firstOrNull ??
+                    groups.firstOrNull;
+                final selected = group == null
+                    ? '—'
+                    : ref
+                          .watch(realSelectedProxyStateProvider(group.name))
+                          .proxyName;
+                return Text(
+                  group == null
+                      ? toolText('noNodes')
+                      : '${group.name} · ${groupModeText(group.type.name)} · $selected',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Consumer(
+              builder: (context, ref, _) {
+                final groups = ref.watch(currentGroupsStateProvider).value;
+                final regions =
+                    groups
+                        .expand((g) => g.all)
+                        .map((p) => proxyRegion(p.name))
+                        .toSet()
+                        .toList()
+                      ..sort();
+                final selected = ref.watch(nodeRegionProvider);
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(toolText('allRegions')),
+                          selected: selected == null,
+                          onSelected: (_) => ref
+                              .read(nodeRegionProvider.notifier)
+                              .select(null),
+                        ),
+                      ),
+                      for (final region in regions)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(region),
+                            selected: selected == region,
+                            onSelected: (_) => ref
+                                .read(nodeRegionProvider.notifier)
+                                .select(region),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          Expanded(
+            child: switch (proxiesType) {
+              ProxiesType.tab => ProxiesTabView(key: _proxiesTabKey),
+              ProxiesType.list => const ProxiesListView(),
+            },
+          ),
+        ],
+      ),
     );
   }
 }

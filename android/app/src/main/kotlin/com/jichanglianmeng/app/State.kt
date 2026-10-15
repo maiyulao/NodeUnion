@@ -10,6 +10,11 @@ import com.google.gson.Gson
 import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -92,15 +97,8 @@ object State {
         }
     }
 
-    fun handleStartService() {
-        val appPlugin = flutterEngine?.plugin<AppPlugin>()
-        if (appPlugin != null) {
-            appPlugin.requestNotificationsPermission {
-                startService()
-            }
-            return
-        }
-        startService()
+    fun handleStartService(onResult: ((Result<Long>) -> Unit)? = null) {
+        startService(onResult)
     }
 
     private fun startServiceWithPref() {
@@ -150,56 +148,77 @@ object State {
         )
     }
 
-    private fun startService() {
+    private fun startService(onResult: ((Result<Long>) -> Unit)? = null) {
         GlobalState.launch {
-            runLock.withLock {
-                if (runStateFlow.value != RunState.STOP) {
-                    return@launch
-                }
-                try {
+            val outcome = runCatching {
+                runLock.withLock {
+                    if (runStateFlow.value == RunState.START) return@withLock runTime
+                    check(runStateFlow.value == RunState.STOP) { "Connection already pending" }
                     runStateFlow.tryEmit(RunState.PENDING)
-                    val options = sharedState.vpnOptions ?: return@launch
-                    appPlugin?.let {
-                        it.prepare(options.enable) {
-                            runTime = Service.startService(options, runTime)
-                            runStateFlow.tryEmit(RunState.START)
+                    try {
+                        val options = checkNotNull(sharedState.vpnOptions) { "VPN configuration missing" }
+                        val plugin = appPlugin
+                        if (plugin != null) {
+                            withTimeout(90000) {
+                                withContext(Dispatchers.Main) {
+                                    suspendCancellableCoroutine<Unit> { continuation ->
+                                        plugin.requestNotificationsPermission {
+                                            if (continuation.isActive) continuation.resume(Unit)
+                                        }
+                                    }
+                                }
+                            }
+                            val granted = withTimeout(90000) {
+                                withContext(Dispatchers.Main) {
+                                    if (options.enable) flutterEngine?.plugin<com.jichanglianmeng.app.plugins.ServicePlugin>()?.handleConnectionStage("permission")
+                                    suspendCancellableCoroutine<Boolean> { continuation ->
+                                        plugin.prepare(options.enable) { approved ->
+                                            if (continuation.isActive) continuation.resume(approved)
+                                        }
+                                    }
+                                }
+                            }
+                            check(granted) { "VPN permission was cancelled" }
+                        } else if (options.enable) {
+                            check(VpnService.prepare(GlobalState.application) == null) { "VPN permission required" }
                         }
-                    } ?: run {
-                        val intent = VpnService.prepare(GlobalState.application)
-                        if (intent != null) {
-                            return@launch
+                        withContext(Dispatchers.Main) {
+                            flutterEngine?.plugin<com.jichanglianmeng.app.plugins.ServicePlugin>()?.handleConnectionStage("connecting")
                         }
                         runTime = Service.startService(options, runTime)
+                        check(runTime > 0L) { "VPN service could not establish a connection" }
                         runStateFlow.tryEmit(RunState.START)
-                    }
-                } finally {
-                    if (runStateFlow.value == RunState.PENDING) {
-                        runStateFlow.tryEmit(RunState.STOP)
+                        runTime
+                    } finally {
+                        if (runStateFlow.value == RunState.PENDING) {
+                            runTime = 0
+                            runStateFlow.tryEmit(RunState.STOP)
+                        }
                     }
                 }
             }
+            withContext(Dispatchers.Main) { onResult?.invoke(outcome) }
+            if (onResult == null && outcome.isFailure) GlobalState.application.showToast("NodeUnion: connection failed")
         }
     }
 
-    fun handleStopService() {
+    fun handleStopService(onResult: ((Result<Long>) -> Unit)? = null) {
         GlobalState.launch {
-            runLock.withLock {
-                if (runStateFlow.value != RunState.START) {
-                    return@launch
-                }
-                try {
+            val outcome = runCatching {
+                runLock.withLock {
+                    if (runStateFlow.value == RunState.STOP) return@withLock 0L
                     runStateFlow.tryEmit(RunState.PENDING)
-                    runTime = Service.stopService()
-                    runStateFlow.tryEmit(RunState.STOP)
-                } finally {
-                    if (runStateFlow.value == RunState.PENDING) {
-                        runStateFlow.tryEmit(RunState.START)
+                    try {
+                        runTime = Service.stopService()
+                        check(runTime == 0L) { "Service could not stop" }
+                        runStateFlow.tryEmit(RunState.STOP)
+                        runTime
+                    } finally {
+                        if (runStateFlow.value == RunState.PENDING) runStateFlow.tryEmit(RunState.START)
                     }
                 }
             }
+            withContext(Dispatchers.Main) { onResult?.invoke(outcome) }
         }
     }
 }
-
-
-

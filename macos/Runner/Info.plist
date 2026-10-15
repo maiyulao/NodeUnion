@@ -27,7 +27,8 @@
 			<string></string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>clash</string>
+				<string>nodeunion</string>
+                <string>clash</string>
 				<string>clashmeta</string>
 				<string>flclash</string>
 			</array>

@@ -1,3 +1,5 @@
+import 'package:jichanglianmeng/plugins/service.dart';
+import 'common/proxy.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -20,6 +22,24 @@ class AppController {
   late final BuildContext _context;
   late final WidgetRef _ref;
   bool isAttach = false;
+  bool _connectionBusy = false;
+  bool isSwitchingProfile = false;
+  Future<void> _profileQueue = Future.value();
+
+  Future<T> serializeProfiles<T>(Future<T> Function() work) {
+    final result = Completer<T>();
+    _profileQueue = _profileQueue.then((_) async {
+      toolRuntime.enter();
+      try {
+        result.complete(await work());
+      } catch (error, stack) {
+        result.completeError(error, stack);
+      } finally {
+        toolRuntime.leave();
+      }
+    });
+    return result.future;
+  }
 
   static AppController? _instance;
 
@@ -47,7 +67,6 @@ extension InitControllerExt on AppController {
       );
     };
     updateTray();
-    autoUpdateProfiles();
     autoCheckUpdate();
     unawaited(_ref.read(brandConfigProvider.notifier).refresh());
     autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
@@ -57,20 +76,21 @@ extension InitControllerExt on AppController {
       window?.hide();
     }
     await _handleFailedPreference();
-    await _connectCore();
-    await _initCore();
-    await _initStatus();
-    _openAirportWhenNoProfiles();
-    _ref.read(initProvider.notifier).value = true;
-  }
-
-  void _openAirportWhenNoProfiles() {
-    final hasProfiles = _ref.read(
-      profilesProvider.select((state) => state.isNotEmpty),
-    );
-    if (!hasProfiles) {
-      toPage(PageLabel.airport);
+    toolRuntime.enter();
+    try {
+      await _connectCore();
+      await _initCore();
+      await _initStatus();
+    } catch (error) {
+      toolRuntime.phase.value = ConnectionPhase.failed;
+      toolRuntime.failure.value = toolText('coreFailed');
+      commonPrint.log(error.toString(), logLevel: LogLevel.warning);
+    } finally {
+      _ref.read(initProvider.notifier).value = true;
+      toolRuntime.ready = true;
+      toolRuntime.leave();
     }
+    unawaited(autoUpdateProfiles());
   }
 
   Future<void> _handleFailedPreference() async {
@@ -162,7 +182,9 @@ extension InitControllerExt on AppController {
         cancelText: isUser ? null : appLocalizations.noLongerRemind,
       );
       if (res == true) {
-        launchUrl(Uri.parse('https://github.com/$forkRepository/releases/latest'));
+        launchUrl(
+          Uri.parse('https://github.com/$forkRepository/releases/latest'),
+        );
       } else if (!isUser && res == false) {
         _ref
             .read(appSettingProvider.notifier)
@@ -243,21 +265,30 @@ extension StateControllerExt on AppController {
 }
 
 extension ProfilesControllerExt on AppController {
-  Future<void> deleteProfile(int id) async {
-    _ref.read(profilesProvider.notifier).del(id);
-    clearEffect(id);
-    final currentProfileId = _ref.read(currentProfileIdProvider);
-    if (currentProfileId == id) {
-      final profiles = _ref.read(profilesProvider);
-      if (profiles.isNotEmpty) {
-        final updateId = profiles.first.id;
-        _ref.read(currentProfileIdProvider.notifier).value = updateId;
+  Future<void> deleteProfile(int id) => serializeProfiles(() async {
+    if (_ref.read(currentProfileIdProvider) == id) {
+      final others = _ref
+          .read(profilesProvider)
+          .where((p) => p.id != id)
+          .toList();
+      if (others.isNotEmpty) {
+        await _applyCandidate(others.first, changeSelection: true);
       } else {
-        _ref.read(currentProfileIdProvider.notifier).value = null;
-        updateStatus(false);
+        if (globalState.isStart) {
+          await updateStatus(false, isInit: true);
+          if (globalState.isStart) throw StateError(toolText('startFailed'));
+        }
+        isSwitchingProfile = true;
+        try {
+          _ref.read(currentProfileIdProvider.notifier).value = null;
+        } finally {
+          isSwitchingProfile = false;
+        }
       }
     }
-  }
+    _ref.read(profilesProvider.notifier).del(id);
+    await clearEffect(id);
+  });
 
   Future<void> autoUpdateProfiles() async {
     for (final profile in _ref.read(profilesProvider)) {
@@ -276,10 +307,10 @@ extension ProfilesControllerExt on AppController {
     }
   }
 
-  void putProfile(Profile profile) {
+  Future<void> putProfile(Profile profile) async {
     _ref.read(profilesProvider.notifier).put(profile);
     if (_ref.read(currentProfileIdProvider) != null) return;
-    _ref.read(currentProfileIdProvider.notifier).value = profile.id;
+    await _applyCandidate(profile, changeSelection: true);
   }
 
   Future<void> updateProfiles() async {
@@ -291,36 +322,67 @@ extension ProfilesControllerExt on AppController {
     }
   }
 
-  Future<void> updateProfile(
+  Future<void> updateProfile(Profile profile, {bool showLoading = false}) =>
+      serializeProfiles(
+        () => _updateProfile(profile, showLoading: showLoading),
+      );
+
+  Future<void> _updateProfile(
     Profile profile, {
     bool showLoading = false,
   }) async {
+    final file = await profile.file;
+    final old = await file.exists() ? await file.readAsBytes() : null;
+    if (showLoading)
+      _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value = true;
     try {
-      if (showLoading) {
-        _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value =
-            true;
-      }
-      final newProfile = await profile.update();
-      _ref.read(profilesProvider.notifier).put(newProfile);
+      final next = await profile.update();
       if (profile.id == _ref.read(currentProfileIdProvider)) {
-        applyProfileDebounce(silence: true);
+        await _applyCandidate(next);
+      } else {
+        _ref.read(profilesProvider.notifier).put(next);
       }
+    } catch (_) {
+      if (old != null) await file.safeWriteAsBytes(old);
+      _ref.read(profilesProvider.notifier).put(profile);
+      rethrow;
     } finally {
-      _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value = false;
+      if (showLoading)
+        _ref.read(isUpdatingProvider(profile.updatingKey).notifier).value =
+            false;
     }
   }
 
-  Future<void> addProfileFormURL(String url) async {
-    if (globalState.navigatorKey.currentState?.canPop() ?? false) {
-      globalState.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+  Future<void> addProfileFormURL(String input) async {
+    final url = subscriptionUrl(input);
+    if (url == null) {
+      globalState.showNotifier(toolText('invalidUrl'));
+      return;
     }
-    toProfiles();
-    final profile = await loadingRun(tag: LoadingTag.profiles, () async {
-      return await Profile.normal(url: url).update();
-    }, title: appLocalizations.addProfile);
-    if (profile != null) {
-      putProfile(profile);
-    }
+    await serializeProfiles(() async {
+      final existing = _ref
+          .read(profilesProvider)
+          .where((p) => subscriptionUrl(p.url) == url)
+          .firstOrNull;
+      if (existing != null) {
+        final update = await globalState.showMessage(
+          message: TextSpan(text: toolText('duplicate')),
+        );
+        if (update != true) return;
+        await _updateProfile(existing);
+      } else {
+        final profile = await loadingRun(
+          () async => await Profile.normal(url: url).update(),
+          tag: LoadingTag.profiles,
+        );
+        if (profile != null) {
+          _ref.read(profilesProvider.notifier).put(profile);
+          if (_ref.read(currentProfileIdProvider) == null)
+            await _applyCandidate(profile, changeSelection: true);
+        }
+      }
+      toProfiles();
+    });
   }
 
   void setProfileAndAutoApply(Profile profile) {
@@ -330,7 +392,7 @@ extension ProfilesControllerExt on AppController {
     }
   }
 
-  Future<void> addProfileFormFile() async {
+  Future<void> addProfileFormFile() => serializeProfiles(() async {
     final platformFile = await safeRun(picker.pickerFile);
     final bytes = platformFile?.bytes;
     if (bytes == null) {
@@ -343,14 +405,14 @@ extension ProfilesControllerExt on AppController {
       return await Profile.normal(label: platformFile?.name).saveFile(bytes);
     }, title: appLocalizations.addProfile);
     if (profile != null) {
-      putProfile(profile);
+      await putProfile(profile);
     }
-  }
+  });
 
   Future<void> addProfileFormQrCode() async {
     final url = await safeRun(picker.pickerConfigQRCode);
     if (url == null) return;
-    addProfileFormURL(url);
+    await addProfileFormURL(url);
   }
 
   void reorder(List<Profile> profiles) {
@@ -380,7 +442,7 @@ extension LogsControllerExt on AppController {
     final logString = await encodeLogsTask(_ref.read(logsProvider).list);
     final tempFilePath = await appPath.tempFilePath;
     final file = File(tempFilePath);
-    await file.safeWriteAsString(logString);
+    await file.safeWriteAsString(redactDiagnosticText(logString));
     bool res = false;
     res = await picker.saveFileWithPath(utils.logFile, tempFilePath) != null;
     return res;
@@ -529,34 +591,68 @@ extension SetupControllerExt on AppController {
     _ref.read(requestsProvider.notifier).value = FixedList(500);
   }
 
-  Future<void> updateStatus(bool isStart, {bool isInit = false}) async {
-    if (isStart) {
-      if (!isInit) {
-        final res = await tryStartCore(true);
-        if (res) {
-          return;
+  Future<bool> updateStatus(bool start, {bool isInit = false}) async {
+    if (_connectionBusy ||
+        isSwitchingProfile ||
+        (!isInit && (toolRuntime.transitioning || toolRuntime.busy.value > 0)))
+      return false;
+    _connectionBusy = true;
+    toolRuntime.enter();
+    toolRuntime.failure.value = null;
+    toolRuntime.phase.value = start
+        ? ConnectionPhase.preparing
+        : ConnectionPhase.disconnecting;
+    try {
+      if (start) {
+        if (this.currentProfile == null)
+          throw StateError(toolText('emptyHint'));
+        if (!coreController.isCompleted) {
+          await _connectCore();
+          await _initCore();
         }
-        if (!_ref.read(initProvider)) {
-          return;
-        }
-        await globalState.handleStart([updateRunTime, updateTraffic]);
-        applyProfileDebounce(force: true, silence: true);
+        await applyProfile(force: true, propagateErrors: true);
+        toolRuntime.phase.value = ConnectionPhase.connecting;
+        await globalState.handleStart([updateRunTime, updateTraffic], () async {
+          if (system.isDesktop &&
+              _ref.read(networkSettingProvider).systemProxy) {
+            final params = _ref.read(proxyStateProvider);
+            if (await proxy?.startProxy(params.port, params.bassDomain) !=
+                true) {
+              await proxy?.stopProxy();
+              throw StateError(toolText('proxyFailed'));
+            }
+          }
+        });
+        toolRuntime.phase.value = ConnectionPhase.connected;
       } else {
-        globalState.needInitStatus = false;
-        await applyProfile(
-          force: true,
-          preloadInvoke: () async {
-            await globalState.handleStart([updateRunTime, updateTraffic]);
-          },
-        );
+        if (system.isDesktop &&
+            _ref.read(networkSettingProvider).systemProxy &&
+            await proxy?.stopProxy() != true)
+          throw StateError(toolText('proxyFailed'));
+        await globalState.handleStop();
+        coreController.resetTraffic();
+        _ref.read(trafficsProvider.notifier).clear();
+        _ref.read(totalTrafficProvider.notifier).value = Traffic();
+        _ref.read(runTimeProvider.notifier).value = null;
+        toolRuntime.phase.value = ConnectionPhase.disconnected;
       }
-    } else {
-      await globalState.handleStop();
-      coreController.resetTraffic();
-      _ref.read(trafficsProvider.notifier).clear();
-      _ref.read(totalTrafficProvider.notifier).value = Traffic();
-      _ref.read(runTimeProvider.notifier).value = null;
       addCheckIp();
+      return true;
+    } catch (error, stack) {
+      if (start) {
+        try {
+          await globalState.handleStop();
+        } catch (_) {}
+        _ref.read(runTimeProvider.notifier).value = null;
+      }
+      toolRuntime.phase.value = ConnectionPhase.failed;
+      toolRuntime.failure.value = toolText('startFailed');
+      commonPrint.log('$error\n$stack', logLevel: LogLevel.warning);
+      globalState.showNotifier(toolText('startFailed'));
+      return false;
+    } finally {
+      _connectionBusy = false;
+      toolRuntime.leave();
     }
   }
 
@@ -628,8 +724,15 @@ extension SetupControllerExt on AppController {
     bool silence = false,
     bool force = false,
     VoidCallback? preloadInvoke,
+    bool propagateErrors = false,
   }) async {
     if (!force && !await needSetup()) {
+      return;
+    }
+    if (propagateErrors) {
+      await _setupConfig(preloadInvoke);
+      await updateGroups();
+      await updateProviders();
       return;
     }
     await loadingRun(
@@ -701,48 +804,133 @@ extension SetupControllerExt on AppController {
         patchConfig: patchClashConfig,
       );
     } catch (e) {
-      globalState.showNotifier(e.toString());
+      globalState.showNotifier(redactDiagnosticText(e.toString()));
     }
     return res;
   }
 
+  Future<void> selectProfile(int? id) async {
+    if (id == null || id == _ref.read(currentProfileIdProvider)) return;
+    await serializeProfiles(() async {
+      if (_connectionBusy) throw StateError(toolText('preparing'));
+      final profile = _ref.read(profilesProvider).getProfile(id);
+      if (profile == null) return;
+      await _applyCandidate(profile, changeSelection: true);
+    });
+  }
+
   Future<void> _setupConfig([VoidCallback? preloadInvoke]) async {
-    commonPrint.log('setup ===>');
-    var profile = _ref.read(currentProfileProvider);
-    final nextProfile = await profile?.checkAndUpdateAndCopy();
-    if (nextProfile != null) {
-      profile = nextProfile;
-      _ref.read(profilesProvider.notifier).put(nextProfile);
+    await _applyCandidate(_ref.read(currentProfileProvider));
+    preloadInvoke?.call();
+  }
+
+  Future<void> _applyCandidate(
+    Profile? profile, {
+    bool changeSelection = false,
+  }) async {
+    toolRuntime.enter();
+    final oldId = _ref.read(currentProfileIdProvider);
+    final oldSetup = globalState.lastSetupState;
+    final oldParams = globalState.lastSetupParams;
+    final oldVpn = globalState.lastVpnState;
+    final configFile = File(await appPath.configFilePath);
+    final oldBytes = await configFile.exists()
+        ? await configFile.readAsBytes()
+        : null;
+    var replaced = false;
+    ProviderSubscription<AsyncValue<SetupState>>? setupSubscription;
+    isSwitchingProfile = true;
+    try {
+      if (!coreController.isCompleted) {
+        await _connectCore();
+        await _initCore();
+      }
+      final updated = await profile?.checkAndUpdateAndCopy();
+      final candidate = updated ?? profile;
+      final patch = _ref.read(patchClashConfigProvider);
+      await _requestAdmin(patch.tun.enable);
+      final realPatch = patch.copyWith.tun(
+        enable: _ref.read(realTunEnableProvider),
+      );
+      final candidateSetup = setupStateProvider(candidate?.id);
+      setupSubscription = _ref.listenManual(candidateSetup, (_, _) {});
+      final setup = (await _ref.read(candidateSetup.future)).copyWith(
+        profileLastUpdateDate:
+            candidate?.lastUpdateDate?.millisecondsSinceEpoch,
+      );
+      final config = await getProfile(
+        setupState: setup,
+        patchConfig: realPatch,
+      );
+      final yaml = await encodeYamlTask(config);
+      final validation = await coreController.validateConfigWithData(yaml);
+      if (validation.isNotEmpty) throw StateError(validation);
+      final params = setupParams.copyWith(
+        selectedMap: candidate?.selectedMap ?? {},
+      );
+      await configFile.safeWriteAsString(yaml);
+      replaced = true;
+      final message = await coreController.setupConfig(
+        setupState: setup,
+        params: params,
+      );
+      if (message.isNotEmpty) throw StateError(message);
+      if (candidate != null)
+        _ref.read(profilesProvider.notifier).put(candidate);
+      if (changeSelection)
+        _ref.read(currentProfileIdProvider.notifier).value = candidate?.id;
+      if (system.isAndroid) {
+        final result = await service?.syncState(this.sharedState);
+        if (result != null && result.isNotEmpty) throw StateError(result);
+        await preferences.saveShareState(this.sharedState);
+        globalState.lastVpnState = _ref.read(vpnStateProvider);
+      }
+      globalState.lastSetupState = setup;
+      globalState.lastSetupParams = params;
+      _ref.read(delayDataSourceProvider.notifier).value = {};
+      await updateGroups();
+      await updateProviders();
+      addCheckIp();
+    } catch (error, stack) {
+      _ref.read(currentProfileIdProvider.notifier).value = oldId;
+      globalState.lastSetupState = oldSetup;
+      globalState.lastSetupParams = oldParams;
+      globalState.lastVpnState = oldVpn;
+      if (replaced) {
+        try {
+          if (oldBytes != null) {
+            await configFile.safeWriteAsBytes(oldBytes);
+            if (oldSetup != null && oldParams != null) {
+              final restore = await coreController.setupConfig(
+                setupState: oldSetup,
+                params: oldParams,
+              );
+              if (restore.isNotEmpty) throw StateError(restore);
+              if (system.isAndroid) await service?.syncState(this.sharedState);
+              await updateGroups();
+              await updateProviders();
+            }
+          } else {
+            await configFile.safeDelete();
+            await coreController.stopListener();
+          }
+        } catch (restoreError) {
+          toolRuntime.phase.value = ConnectionPhase.failed;
+          commonPrint.log(
+            'Configuration restoration failed: $restoreError',
+            logLevel: LogLevel.error,
+          );
+          await globalState.handleStop();
+          _ref.read(runTimeProvider.notifier).value = null;
+        }
+      }
+      commonPrint.log('$error\n$stack', logLevel: LogLevel.warning);
+      throw StateError(toolText('switchFailed'));
+    } finally {
+      setupSubscription?.close();
+      isSwitchingProfile = false;
+      toolRuntime.leave();
     }
-    final patchConfig = _ref.read(patchClashConfigProvider);
-    final res = await _requestAdmin(patchConfig.tun.enable);
-    if (res.isError) {
-      return;
-    }
-    final realTunEnable = _ref.read(realTunEnableProvider);
-    final realPatchConfig = patchConfig.copyWith.tun(enable: realTunEnable);
-    final setupState = await _ref.read(setupStateProvider(profile?.id).future);
-    globalState.lastSetupState = setupState;
-    if (system.isAndroid) {
-      globalState.lastVpnState = _ref.read(vpnStateProvider);
-      preferences.saveShareState(this.sharedState);
-    }
-    final config = await getProfile(
-      setupState: setupState,
-      patchConfig: realPatchConfig,
-    );
-    final configFilePath = await appPath.configFilePath;
-    final yamlString = await encodeYamlTask(config);
-    await File(configFilePath).safeWriteAsString(yamlString);
-    final message = await coreController.setupConfig(
-      setupState: setupState,
-      params: setupParams,
-      preloadInvoke: preloadInvoke,
-    );
-    if (message.isNotEmpty) {
-      throw message;
-    }
-    addCheckIp();
   }
 }
 
@@ -751,7 +939,8 @@ extension CoreControllerExt on AppController {
     final isInit = await coreController.isInit;
     final version = _ref.read(versionProvider);
     if (!isInit) {
-      await coreController.init(version);
+      if (!await coreController.init(version))
+        throw StateError(toolText('coreFailed'));
     } else {
       await updateGroups();
     }
@@ -767,26 +956,28 @@ extension CoreControllerExt on AppController {
     if (message.isNotEmpty) {
       _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
       if (_context.mounted) {
-        _context.showNotifier(message);
+        _context.showNotifier(toolText('coreFailed'));
       }
-      return;
+      throw StateError(toolText('coreFailed'));
     }
     _ref.read(coreStatusProvider.notifier).value = CoreStatus.connected;
   }
 
   Future<Result<bool>> _requestAdmin(bool enableTun) async {
+    if (system.isAndroid) return Result.success(false);
     final realTunEnable = _ref.read(realTunEnableProvider);
     if (enableTun != realTunEnable && realTunEnable == false) {
       final code = await system.authorizeCore();
       switch (code) {
         case AuthorizeCode.success:
-          await restartCore();
-          return Result.error('');
+          await coreController.shutdown(false);
+          await _connectCore();
+          await _initCore();
+          break;
         case AuthorizeCode.none:
           break;
         case AuthorizeCode.error:
-          enableTun = false;
-          break;
+          throw StateError(toolText('tunFailed'));
       }
     }
     _ref.read(realTunEnableProvider.notifier).value = enableTun;
@@ -794,14 +985,26 @@ extension CoreControllerExt on AppController {
   }
 
   Future<void> restartCore([bool start = false]) async {
-    _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    await coreController.shutdown(true);
-    await _connectCore();
-    await _initCore();
-    if (start || _ref.read(isStartProvider)) {
-      await updateStatus(true, isInit: true);
-    } else {
-      await applyProfile(force: true);
+    toolRuntime.enter();
+    toolRuntime.phase.value = ConnectionPhase.preparing;
+    try {
+      _ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
+      await coreController.shutdown(true);
+      await _connectCore();
+      await _initCore();
+      if (start || _ref.read(isStartProvider)) {
+        await updateStatus(true, isInit: true);
+      } else {
+        await applyProfile(force: true, propagateErrors: true);
+        toolRuntime.phase.value = ConnectionPhase.disconnected;
+      }
+    } catch (error) {
+      toolRuntime.phase.value = ConnectionPhase.failed;
+      toolRuntime.failure.value = toolText('coreFailed');
+      commonPrint.log(error.toString(), logLevel: LogLevel.warning);
+      globalState.showNotifier(toolText('coreFailed'));
+    } finally {
+      toolRuntime.leave();
     }
   }
 
@@ -892,7 +1095,7 @@ extension SystemControllerExt on AppController {
           children: [
             TextSpan(text: appLocalizations.doYouWantToPass),
             TextSpan(
-              text: ' $url ',
+              text: ' ${Uri.tryParse(url)?.host ?? toolText('import')} ',
               style: TextStyle(
                 color: _context.colorScheme.primary,
                 decoration: TextDecoration.underline,
@@ -909,7 +1112,7 @@ extension SystemControllerExt on AppController {
       if (res != true) {
         return;
       }
-      addProfileFormURL(url);
+      await addProfileFormURL(url);
     });
   }
 
@@ -1159,11 +1362,11 @@ extension CommonControllerExt on AppController {
     } catch (e, s) {
       commonPrint.log('$title ===> $e, $s', logLevel: LogLevel.warning);
       if (silence) {
-        globalState.showNotifier(e.toString());
+        globalState.showNotifier(redactDiagnosticText(e.toString()));
       } else {
         globalState.showMessage(
           title: title ?? appLocalizations.tip,
-          message: TextSpan(text: e.toString()),
+          message: TextSpan(text: redactDiagnosticText(e.toString())),
         );
       }
       return null;

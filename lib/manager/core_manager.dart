@@ -33,7 +33,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     ref.listenManual(
       currentSetupStateProvider.select((state) => state?.profileId),
       (prev, next) {
-        if (prev != next) {
+        if (prev != next && !appController.isSwitchingProfile) {
           appController.fullSetup();
         }
       },
@@ -74,7 +74,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   void onLog(Log log) {
     ref.read(logsProvider.notifier).addLog(log);
     if (log.logLevel == LogLevel.error) {
-      globalState.showNotifier(log.payload);
+      globalState.showNotifier(redactDiagnosticText(log.payload));
     }
     super.onLog(log);
   }
@@ -105,6 +105,14 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       context.showNotifier(message);
     }
+    toolRuntime.phase.value = ConnectionPhase.failed;
+    toolRuntime.failure.value = toolText('coreFailed');
+    try {
+      await globalState.handleStop();
+    } catch (_) {}
+    globalState.startTime = null;
+    globalState.stopUpdateTasks();
+    ref.read(runTimeProvider.notifier).value = null;
     await coreController.shutdown(false);
     super.onCrash(message);
   }

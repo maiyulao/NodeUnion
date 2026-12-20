@@ -120,7 +120,9 @@ const schema = {
             <Moon size={19} />
           </button>
           <details>
-            <summary aria-label={n[9]}>
+            <summary
+              aria-label={t.lang.slice(0, 2).toUpperCase() + " · " + n[9]}
+            >
               <Globe size={18} />
               {t.lang.slice(0, 2).toUpperCase()}
               <ChevronDown size={14} />
@@ -179,6 +181,10 @@ const schema = {
             class="earth"
             fetchpriority="high"
             src={root + "earth.webp"}
+            srcset={
+              root + "earth-small.webp 900w, " + root + "earth.webp 1536w"
+            }
+            sizes="(max-width: 760px) min(122vw, 595px), min(67vw, 897px)"
             width="1536"
             height="1024"
             alt=""

@@ -11,7 +11,9 @@
     "@lucide/astro": "^1.94.0",
     "@noble/hashes": "2.5.1",
     "astro": "^7.5.2",
-    "simple-icons": "^16.41.0"
+    "ipaddr.js": "2.5.0",
+    "simple-icons": "^16.41.0",
+    "yaml": "2.9.1"
   },
   "overrides": {
     "css-what": "8.1.0"

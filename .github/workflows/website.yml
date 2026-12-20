@@ -65,7 +65,7 @@ jobs:
           fetch() {
             curl --retry 4 --retry-all-errors --max-time 15 -fsS "$1" -o response
           }
-          for path in / /tools/rule-preview/ /zh-cn/tools/traffic-budget/ /ja/tools/connection-reader/ /ru/help/windows-helper-path/ /tools/file-check/ /zh-cn/help/telegram-desktop-socks5/ /ru/help/pip-proxy-error/ /tools/ /zh-cn/tools/proxy-command/ /ja/help/appimage-fuse/ /ru/help/wsl-windows-proxy/ /zh-cn/ /ru/ /ja/ /android/ /zh-cn/guide/ /help/ /zh-cn/help/android-app-proxy/ /ja/help/backup-restore-webdav/ /ru/help/desktop-startup-hotkeys/ /help/connected-no-internet/ /zh-cn/help/media-ai-check-results/ /ja/help/export-redact-logs/ /ru/help/android-qr-from-gallery/; do
+          for path in / /tools/profile-references/ /zh-cn/tools/dns-source/ /ru/tools/no-proxy-check/ /ja/help/geodata-update/ /tools/rule-preview/ /zh-cn/tools/traffic-budget/ /ja/tools/connection-reader/ /ru/help/windows-helper-path/ /tools/file-check/ /zh-cn/help/telegram-desktop-socks5/ /ru/help/pip-proxy-error/ /tools/ /zh-cn/tools/proxy-command/ /ja/help/appimage-fuse/ /ru/help/wsl-windows-proxy/ /zh-cn/ /ru/ /ja/ /android/ /zh-cn/guide/ /help/ /zh-cn/help/android-app-proxy/ /ja/help/backup-restore-webdav/ /ru/help/desktop-startup-hotkeys/ /help/connected-no-internet/ /zh-cn/help/media-ai-check-results/ /ja/help/export-redact-logs/ /ru/help/android-qr-from-gallery/; do
             fetch "$origin$path"
             grep -Fq "rel=\"canonical\" href=\"$origin$path\"" response
           done

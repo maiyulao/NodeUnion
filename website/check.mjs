@@ -159,3 +159,54 @@ assert.equal(
   "2027-01-01",
 );
 console.log("Local tool, rule precedence and calendar checks passed");
+
+import { engines } from "./src/lab/checks.js";
+import { definitions } from "./src/lab/definitions.js";
+import { inspectProfile } from "./src/lab/profile.js";
+const proxy = (host, text) =>
+  engines["no-proxy-check"]([host, "443", text]).map(([k]) => k);
+assert.deepEqual(proxy("example.org", ".example.org"), ["direct", "proxy"]);
+assert.deepEqual(proxy("api.example.org", "*.example.org"), [
+  "proxy",
+  "direct",
+]);
+assert.deepEqual(proxy("api.example.org", "example.org:443"), [
+  "proxy",
+  "direct",
+]);
+assert.deepEqual(proxy("badexample.org", "example.org"), ["proxy", "proxy"]);
+assert.deepEqual(proxy("192.0.2.1", "192.0.2.0/24"), ["direct", "direct"]);
+assert.deepEqual(proxy("2001:db8::1", "2001:db8::/32"), ["direct", "direct"]);
+const fixture = definitions["profile-references"].fields[0][1];
+for (const [name, result] of [
+  ["Demo", "clean"],
+  ["OldName", "missing"],
+  ["Work", "cycle"],
+]) {
+  const report = inspectProfile(fixture.replace("OldName", name));
+  assert.equal(report[0][0], result);
+  assert(!JSON.stringify(report).includes(name));
+}
+assert.equal(
+  inspectProfile(fixture.replace("name: Work", "name: Demo"))[0][0],
+  "duplicate",
+);
+assert.equal(
+  inspectProfile(fixture.replace("proxies: [OldName]", "use: [Remote]"))[0][0],
+  "providerMissing",
+);
+assert.throws(() => inspectProfile("proxies: &list []\nproxy-groups: *list"));
+for (let i = 0; i < 16; i++) {
+  const v = i.toString(2).padStart(4, "0").split("");
+  const [a, b, c, d] = v.map(Number);
+  const rows = engines["dns-source"](v);
+  assert.equal(rows[0][0], a && !b ? "profile" : "client");
+  assert.equal(rows[1][0] === "absent", Boolean(a && !c && !d));
+}
+for (const [id, d] of Object.entries(definitions)) {
+  for (const lang of locales) {
+    const t = local(lang.lang);
+    for (const key of [d.title, d.summary, d.hint, ...Object.values(d.labels)])
+      assert(t(key), id);
+  }
+}

@@ -1,3 +1,4 @@
+import { definitions } from "./definitions.js";
 export const languages = ["en", "zh-CN", "ja", "ru"];
 export function local(lang) {
   const i = languages.indexOf(lang);
@@ -9,6 +10,7 @@ export const hub = {
     "Choose a task. Try the example, check your result and follow the related guide.|从一个具体问题开始，用示例试算，再按结果进入对应的排查指南。|目的に合うツールを選び、例を試してから結果に応じた手順に進めます。|Выберите задачу, изучите пример и перейдите от результата к нужной инструкции.",
 };
 export const toolbox = {
+  ...definitions,
   "proxy-command": {
     title:
       "Terminal proxy command generator|终端代理命令生成器|ターミナル用プロキシ設定コマンド生成|Генератор команд прокси для терминала",

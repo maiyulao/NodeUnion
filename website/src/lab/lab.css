@@ -38,7 +38,7 @@
   width: 100%;
   justify-content: space-between;
 }
-.toolgrid h2 {
+.toolgrid h3 {
   font-size: 24px;
   margin: 20px 0 0;
 }
@@ -187,4 +187,43 @@
   .lab [data-live] {
     display: none !important;
   }
+}
+.panel5 .wide {
+  grid-column: 1/-1;
+}
+.panel5 [role="status"] div {
+  border-left: 3px solid var(--blue);
+  padding-inline: 14px;
+  margin: 5px 0;
+  background: var(--glow);
+}
+.panel5
+  [role="status"]
+  div:is(
+    [data-result="invalid"],
+    [data-result="cycle"],
+    [data-result="missing"],
+    [data-result="duplicate"],
+    [data-result="unknown"],
+    [data-result="syntax"]
+  ) {
+  border-color: #dd9442;
+}
+.panel5 button {
+  margin: 0 8px 6px 0;
+  min-height: 40px;
+}
+.panel5 a {
+  display: inline-block;
+  margin: 8px 12px 0 0;
+}
+.labshelf > h2 {
+  margin: 40px 0 18px;
+  font-size: 24px;
+}
+.labshelf .toolgrid {
+  margin: 0;
+}
+.lab .toolgrid code {
+  padding-top: 16px;
 }

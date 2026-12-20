@@ -11,6 +11,16 @@ import {
 } from "@lucide/astro";
 import { hub, toolbox } from "./catalog.js";
 import { topics } from "../help/index.js";
+import {
+  ScanSearch,
+  Workflow,
+  Server,
+  Network as Net,
+  Globe,
+  Timer,
+} from "@lucide/astro";
+import Panel from "./Panel.astro";
+import { definitions } from "./definitions.js";
 import Check from "./Check.astro";
 import Rules from "./Rules.astro";
 import Reader from "./Reader.astro";
@@ -19,7 +29,39 @@ import Command from "./Command.astro";
 import "./lab.css";
 const { l, id, href, book } = Astro.props;
 const item = toolbox[id] || hub;
-const icons = [Terminal, FileCheck, Route, Network, ChartPie];
+const icons = {
+  "no-proxy-check": ScanSearch,
+  "profile-references": Workflow,
+  "dns-source": Server,
+  "cidr-coverage": Net,
+  "ipv6-path": Globe,
+  "transfer-time": Timer,
+  "proxy-command": Terminal,
+  "file-check": FileCheck,
+  "rule-preview": Route,
+  "connection-reader": Network,
+  "traffic-budget": ChartPie,
+};
+const shelves = [
+  [
+    "Configuration & files|配置与文件|設定とファイル|Настройки и файлы",
+    ["profile-references", "dns-source", "file-check", "proxy-command"],
+  ],
+  [
+    "Routing & connections|路由与连接|経路と接続|Маршрутизация и соединения",
+    [
+      "no-proxy-check",
+      "cidr-coverage",
+      "ipv6-path",
+      "rule-preview",
+      "connection-reader",
+    ],
+  ],
+  [
+    "Data & speed|流量与速度|通信量と速度|Трафик и скорость",
+    ["transfer-time", "traffic-budget"],
+  ],
+];
 const guides = id ? item.guides.filter((k) => topics[k]) : [];
 ---
 
@@ -47,6 +89,7 @@ const guides = id ? item.guides.filter((k) => topics[k]) : [];
   {id ? (
     <div class="lesson">
       <div class="bench">
+        {definitions[id] && <Panel {id} {l} />}
         {id === "traffic-budget" && <Budget {l} />}
         {id === "connection-reader" && <Reader {l} />}
         {id === "rule-preview" && <Rules {l} />}
@@ -68,22 +111,30 @@ const guides = id ? item.guides.filter((k) => topics[k]) : [];
       </aside>
     </div>
   ) : (
-    <div class="toolgrid">
-      {Object.entries(toolbox).map(([key, v], i) => {
-        const Icon = icons[i];
-        return (
-          <a href={href("tools/" + key)}>
-            <div class="badge">
-              <Icon size={26} />
-              <ArrowUpRight />
-            </div>
-            <h2>{l(v.title)}</h2>
-            <p>{l(v.summary)}</p>
-            <code>{v.example}</code>
-          </a>
-        );
-      })}
-    </div>
+    shelves.map(([heading, keys]) => (
+      <section class="labshelf">
+        <h2>{l(heading)}</h2>
+        <div class="toolgrid">
+          {keys
+            .filter((k) => toolbox[k])
+            .map((key) => {
+              const v = toolbox[key],
+                Icon = icons[key];
+              return (
+                <a href={href("tools/" + key)}>
+                  <div class="badge">
+                    <Icon size={26} />
+                    <ArrowUpRight />
+                  </div>
+                  <h3>{l(v.title)}</h3>
+                  <p>{l(v.summary)}</p>
+                  <code>{v.example}</code>
+                </a>
+              );
+            })}
+        </div>
+      </section>
+    ))
   )}
 </div>
 <script>

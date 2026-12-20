@@ -1,3 +1,4 @@
+import { subjects, articles } from "./phase5.js";
 import { cases, lessons } from "./cases.js";
 import nodes from "./nodes.js";
 import connection from "./connection.js";
@@ -14,9 +15,11 @@ for (const [lang, book] of Object.entries(library))
     connection[lang],
     nodes[lang],
     lessons[lang],
+    articles[lang],
   );
 export const topics = {
   ...cases,
+  ...subjects,
   latency: { slug: "latency-test-timeout", next: ["exit", "diagnose"] },
   auto: { slug: "automatic-node-selection", next: ["exit", "routing"] },
   exit: { slug: "exit-ip-unchanged", next: ["routing", "auto"] },

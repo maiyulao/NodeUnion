@@ -7,6 +7,7 @@ import {
   LifeBuoy,
   ChevronRight,
 } from "@lucide/astro";
+import { local, hub } from "../lab/catalog.js";
 import { topics } from "./index.js";
 import { labels, groups, errors, synonyms } from "./search.js";
 import messages from "./messages.js";
@@ -20,6 +21,9 @@ const cats = [
     ru: "Программы и ОС",
     en: "Apps & systems",
   }[t.lang],
+  local(t.lang)(
+    "Advanced network cases|网络进阶排障|ネットワーク詳細|Диагностика сети",
+  ),
 ];
 const available = groups.map((group) => group.filter((k) => topics[k]));
 function aliases(key) {
@@ -85,6 +89,9 @@ function aliases(key) {
       </button>
     ))}
   </div>
+  <a id="suggest5" hidden href={href("tools")}>
+    {local(t.lang)(hub.title)} ↗
+  </a>
   <div id="match" role="status" data-zero={l[7]} data-count={l[11]}></div>
 </section>
 {available.map((keys, i) => (
@@ -151,6 +158,7 @@ function aliases(key) {
       buttons.forEach((button, i) =>
         button.setAttribute("aria-pressed", String(i === active)),
       );
+      document.querySelector("#suggest5").hidden = !!count;
       status.textContent = !count
         ? status.dataset.zero
         : words.length || active

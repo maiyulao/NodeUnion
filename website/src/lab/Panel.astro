@@ -1,0 +1,167 @@
+---
+import { definitions } from "./definitions.js";
+import { engines } from "./checks.js";
+import { inspectProfile } from "./profile.js";
+const { id, l } = Astro.props;
+const d = definitions[id];
+const labels = Object.fromEntries(
+  Object.entries({
+    invalid:
+      "Check the input values|请检查输入格式|入力内容を確認|Проверьте значения",
+    unknown: "Cannot determine|无法确定|判定不可|Недостаточно данных",
+    busy: "Checking…|检查中…|確認中…|Проверка…",
+    ...d.labels,
+  }).map(([k, v]) => [k, l(v)]),
+);
+const v = d.fields.map((f) => f[1]);
+const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
+---
+
+<section class="panel5" data-id={id} data-labels={JSON.stringify(labels)}>
+  <form autocomplete="off" data-live inert>
+    <div class="fields">
+      {d.fields.map(([label, value, options, hide]) => (
+        <label
+          class:list={{
+            wide: typeof options === "string" || label === "NO_PROXY",
+          }}
+          data-hide={hide}
+        >
+          {label.includes("|") ? l(label) : label}
+          {Array.isArray(options) ? (
+            <select>
+              {options.map((v, j) => (
+                <option value={j} selected={String(j) === value}>
+                  {v.includes("|") ? l(v) : v}
+                </option>
+              ))}
+            </select>
+          ) : options ? (
+            <textarea
+              spellcheck="false"
+              autocapitalize="off"
+              rows={options === "yaml" ? 9 : 5}
+              maxlength={options === "yaml" ? 32768 : 4096}
+            >{value}</textarea>
+          ) : (
+            <input
+              spellcheck="false"
+              autocapitalize="off"
+              value={value}
+              maxlength={label === "NO_PROXY" ? 1024 : 256}
+            />
+          )}
+        </label>
+      ))}
+    </div>
+    <button type="reset">
+      {l("Restore example|恢复示例|例に戻す|Вернуть пример")}
+    </button>
+    <button type="button" class="clear5">
+      {l("Clear|清空|クリア|Очистить")}
+    </button>
+  </form>
+  <noscript>
+    <pre
+      data-static
+    >{v.map((x,i)=>Array.isArray(d.fields[i][2])?l(d.fields[i][0])+' · '+l(d.fields[i][2][+x]):x).join('\n')}</pre>
+  </noscript>
+  <div role="status" aria-live="polite">
+    {initial.map(([key, text]) => (
+      <div data-result={key}>
+        {labels[key]}
+        <strong>{text || ""}</strong>
+      </div>
+    ))}
+  </div>
+  <p>{l(d.hint)}</p>
+  {[d.ref, d.other].filter(Boolean).map((link) => (
+    <a href={link} target="_blank" rel="noopener noreferrer">
+      {new URL(link).hostname} ↗{" "}
+    </a>
+  ))}
+</section>
+<script>
+  import { engines } from "./checks.js";
+  const box = document.querySelector(".panel5");
+  if (box) {
+    const { id } = box.dataset,
+      labels = JSON.parse(box.dataset.labels);
+    const form = box.querySelector("form"),
+      out = box.querySelector("[role=status]");
+    const fields = [...form.querySelectorAll("input,textarea,select")];
+    let revision = 0,
+      worker,
+      timer;
+    function render(rows) {
+      out.replaceChildren(
+        ...rows.map(([key, text]) => {
+          const row = document.createElement("div"),
+            v = document.createElement("strong");
+          row.dataset.result = key;
+          v.textContent = text || "";
+          row.append(labels[key] || labels.invalid, v);
+          return row;
+        }),
+      );
+    }
+    function stop() {
+      revision++;
+      clearTimeout(timer);
+      worker?.terminate();
+      worker = null;
+    }
+    function update() {
+      stop();
+      const values = fields.map((x) => x.value);
+      for (const label of box.querySelectorAll("[data-hide]"))
+        label.hidden = values[0] === label.dataset.hide;
+      if (id !== "profile-references") {
+        render(engines[id](values));
+        return;
+      }
+      const check = revision;
+      render([["busy"]]);
+      timer = setTimeout(async () => {
+        try {
+          const { default: Checker } =
+            await import("./profile-worker.js?worker&inline");
+          if (check !== revision) return;
+          worker = new Checker();
+          const finish = (rows) => {
+            if (check === revision) {
+              stop();
+              render(rows);
+            }
+          };
+          worker.onmessage = (e) => finish(e.data);
+          worker.onerror = () => finish([["unsupported"]]);
+          timer = setTimeout(() => finish([["limit"]]), 2000);
+          worker.postMessage(values[0]);
+        } catch {
+          if (check === revision) render([["unsupported"]]);
+        }
+      }, 200);
+    }
+    form.onsubmit = (e) => e.preventDefault();
+    form.addEventListener("input", update);
+    form.onreset = () => setTimeout(update, 0);
+    form.querySelector(".clear5").onclick = () => {
+      stop();
+      fields.forEach((el) => {
+        if (el.tagName === "SELECT") el.selectedIndex = 0;
+        else el.value = "";
+      });
+      out.replaceChildren();
+      fields[0].focus();
+    };
+    form.inert = false;
+    window.addEventListener("pagehide", () => {
+      stop();
+      form.reset();
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) update();
+    });
+  }
+</script>

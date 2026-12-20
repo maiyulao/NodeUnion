@@ -56,6 +56,7 @@ export const labels = {
     "— найдено",
   ],
 };
+import { subjects } from "./phase5.js";
 import { cases } from "./cases.js";
 export const groups = [
   [
@@ -73,6 +74,7 @@ export const groups = [
   ["latency", "auto", "exit", "unlock", "routing", "rules"],
   ["logs", "tun", "apps", "dns", "lan"],
   Object.keys(cases),
+  Object.keys(subjects),
 ];
 export const errors = {
   formats: ["invalidUrl"],

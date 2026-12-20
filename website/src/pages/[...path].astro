@@ -46,7 +46,7 @@ const href = (slug) => root + t.prefix + (slug ? slug + "/" : "");
 const l = local(t.lang);
 const [area, id] = paths[i].split("/");
 const lab = area === "tools" ? (id ? toolbox[id] : hub) : null;
-const shortcut = Object.keys(toolbox).find((k) =>
+const shortcuts = Object.keys(toolbox).filter((k) =>
   toolbox[k].guides.includes(topic || paths[i]),
 );
 const nav = [...n.slice(0, 3), book.hub, l(hub.title)];
@@ -442,7 +442,7 @@ const schema = {
           )}
         </section>
       )}
-      {(shortcut || paths[i] === "help") && (
+      {(paths[i] === "help" ? [""] : shortcuts).map((shortcut) => (
         <a
           class="tiplink"
           href={href(shortcut ? "tools/" + shortcut : "tools")}
@@ -450,7 +450,7 @@ const schema = {
           {l(shortcut ? toolbox[shortcut].title : hub.title)}
           <ArrowRight size={18} />
         </a>
-      )}
+      ))}
       {relatedTopic && (
         <a class="tiplink" href={href("help/" + topics[relatedTopic].slug)}>
           <BookOpen size={21} />

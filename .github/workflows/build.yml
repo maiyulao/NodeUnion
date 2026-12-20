@@ -135,7 +135,12 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_nodeunionSkipCrashlyticsUpload: 'true'
         run: |
-          sdkmanager 'ndk;28.2.13676358' 'ndk;28.0.13004108' 'cmake;3.22.1' 'build-tools;36.0.0' 'platforms;android-36'
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          fi
+          test -x "$sdkmanager"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" 'ndk;28.2.13676358' 'ndk;28.0.13004108' 'cmake;3.22.1' 'build-tools;36.0.0' 'platforms;android-36'
           export ANDROID_NDK="$ANDROID_HOME/ndk/28.2.13676358"
           dart run setup.dart android --out=core
           flutter build apk --release --no-pub --split-per-abi --dart-define-from-file=env.json

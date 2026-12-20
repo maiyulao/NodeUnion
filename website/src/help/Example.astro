@@ -1,0 +1,185 @@
+---
+import {
+  ArrowRight,
+  File,
+  Globe,
+  Smartphone,
+  Monitor,
+  Network,
+  Image,
+  Scan,
+  CheckCircle,
+  Server,
+  RefreshCcw,
+  TriangleAlert,
+} from "@lucide/astro";
+const { lang, topic } = Astro.props;
+const names = {
+  "zh-CN": [
+    "选取截图",
+    "识别网址",
+    "核对订阅",
+    "服务商网页",
+    "系统打开应用",
+    "导入确认",
+    "下载",
+    "识别内容",
+    "应用配置",
+    "原配置",
+    "尝试切换",
+    "检查运行状态",
+    "同一地址",
+    "清理",
+    "重试恢复",
+    "允许重新连接",
+    "系统代理",
+    "当前节点",
+    "出口",
+    "公开页面",
+    "本机",
+    "服务商",
+    "核对范围",
+  ],
+  en: [
+    "Pick image",
+    "Read URL",
+    "Check profile",
+    "Provider page",
+    "App handoff",
+    "Confirm import",
+    "Download",
+    "Read content",
+    "Apply profile",
+    "Old profile",
+    "Try switch",
+    "Check session",
+    "Same URL",
+    "Cleanup",
+    "Retry recovery",
+    "Can reconnect",
+    "System proxy",
+    "Active node",
+    "Exit",
+    "Public page",
+    "Device",
+    "Provider",
+    "Check scope",
+  ],
+  ja: [
+    "画像を選択",
+    "URL を認識",
+    "登録を確認",
+    "提供元ページ",
+    "アプリ起動",
+    "登録確認",
+    "取得",
+    "内容の解析",
+    "設定の適用",
+    "元の設定",
+    "切り替え",
+    "稼働を確認",
+    "同じ URL",
+    "終了処理",
+    "復旧を再試行",
+    "再接続可能",
+    "システムプロキシ",
+    "使用中のノード",
+    "出口",
+    "公開ページ",
+    "端末",
+    "提供元",
+    "範囲を確認",
+  ],
+  ru: [
+    "Снимок",
+    "Чтение URL",
+    "Профиль",
+    "Страница",
+    "Переход",
+    "Подтверждение",
+    "Загрузка",
+    "Разбор",
+    "Применение",
+    "Старый профиль",
+    "Смена",
+    "Проверка связи",
+    "Один адрес",
+    "Очистка",
+    "Восстановление",
+    "Можно подключиться",
+    "Системный прокси",
+    "Активный узел",
+    "Выход",
+    "Открытая страница",
+    "Устройство",
+    "Провайдер",
+    "Сверить данные",
+  ],
+}[lang];
+const path = {
+  gallery: [
+    [Image, 0],
+    [Scan, 1],
+    [CheckCircle, 2],
+  ],
+  links: [
+    [Globe, 3],
+    [Smartphone, 4],
+    [CheckCircle, 5],
+  ],
+  parse: [
+    [Globe, 6],
+    [File, 7],
+    [Network, 8],
+  ],
+  rollback: [
+    [File, 9],
+    [RefreshCcw, 10],
+    [CheckCircle, 11],
+  ],
+  duplicate: [
+    [File, "/s#A"],
+    [File, "/s#B"],
+    [CheckCircle, 12],
+  ],
+  recovery: [
+    [TriangleAlert, 13],
+    [RefreshCcw, 14],
+    [CheckCircle, 15],
+  ],
+  offline: [
+    [Monitor, 16],
+    [Server, "127.0.0.1"],
+    [Network, "NodeUnion"],
+  ],
+  exit: [
+    [Network, 17],
+    [Server, 18],
+    [Globe, 19],
+  ],
+  unlock: [
+    [Server, 17],
+    [Globe, 19],
+    [CheckCircle, "HTTP"],
+  ],
+}[topic];
+---
+
+{path && (
+  <div class="flow">
+    {path.map(([Icon, label], i) => (
+      <>
+        {i > 0 &&
+          (i === 1 && topic === "duplicate" ? (
+            <span>+</span>
+          ) : (
+            <ArrowRight size={17} />
+          ))}
+        <div>
+          <Icon size={24} />
+          {typeof label === "number" ? names[label] : label}
+        </div>
+      </>
+    ))}
+  </div>
+)}

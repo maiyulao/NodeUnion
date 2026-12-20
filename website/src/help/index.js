@@ -1,9 +1,22 @@
+import imports from "./imports.js";
 import en from "./en.js";
 import zh from "./zh.js";
 import ja from "./ja.js";
 import ru from "./ru.js";
 export const library = { en, "zh-CN": zh, ja, ru };
+for (const [lang, book] of Object.entries(library))
+  Object.assign(book, imports[lang]);
 export const topics = {
+  formats: { slug: "subscription-url-or-yaml", next: ["gallery", "parse"] },
+  gallery: {
+    slug: "android-qr-from-gallery",
+    platform: "android",
+    next: ["formats", "links"],
+  },
+  links: { slug: "one-click-import", next: ["formats", "duplicate"] },
+  duplicate: { slug: "duplicate-subscription", next: ["updates", "rollback"] },
+  parse: { slug: "subscription-parse-error", next: ["formats", "rollback"] },
+  rollback: { slug: "profile-switch-failed", next: ["backup", "parse"] },
   apps: {
     slug: "android-app-proxy",
     platform: "android",

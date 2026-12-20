@@ -1,4 +1,16 @@
 ---
+import Example from "./Example.astro";
+import Library from "./Library.astro";
+import messages from "./messages.js";
+import { labels, errors } from "./search.js";
+import {
+  Link,
+  FileText,
+  Image,
+  Copy,
+  FileWarning,
+  History,
+} from "@lucide/astro";
 import Flow from "./Flow.astro";
 import {
   Smartphone,
@@ -21,6 +33,12 @@ import {
 import { topics } from "./index.js";
 const { book: b, topic, href, t } = Astro.props;
 const icons = {
+  formats: FileText,
+  gallery: Image,
+  links: Link,
+  duplicate: Copy,
+  parse: FileWarning,
+  rollback: History,
   apps: Smartphone,
   tun: Monitor,
   routing: Network,
@@ -31,22 +49,26 @@ const icons = {
   startup: Keyboard,
   lan: Wifi,
 };
-const names = Object.keys(topics);
+const ui = labels[t.lang];
 const row = b[topic];
 const L = b.labels;
 const platform = (k) =>
   topics[k].platform === "desktop"
     ? L[6]
-    : topics[k].platform === "android"
-      ? "Android"
-      : L[7];
+    : topics[k].platform === "windows"
+      ? "Windows"
+      : topics[k].platform === "android"
+        ? "Android"
+        : L[7];
 const Icon = icons[topic] || BookOpen;
 const downloads =
   topics[topic]?.platform === "desktop"
     ? ["windows", "macos", "linux"]
-    : topic === "apps"
-      ? ["android"]
-      : ["download"];
+    : topics[topic]?.platform === "windows"
+      ? ["windows"]
+      : topics[topic]?.platform === "android"
+        ? ["android"]
+        : ["download"];
 ---
 
 <div class="knowledge">
@@ -75,7 +97,14 @@ const downloads =
             ))}
           </div>
         </div>
+        {errors[topic] && (
+          <div class="prompt">
+            <small>{ui[9]}</small>
+            {messages[t.lang][errors[topic][0]]}
+          </div>
+        )}
         <Flow lang={t.lang} topic={topic} />
+        <Example lang={t.lang} topic={topic} />
         <h2>{L[0]}</h2>
         <ol>
           {row.steps.map((step) => (
@@ -91,9 +120,9 @@ const downloads =
         </div>
         <h2>
           <Undo2 size={20} />
-          {L[2]}
+          {row.nextStep ? ui[10] : L[2]}
         </h2>
-        <p>{row.undo}</p>
+        <p>{row.nextStep || row.undo}</p>
       </div>
       <div class="rail">
         <h2>{L[3]}</h2>
@@ -123,34 +152,7 @@ const downloads =
     <>
       <h1>{b.hub}</h1>
       <p class="summary">{b.intro}</p>
-      <div class="starts">
-        {[BookOpen, LifeBuoy].map((Start, i) => (
-          <a href={href(i ? "troubleshooting" : "guide")}>
-            <Start />
-            <div>
-              <small>{L[8 + i]}</small>
-              {t.titles[i + 2]}
-            </div>
-            <ArrowUpRight size={18} />
-          </a>
-        ))}
-      </div>
-      <div class="library">
-        {names.map((key) => {
-          const Mark = icons[key];
-          return (
-            <a href={href("help/" + topics[key].slug)}>
-              <div class="badge">
-                <Mark size={21} />
-                {platform(key)}
-                <ArrowUpRight size={17} />
-              </div>
-              <h2>{b[key].title}</h2>
-              <p>{b[key].summary}</p>
-            </a>
-          );
-        })}
-      </div>
+      <Library {b} {href} {t} {icons} {platform} />
     </>
   )}
 </div>

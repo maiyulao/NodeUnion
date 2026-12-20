@@ -297,3 +297,113 @@
     width: 18px;
   }
 }
+.knowledge [hidden] {
+  display: none !important;
+}
+.finder {
+  padding: 22px 0 10px;
+}
+.query,
+.filters,
+.group > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.query {
+  padding: 4px 16px;
+  background: var(--card);
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  color: var(--blue);
+}
+.query:focus-within {
+  border-color: var(--blue);
+}
+.query input {
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  font-size: 17px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  outline: none;
+  height: 50px;
+}
+.query input::placeholder {
+  color: var(--muted);
+}
+.query button {
+  font-size: 14px;
+}
+.finder small {
+  margin: 9px 2px 20px;
+}
+.filters {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filters button,
+.group > h2 span {
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  padding: 0 16px;
+  color: var(--muted);
+}
+.filters button[aria-pressed="true"],
+.filters button:hover {
+  border-color: var(--blue);
+  background: var(--glow);
+  color: var(--blue);
+}
+.filters button {
+  min-height: 42px;
+}
+#match:not(:empty) {
+  margin-top: 20px;
+  color: var(--blue);
+}
+.group > h2 {
+  margin: 36px 0 18px;
+  font-size: 26px;
+}
+.group > h2 span {
+  padding: 3px 10px;
+  font-weight: 500;
+}
+.library h3 {
+  font-size: 21px;
+  margin: 18px 0 10px;
+  line-height: 1.4;
+}
+.lesson .prompt {
+  border-left: 3px solid var(--blue);
+  padding: 12px 18px;
+  background: var(--glow);
+  margin: 16px 0;
+  font-size: 16px;
+}
+.prompt small {
+  margin: 0 0 5px;
+  color: var(--blue);
+}
+@media (max-width: 620px) {
+  .query {
+    padding: 3px 10px;
+    gap: 7px;
+  }
+  .query input {
+    font-size: 16px;
+  }
+  .filters button {
+    padding: 0 11px;
+  }
+  .group > h2 {
+    font-size: 22px;
+  }
+  .library h3 {
+    font-size: 19px;
+  }
+}

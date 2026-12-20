@@ -1,0 +1,156 @@
+---
+import {
+  Search,
+  ArrowUpRight,
+  BookOpen,
+  LifeBuoy,
+  ChevronRight,
+} from "@lucide/astro";
+import { topics } from "./index.js";
+import { labels, groups, errors } from "./search.js";
+import messages from "./messages.js";
+const { b, href, t, icons, platform } = Astro.props;
+const l = labels[t.lang];
+const available = groups.map((group) => group.filter((k) => topics[k]));
+function aliases(key) {
+  const keys = errors[key] || [];
+  const prompts = Object.values(messages).flatMap((dict) =>
+    Object.entries(dict)
+      .filter(
+        ([code]) =>
+          keys.includes(code) ||
+          (key === "unlock" && code.startsWith("unlock_")),
+      )
+      .map(([, value]) => value),
+  );
+  return [...prompts, b[key].menu, topics[key].slug].join(" ");
+}
+---
+
+<div class="starts">
+  {[BookOpen, LifeBuoy].map((Start, i) => (
+    <a href={href(i ? "troubleshooting" : "guide")}>
+      <Start />
+      <div>
+        <small>{b.labels[8 + i]}</small>
+        {t.titles[i + 2]}
+      </div>
+      <ArrowUpRight size={18} />
+    </a>
+  ))}
+</div>
+<section class="finder" hidden>
+  <div class="query">
+    <Search size={22} />
+    <input
+      id="find"
+      type="search"
+      maxlength="160"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder={l[0]}
+      aria-label={l[0]}
+      aria-describedby="local"
+    />
+    <button type="button" id="clear">
+      {l[8]}
+    </button>
+  </div>
+  <small id="local">{l[1]}</small>
+  <div class="filters">
+    {l.slice(2, 7).map((label, i) => (
+      <button type="button" aria-pressed={i === 0 ? "true" : "false"}>
+        {label}
+      </button>
+    ))}
+  </div>
+  <div id="match" role="status" data-zero={l[7]} data-count={l[11]}></div>
+</section>
+{available.map((keys, i) => (
+  <section class="group">
+    <h2>
+      {l[i + 3]} <span>{keys.length}</span>
+    </h2>
+    <div class="library">
+      {keys.map((key) => {
+        const Mark = icons[key] || BookOpen;
+        return (
+          <a data-terms={aliases(key)} href={href("help/" + topics[key].slug)}>
+            <div class="badge">
+              <Mark size={21} />
+              {platform(key)}
+              <ChevronRight size={17} />
+            </div>
+            <h3>{b[key].title}</h3>
+            <p>{b[key].summary}</p>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+))}
+<script is:inline>
+  (() => {
+    const finder = document.querySelector(".finder"),
+      field = finder.querySelector("input"),
+      status = finder.querySelector("[role=status]");
+    const buttons = [...finder.querySelectorAll(".filters button")];
+    const normalize = (value) =>
+      value
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[^\p{Letter}\p{Number}]+/gu, "");
+    const lists = [...document.querySelectorAll(".group")].map((section) => ({
+      section,
+      cards: [...section.querySelectorAll("a")].map((card) => ({
+        card,
+        terms: normalize(card.textContent + " " + card.dataset.terms),
+      })),
+    }));
+    let active = 0;
+    function show() {
+      const words = field.value
+        .trim()
+        .split(/\s+/)
+        .map(normalize)
+        .filter(Boolean);
+      let count = 0;
+      lists.forEach(({ section, cards }, i) => {
+        let matches = 0;
+        for (const { card, terms } of cards) {
+          card.hidden =
+            (active !== 0 && active !== i + 1) ||
+            !words.every((word) => terms.includes(word));
+          if (!card.hidden) matches++;
+        }
+        section.hidden = !matches;
+        section.querySelector("h2 span").textContent = matches;
+        count += matches;
+      });
+      buttons.forEach((button, i) =>
+        button.setAttribute("aria-pressed", String(i === active)),
+      );
+      status.textContent = !count
+        ? status.dataset.zero
+        : words.length || active
+          ? count + " " + status.dataset.count
+          : "";
+    }
+    buttons.forEach(
+      (button, i) =>
+        (button.onclick = () => {
+          active = i;
+          show();
+        }),
+    );
+    field.oninput = show;
+    finder.querySelector("#clear").onclick = () => {
+      active = 0;
+      field.value = "";
+      show();
+      field.focus();
+    };
+    finder.hidden = false;
+    show();
+  })();
+</script>

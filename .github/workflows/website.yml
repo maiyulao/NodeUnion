@@ -36,6 +36,18 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci && npm run build
         working-directory: website
+      - uses: actions/cache/restore@v5
+        with:
+          path: website/.asset-history
+          key: site-modules-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: site-modules-v1-
+      - name: Preserve modules used by previously cached HTML
+        working-directory: website
+        run: node retain-assets.mjs
+      - uses: actions/cache/save@v5
+        with:
+          path: website/.asset-history
+          key: site-modules-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website/dist

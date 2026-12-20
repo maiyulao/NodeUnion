@@ -1,0 +1,98 @@
+---
+import {
+  Terminal,
+  ArrowUpRight,
+  ShieldCheck,
+  ChevronRight,
+  FileCheck,
+  Route,
+  Network,
+  ChartPie,
+} from "@lucide/astro";
+import { hub, toolbox } from "./catalog.js";
+import { topics } from "../help/index.js";
+import Command from "./Command.astro";
+import "./lab.css";
+const { l, id, href, book } = Astro.props;
+const item = toolbox[id] || hub;
+const icons = [Terminal, FileCheck, Route, Network, ChartPie];
+const guides = id ? item.guides.filter((k) => topics[k]) : [];
+---
+
+<div
+  class="knowledge lab"
+  data-copy={l("Copy|复制|コピー|Копировать")}
+  data-ok={l("Copied|已复制|コピー済み|Скопировано")}
+  data-manual={l(
+    "Select text to copy|请手动选择复制|選択してコピー|Выделите текст",
+  )}
+>
+  <div class="crumb">
+    <a href={href("")}>NodeUnion</a>
+    <ChevronRight size={16} />
+    {id ? <a href={href("tools")}>{l(hub.title)}</a> : l(hub.title)}
+  </div>
+  <h1>{l(item.title)}</h1>
+  <p class="summary">{l(item.summary)}</p>
+  <div class="badge">
+    <ShieldCheck size={18} />
+    {l(
+      "Runs locally. Inputs stay in this tab.|在本地计算，输入内容仅留在当前页面。|入力データはこのタブ内で処理します。|Обработка в этой вкладке без отправки данных.",
+    )}
+  </div>
+  {id ? (
+    <div class="lesson">
+      <div class="bench">{id === "proxy-command" && <Command {l} />}</div>
+      <aside class="rail">
+        <h2>{book.labels[3]}</h2>
+        {guides.map((k) => (
+          <a href={href("help/" + topics[k].slug)}>
+            {book[k].title}
+            <ChevronRight size={16} />
+          </a>
+        ))}
+        <a href={href("tools")}>
+          {l(hub.title)}
+          <ArrowUpRight size={17} />
+        </a>
+      </aside>
+    </div>
+  ) : (
+    <div class="toolgrid">
+      {Object.entries(toolbox).map(([key, v], i) => {
+        const Icon = icons[i];
+        return (
+          <a href={href("tools/" + key)}>
+            <div class="badge">
+              <Icon size={26} />
+              <ArrowUpRight />
+            </div>
+            <h2>{l(v.title)}</h2>
+            <p>{l(v.summary)}</p>
+            <code>{v.example}</code>
+          </a>
+        );
+      })}
+    </div>
+  )}
+</div>
+<script>
+  const lab = document.querySelector(".lab");
+  if (lab) {
+    for (const pre of lab.querySelectorAll("pre:not([data-static])")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = lab.dataset.copy;
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(pre.textContent);
+          button.textContent = lab.dataset.ok;
+        } catch {
+          button.textContent = lab.dataset.manual;
+        }
+        setTimeout(() => (button.textContent = lab.dataset.copy), 1600);
+      };
+      pre.before(button);
+    }
+  }
+</script>

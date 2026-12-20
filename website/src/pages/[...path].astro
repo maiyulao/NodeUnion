@@ -1,4 +1,6 @@
 ---
+import Lab from "../lab/Lab.astro";
+import { hub, toolbox, local } from "../lab/catalog.js";
 import Help from "../help/Help.astro";
 import { library, topics } from "../help/index.js";
 import "../help/help.css";
@@ -41,7 +43,13 @@ const topic = Object.keys(topics).find(
 );
 const isHelp = paths[i] === "help" || !!topic;
 const href = (slug) => root + t.prefix + (slug ? slug + "/" : "");
-const nav = [...n.slice(0, 3), book.hub];
+const l = local(t.lang);
+const [area, id] = paths[i].split("/");
+const lab = area === "tools" ? (id ? toolbox[id] : hub) : null;
+const shortcut = Object.keys(toolbox).find((k) =>
+  toolbox[k].guides.includes(topic || paths[i]),
+);
+const nav = [...n.slice(0, 3), book.hub, l(hub.title)];
 const relatedTopic = {
   android: "apps",
   windows: "startup",
@@ -65,26 +73,34 @@ const icons = [
 ];
 const sections = { 2: t.steps, 3: t.help, 4: t.provider, 9: t.nodes }[i];
 const os = platforms[i - 5];
-const heading = topic ? book[topic].title : isHelp ? book.hub : t.titles[i];
+const heading = lab
+  ? l(lab.title)
+  : topic
+    ? book[topic].title
+    : isHelp
+      ? book.hub
+      : t.titles[i];
 const title = heading + (heading.includes("NodeUnion") ? "" : " | NodeUnion");
-const desc = topic
-  ? book[topic].summary
-  : isHelp
-    ? book.intro
-    : os
-      ? t.install[i - 5]
-      : sections
-        ? sections[0][1]
-        : i === 1
-          ? t.choose + " — Android, Windows, macOS, Linux. " + t.lead
-          : h[2] + " " + t.lead;
+const desc = lab
+  ? l(lab.summary)
+  : topic
+    ? book[topic].summary
+    : isHelp
+      ? book.intro
+      : os
+        ? t.install[i - 5]
+        : sections
+          ? sections[0][1]
+          : i === 1
+            ? t.choose + " — Android, Windows, macOS, Linux. " + t.lead
+            : h[2] + " " + t.lead;
 const breadcrumbs = {
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   itemListElement: [
     ["NodeUnion", ""],
-    [book.hub, "help"],
-    ...(topic ? [[heading, paths[i]]] : []),
+    lab ? [l(hub.title), "tools"] : [book.hub, "help"],
+    ...(topic || (lab && id) ? [[heading, paths[i]]] : []),
   ].map(([name, slug], j) => ({
     "@type": "ListItem",
     position: j + 1,
@@ -94,8 +110,11 @@ const breadcrumbs = {
 };
 const schema = {
   "@context": "https://schema.org",
-  "@type":
-    i === 0
+  "@type": lab
+    ? id
+      ? "WebApplication"
+      : "CollectionPage"
+    : i === 0
       ? "SoftwareApplication"
       : topic
         ? "TechArticle"
@@ -150,7 +169,7 @@ const schema = {
     <meta name="twitter:card" content="summary_large_image" />
     <script
       type="application/ld+json"
-      set:html={JSON.stringify(isHelp ? [schema, breadcrumbs] : schema)}
+      set:html={JSON.stringify(isHelp || lab ? [schema, breadcrumbs] : schema)}
     ></script>
     <script is:inline>
       try {
@@ -167,7 +186,15 @@ const schema = {
         </a>
         <nav>
           {nav.map((name, k) => (
-            <a href={k === 3 ? href("help") : link(k) + (k ? "" : "#features")}>
+            <a
+              href={
+                k === 4
+                  ? href("tools")
+                  : k === 3
+                    ? href("help")
+                    : link(k) + (k ? "" : "#features")
+              }
+            >
               {name}
             </a>
           ))}
@@ -210,7 +237,11 @@ const schema = {
               {nav.map((name, k) => (
                 <a
                   href={
-                    k === 3 ? href("help") : link(k) + (k ? "" : "#features")
+                    k === 4
+                      ? href("tools")
+                      : k === 3
+                        ? href("help")
+                        : link(k) + (k ? "" : "#features")
                   }
                 >
                   {name}
@@ -223,7 +254,9 @@ const schema = {
       </div>
     </header>
     <main class="wrap">
-      {isHelp ? (
+      {lab ? (
+        <Lab {l} {id} {href} {book} />
+      ) : isHelp ? (
         <Help book={book} topic={topic} href={href} t={t} />
       ) : i === 0 ? (
         <section class="hero">
@@ -402,13 +435,22 @@ const schema = {
           )}
         </section>
       )}
+      {(shortcut || paths[i] === "help") && (
+        <a
+          class="tiplink"
+          href={href(shortcut ? "tools/" + shortcut : "tools")}
+        >
+          {l(shortcut ? toolbox[shortcut].title : hub.title)}
+          <ArrowRight size={18} />
+        </a>
+      )}
       {relatedTopic && (
         <a class="tiplink" href={href("help/" + topics[relatedTopic].slug)}>
           <BookOpen size={21} />
           {book[relatedTopic].title} <ArrowRight size={18} />
         </a>
       )}
-      {i !== 0 && !isHelp && (
+      {i !== 0 && !lab && !isHelp && (
         <div class="related">
           {[1, 2, 3]
             .filter((k) => k !== i)

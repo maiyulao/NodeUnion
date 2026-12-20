@@ -1,0 +1,75 @@
+---
+import { commands } from "./command.js";
+const { l } = Astro.props;
+const labels = [
+  "HTTP / HTTPS",
+  "SOCKS5 · curl",
+  l("Test one request|测试单次请求|1 回だけテスト|Разовый запрос"),
+  l("Open a child shell|打开临时子终端|子シェルを起動|Дочерняя оболочка"),
+  l(
+    "Return to the parent shell|回到原终端|元のシェルに戻る|Вернуться в исходную оболочку",
+  ),
+];
+---
+
+<div
+  id="command"
+  data-error={l(
+    "Enter a port from 1024 to 49151.|请输入 1024 到 49151 之间的端口。|1024～49151 のポートを指定してください。|Введите порт от 1024 до 49151.",
+  )}
+>
+  <div class="fields" hidden>
+    <label>
+      {l("Terminal|终端|シェル|Терминал")}
+      <select>
+        <option value="unix">Bash / Zsh</option>
+        <option value="ps">Windows PowerShell</option>
+        <option value="cmd">Windows CMD</option>
+      </select>
+    </label>
+    <label>
+      {l("Mixed port|混合端口|混合ポート|Смешанный порт")}
+      <input inputmode="numeric" value="7890" autocomplete="off" />
+    </label>
+  </div>
+  <p>
+    {l(
+      "Use the mixed port shown in NodeUnion. 7890 is an example. Check for conflicts with other ports in Settings. This page cannot detect listeners.|以 NodeUnion 设置中的混合端口为准，7890 仅为示例。请检查是否与其他端口重复。网页无法确认端口是否正在监听。|設定の混合ポートを確認してください。7890 は例です。他のポートとの重複や待受状態はブラウザでは確認できません。|Уточните смешанный порт в настройках NodeUnion. 7890 — пример. Страница не проверяет занятость порта и наличие слушателя.",
+    )}
+  </p>
+  <div role="alert"></div>
+  <div class="outputs">
+    {commands("7890", "unix").map((v, i) => (
+      <div>
+        <strong>{labels[i]}</strong>
+        <pre>{v}</pre>
+      </div>
+    ))}
+  </div>
+  <p>
+    {l(
+      "Run the test first. An HTTP response shows a reply, not the exit location. If refused, check the port. Only use exit inside the new shell. Startup scripts and NO_PROXY may override settings. SOCKS5h asks the proxy to resolve names.|先运行单次测试。收到 HTTP 响应不代表出口地区正确，若连接被拒绝先检查端口。仅在成功打开的子终端内执行 exit。启动脚本和 NO_PROXY 可能改变结果。socks5h 让代理解析域名。|まず単発テストを実行します。HTTP 応答だけでは出口地域は分かりません。拒否されたらポートを確認。exit は起動した子シェル内だけで使います。起動設定と NO_PROXY に注意。socks5h はプロキシ側で名前解決します。|Начните с одного запроса. Ответ HTTP не подтверждает регион выхода. При отказе проверьте порт. Выполняйте exit только в открытой дочерней оболочке. Учитывайте сценарии запуска и NO_PROXY. С socks5h имена разрешает прокси.",
+    )}
+  </p>
+</div>
+<script>
+  import { commands } from "./command.js";
+  const box = document.querySelector("#command");
+  if (box) {
+    const opt = box.querySelector("select"),
+      port = box.querySelector("input");
+    function update() {
+      const rows = commands(port.value.trim(), opt.value);
+      box.querySelector("[role=alert]").textContent = rows
+        ? ""
+        : box.dataset.error;
+      box.querySelector(".outputs").hidden = !rows;
+      box
+        .querySelectorAll("pre")
+        .forEach((el, i) => (el.textContent = rows?.[i] || ""));
+    }
+    box.querySelector(".fields").hidden = false;
+    box.addEventListener("input", update);
+    update();
+  }
+</script>

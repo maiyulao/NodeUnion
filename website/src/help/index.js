@@ -1,3 +1,4 @@
+import { cases, lessons } from "./cases.js";
 import nodes from "./nodes.js";
 import connection from "./connection.js";
 import imports from "./imports.js";
@@ -7,8 +8,15 @@ import ja from "./ja.js";
 import ru from "./ru.js";
 export const library = { en, "zh-CN": zh, ja, ru };
 for (const [lang, book] of Object.entries(library))
-  Object.assign(book, imports[lang], connection[lang], nodes[lang]);
+  Object.assign(
+    book,
+    imports[lang],
+    connection[lang],
+    nodes[lang],
+    lessons[lang],
+  );
 export const topics = {
+  ...cases,
   latency: { slug: "latency-test-timeout", next: ["exit", "diagnose"] },
   auto: { slug: "automatic-node-selection", next: ["exit", "routing"] },
   exit: { slug: "exit-ip-unchanged", next: ["routing", "auto"] },

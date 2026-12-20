@@ -71,7 +71,7 @@ for (const { prefix } of locales) {
       if (dest.origin + "/" === origin && expected.has(next)) pending.add(next);
     }
     const relative = path.slice(prefix.length);
-    if (!relative.startsWith("help/")) continue;
+    if (!/^(help|tools)\//.test(relative)) continue;
     const data = JSON.parse(
       html.match(
         /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
@@ -81,7 +81,13 @@ for (const { prefix } of locales) {
     assert.equal(page.url, origin + path);
     assert.equal(trail.itemListElement.at(-1).item, page.url);
     assert.equal(trail["@type"], "BreadcrumbList");
-    if (relative === "help/") {
+    if (relative.startsWith("tools/")) {
+      assert.equal(
+        page["@type"],
+        relative === "tools/" ? "CollectionPage" : "WebApplication",
+      );
+      assert(html.includes('class="knowledge lab"'));
+    } else if (relative === "help/") {
       assert.equal(page["@type"], "CollectionPage");
       assert.equal(
         (html.match(/data-terms=/g) || []).length,

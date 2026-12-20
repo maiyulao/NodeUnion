@@ -12,6 +12,15 @@ import { labels, groups, errors, synonyms } from "./search.js";
 import messages from "./messages.js";
 const { b, href, t, icons, platform } = Astro.props;
 const l = labels[t.lang];
+const cats = [
+  ...l.slice(2, 7),
+  {
+    "zh-CN": "软件与系统",
+    ja: "アプリと OS",
+    ru: "Программы и ОС",
+    en: "Apps & systems",
+  }[t.lang],
+];
 const available = groups.map((group) => group.filter((k) => topics[k]));
 function aliases(key) {
   const keys = errors[key] || [];
@@ -64,7 +73,7 @@ function aliases(key) {
   </div>
   <small id="local">{l[1]}</small>
   <div class="filters">
-    {l.slice(2, 7).map((label, i) => (
+    {cats.map((label, i) => (
       <button type="button" aria-pressed={i === 0 ? "true" : "false"}>
         {label}
       </button>
@@ -75,7 +84,7 @@ function aliases(key) {
 {available.map((keys, i) => (
   <section class="group">
     <h2>
-      {l[i + 3]} <span>{keys.length}</span>
+      {cats[i + 1]} <span>{keys.length}</span>
     </h2>
     <div class="library">
       {keys.map((key) => {

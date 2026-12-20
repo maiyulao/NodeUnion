@@ -1,0 +1,123 @@
+.lab,
+.bench,
+.lab .lesson,
+.lab .rail,
+.lab label,
+.toolgrid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lab .lesson,
+.toolgrid {
+  margin-top: 32px;
+}
+.toolgrid,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.toolgrid a,
+.bench,
+.casebox {
+  padding: clamp(16px, 3vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background:
+    linear-gradient(135deg, var(--glow), transparent 48%), var(--card);
+}
+.toolgrid a {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.toolgrid a:hover {
+  border-color: var(--blue);
+}
+.toolgrid .badge {
+  width: 100%;
+  justify-content: space-between;
+}
+.toolgrid h2 {
+  font-size: 24px;
+  margin: 20px 0 0;
+}
+.toolgrid p,
+.bench p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+.toolgrid code {
+  color: var(--blue);
+  margin-top: auto;
+}
+.bench :is(select, input, textarea),
+.bench pre,
+.casebox pre {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 13px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  font: inherit;
+  margin: 8px 0 16px;
+}
+.bench pre,
+.casebox pre,
+.bench textarea {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    14px/1.7 ui-monospace,
+    monospace;
+}
+.bench button {
+  cursor: pointer;
+  color: var(--blue);
+  background: var(--glow);
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+}
+.bench button:has(+ pre) {
+  float: right;
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+.bench pre {
+  clear: both;
+}
+.outputs > div {
+  margin-top: 24px;
+}
+.lab [hidden] {
+  display: none !important;
+}
+.lab [role="alert"],
+.casebox a {
+  color: var(--blue);
+}
+.casebox {
+  margin: 24px 0;
+}
+.casebox .badge {
+  flex-wrap: wrap;
+}
+@media (max-width: 680px) {
+  .fields,
+  .toolgrid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .lab .lesson {
+    display: block;
+  }
+  .lab .rail {
+    margin-top: 24px;
+  }
+}

@@ -84,22 +84,26 @@ const ui = labels[t.lang];
 const row = b[topic];
 const L = b.labels;
 const platform = (k) =>
-  topics[k].platform === "desktop"
-    ? L[6]
-    : topics[k].platform === "windows"
-      ? "Windows"
-      : topics[k].platform === "android"
-        ? "Android"
-        : L[7];
+  topics[k].platform === "linux"
+    ? "Linux"
+    : topics[k].platform === "desktop"
+      ? L[6]
+      : topics[k].platform === "windows"
+        ? "Windows"
+        : topics[k].platform === "android"
+          ? "Android"
+          : L[7];
 const Icon = icons[topic] || BookOpen;
 const downloads =
-  topics[topic]?.platform === "desktop"
-    ? ["windows", "macos", "linux"]
-    : topics[topic]?.platform === "windows"
-      ? ["windows"]
-      : topics[topic]?.platform === "android"
-        ? ["android"]
-        : ["download"];
+  topics[topic]?.platform === "linux"
+    ? ["linux"]
+    : topics[topic]?.platform === "desktop"
+      ? ["windows", "macos", "linux"]
+      : topics[topic]?.platform === "windows"
+        ? ["windows"]
+        : topics[topic]?.platform === "android"
+          ? ["android"]
+          : ["download"];
 ---
 
 <div class="knowledge">
@@ -117,7 +121,15 @@ const downloads =
         </div>
         <h1>{row.title}</h1>
         <p class="summary">{row.summary}</p>
-        {topic === "diagnose" ? (
+        {topics[topic].sample ? (
+          <div class="casebox">
+            <div class="badge">{row.menu}</div>
+            <pre>{topics[topic].sample}</pre>
+            <a href={topics[topic].ref}>
+              {new URL(topics[topic].ref).hostname} ↗
+            </a>
+          </div>
+        ) : topic === "diagnose" ? (
           <Wizard {b} {href} lang={t.lang} />
         ) : (
           <div class="location">

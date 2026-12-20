@@ -15,6 +15,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  windows-example:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: ./website/check-helper.ps1
+        shell: pwsh
   build:
     runs-on: ubuntu-latest
     steps:
@@ -57,7 +65,7 @@ jobs:
           fetch() {
             curl --retry 4 --retry-all-errors --max-time 15 -fsS "$1" -o response
           }
-          for path in / /zh-cn/ /ru/ /ja/ /android/ /zh-cn/guide/ /help/ /zh-cn/help/android-app-proxy/ /ja/help/backup-restore-webdav/ /ru/help/desktop-startup-hotkeys/ /help/connected-no-internet/ /zh-cn/help/media-ai-check-results/ /ja/help/export-redact-logs/ /ru/help/android-qr-from-gallery/; do
+          for path in / /tools/ /zh-cn/tools/proxy-command/ /ja/help/appimage-fuse/ /ru/help/wsl-windows-proxy/ /zh-cn/ /ru/ /ja/ /android/ /zh-cn/guide/ /help/ /zh-cn/help/android-app-proxy/ /ja/help/backup-restore-webdav/ /ru/help/desktop-startup-hotkeys/ /help/connected-no-internet/ /zh-cn/help/media-ai-check-results/ /ja/help/export-redact-logs/ /ru/help/android-qr-from-gallery/; do
             fetch "$origin$path"
             grep -Fq "rel=\"canonical\" href=\"$origin$path\"" response
           done

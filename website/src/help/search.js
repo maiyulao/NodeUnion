@@ -56,6 +56,7 @@ export const labels = {
     "— найдено",
   ],
 };
+import { cases } from "./cases.js";
 export const groups = [
   [
     "formats",
@@ -71,6 +72,7 @@ export const groups = [
   ["diagnose", "permission", "recovery", "core", "offline", "uwp", "startup"],
   ["latency", "auto", "exit", "unlock", "routing", "rules"],
   ["logs", "tun", "apps", "dns", "lan"],
+  Object.keys(cases),
 ];
 export const errors = {
   formats: ["invalidUrl"],

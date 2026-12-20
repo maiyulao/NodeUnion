@@ -190,3 +190,51 @@ function ipv6([device, enabled, override, kernel, dnsFlag, vpn]) {
   ];
 }
 Object.assign(engines, { "cidr-coverage": coverage, "ipv6-path": ipv6 });
+export function transfer([size, unit, rate, speedUnit, secondsA, secondsB]) {
+  const numeric = (x) =>
+    /^\d{1,12}(?:[.,]\d{1,6})?$/.test(x.trim())
+      ? Number(x.trim().replace(",", "."))
+      : NaN;
+  const bytes = numeric(size) * [1e9, 2 ** 30, 1e6, 2 ** 20][unit];
+  const speed = numeric(rate) * [1e6 / 8, 1e6, 2 ** 20][speedUnit];
+  const a = numeric(secondsA),
+    b = numeric(secondsB);
+  if (
+    !(bytes > 0 && speed > 0) ||
+    (secondsA.trim() && !(a > 0)) ||
+    (secondsB.trim() && !(b > 0))
+  )
+    return [["invalid"]];
+  const duration = bytes / speed;
+  const fmt = (n) =>
+    n >= 1e12 || n < 0.001
+      ? n.toExponential(3)
+      : Number(n.toFixed(3)).toString();
+  function time(s) {
+    if (s < 60) return fmt(s) + " s";
+    const total = Math.round(s);
+    return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":");
+  }
+  const results = [
+    ["ideal", time(duration)],
+    ["speed", fmt(speed / 1e6) + " MB/s · " + fmt(speed / 2 ** 20) + " MiB/s"],
+  ];
+  for (const [label, t] of [
+    ["runA", a],
+    ["runB", b],
+  ]) {
+    if (t > 0)
+      results.push([
+        label,
+        fmt((bytes * 8) / t / 1e6) +
+          " Mbps · " +
+          fmt(bytes / t / 1e6) +
+          " MB/s",
+      ]);
+  }
+  if (a > 0 && b > 0) results.push(["ratio", fmt(a / b) + " ×"]);
+  return results;
+}
+engines["transfer-time"] = transfer;

@@ -23,7 +23,7 @@ These are editorial targets, not measured search volumes. Review non-brand queri
 
 ## Help center
 
-Each language has a /help/ index and 41 guides. The stable keys in src/help/index.js connect localized content, topic URLs and related guides. Keep the version shown in Help.astro aligned with the release actually reviewed, independently of the current download version.
+Each language has a /help/ index and 53 guides. The stable keys in src/help/index.js connect localized content, topic URLs and related guides. Keep the version shown in Help.astro aligned with the release actually reviewed, independently of the current download version.
 
 | Topic | English | 简体中文 | 日本語 | Русский |
 |---|---|---|---|---|
@@ -53,6 +53,13 @@ Keep searches and support notes in the browser. The support template copies text
 
 ## Tools and software guides
 
-The four locales share five tools under /tools/ and fourteen platform-specific cases under /help/. Keep primary tasks distinct. Installation problems belong under help, download files on the platform pages, and executable examples on the tools pages. Do not index transient inputs or state. Use the current release manifest as the only digest list. The local file worker can be terminated without uploading the file. The rule simulator only interprets its documented subset, with unknown preceding conditions blocking a definitive result.
+The four locales share eleven tools under /tools/ and fourteen platform-specific cases under /help/. Keep primary tasks distinct. Installation problems belong under help, download files on the platform pages, and executable examples on the tools pages. Do not index transient inputs or state. Use the current release manifest as the only digest list. The local file worker can be terminated without uploading the file. The rule simulator only interprets its documented subset, with unknown preceding conditions blocking a definitive result.
 
 Run npm run build for routing, canonical, schema, link and calculation checks. The Windows job uses a temporary service registration to test the path guard without starting the service. Check four browsers' locale variants, mobile layout, file cancellation, offline examples and the network panel for accidental disclosure before release. Use provider calendar dates for traffic calculations. Review non-brand queries and competing landing pages by language after indexing.
+
+
+## Phase five checks
+
+The 12 guides in src/help/phase5.js connect to the existing help index. Each language has six additional interactive pages defined in src/lab/definitions.js. Keep the sample inputs in the same order as the engine signature. Build checks exercise the actual defaults and all 16 DNS combinations. Before shipping a change to proxy matching, compare the root domain, suffix, wildcard and port examples with curl 8.13.0 and Go 1.22.5 net/http. The preview matches an exception list only. It does not discover system settings or resolve hosts.
+
+Keep YAML parsing in the local worker. Never execute scripts or load third-party references. Only line numbers, counts and predefined messages should reach the result panel. Test redacted samples, cancellation, reset, alias rejection, broken references and slow loading. The example in HTML is pre-rendered from the same checker. Verify mobile layouts and old help links for all four languages.

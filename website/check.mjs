@@ -247,3 +247,36 @@ for (const [id, d] of Object.entries(definitions)) {
   if (id === "cidr-coverage")
     assert.equal(rows.filter(([key]) => key === "inside").length, 2);
 }
+const speed = engines["transfer-time"];
+assert.equal(speed(["10", "0", "100", "0", "1200", "960"])[0][1], "00:13:20");
+assert.equal(speed(["10", "0", "100", "0", "1200", "960"]).at(-1)[1], "1.25 ×");
+assert.equal(speed(["1", "1", "1", "2", "", ""])[0][1], "00:17:04");
+assert.equal(speed(["0,5", "0", "1", "1", "", ""])[0][1], "00:08:20");
+assert.equal(speed(["1", "1", "0", "2", "", ""])[0][0], "invalid");
+
+import { subjects } from "./src/help/phase5.js";
+for (const { prefix } of locales) {
+  const inbound = new Map();
+  for (const slug of paths) {
+    const source = prefix + (slug ? slug + "/" : "");
+    const html = readFileSync("dist/" + source + "index.html", "utf8");
+    for (const [, href] of html.matchAll(/<a\s[^>]*?href="([^"]+)"/g)) {
+      const dest = new URL(href, origin + source);
+      if (dest.origin + "/" !== origin || dest.pathname === "/" + source)
+        continue;
+      if (!inbound.has(dest.pathname)) inbound.set(dest.pathname, new Set());
+      inbound.get(dest.pathname).add(source);
+    }
+  }
+  for (const slug of [
+    ...Object.keys(definitions).map((k) => "tools/" + k),
+    ...Object.values(subjects).map((t) => "help/" + t.slug),
+  ]) {
+    const dest = "/" + prefix + slug + "/";
+    assert(
+      inbound.get(dest)?.size >= 2,
+      "Expected two incoming links to " + dest,
+    );
+  }
+}
+console.log("Verified phase five internal links and interactive examples");

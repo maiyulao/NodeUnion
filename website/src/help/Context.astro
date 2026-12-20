@@ -1,0 +1,29 @@
+---
+import { local } from "../lab/catalog.js";
+const { topic, lang } = Astro.props;
+const l = local(lang);
+const timeline = [
+  "Before switching → after switching|旧连接与新连接的时间线|切替前と切替後|До и после переключения",
+  "10:00 · Start a download on A. 10:01 · Switch to B. 10:02 · Open another connection. Compare start times and chains. An earlier session may persist or restart depending on automatic connection closure. Save work before testing.|10:00 在 A 下载，10:01 切换到 B，10:02 新建连接。对照开始时间和代理链。自动关闭连接的设置会影响旧会话是否保留或重建。测试前保存工作。|10:00 に A で取得、10:01 に B に切替、10:02 に新規接続。開始時刻と経路を比較します。接続の自動終了設定で既存通信の挙動が変わります。先に作業を保存します。|В 10:00 начните загрузку через A, в 10:01 выберите B, в 10:02 создайте новое соединение. Сверьте время и цепочки. Судьба старой сессии зависит от автозакрытия. Сохраните работу.",
+];
+const bypass = [
+  "Android · Three different controls|Android 的三种排除机制|Android の 3 種類の例外|Три разных настройки Android",
+  "The app list selects packages. Allow bypass lets an app explicitly choose another network. Proxy exclusions are host names for apps honoring the Android system HTTP proxy, applied by NodeUnion on Android 10+ when system proxy is enabled.|应用名单按包名决定范围。允许绕过 VPN 让应用可以主动选择其他网络。系统代理排除项按主机名处理，限遵循系统 HTTP 代理的软件。NodeUnion 在 Android 10 及以上开启系统代理时才设置这份列表。|アプリ一覧はパッケージ単位です。VPN 回避の許可はアプリによる別回線の選択を許します。ホスト名除外はシステム HTTP プロキシに従うアプリ向けで Android 10 以降のシステムプロキシ有効時に設定されます。|Список приложений выбирает пакеты. Разрешение обхода позволяет приложению явно выбрать другую сеть. Исключения по имени хоста относятся к программам, использующим системный HTTP-прокси на Android 10 и новее при его включении.",
+];
+const extra = {
+  exit: timeline,
+  apps: bypass,
+  tun: bypass,
+  auto: [
+    "URLTest ↔ Fallback",
+    "A responds in 120 ms and B in 60 ms. URLTest can prefer B depending on tolerance and the last test. Fallback with A first can keep A while healthy. Compare a fresh connection after a test cycle.|A 延迟 120 毫秒，B 为 60 毫秒。URLTest 可能根据容差和最近一次探测选择 B。若 Fallback 把 A 放在首位，A 健康时仍可继续用 A。等一轮探测后用新连接验证。|A が 120 ms、B が 60 ms の例。URLTest は許容差と直近結果により B を選び得ます。Fallback では先頭の A が正常なら維持されます。次の測定後に新規接続で比較します。|A отвечает за 120 мс, B за 60 мс. URLTest может выбрать B с учётом допуска и замера. Fallback может оставить первый исправный A. Проверьте новое соединение после цикла проверки.",
+  ],
+}[topic];
+---
+
+{extra && (
+  <section class="casebox">
+    <h2>{extra[0].includes("|") ? l(extra[0]) : extra[0]}</h2>
+    <p>{l(extra[1])}</p>
+  </section>
+)}

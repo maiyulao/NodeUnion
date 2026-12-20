@@ -52,6 +52,45 @@ export const subjects = {
       "A · 1 MiB / 1 s · 16 MiB / 16 s\nB · 1 MiB / 1 s · 16 MiB / 1 MiB + 0 B/s\nRange → 206 / 200",
     ref: "https://www.rfc-editor.org/rfc/rfc2923.html",
   },
+  ruleFormat: {
+    slug: "rule-provider-format",
+    platform: "all",
+    next: ["rules", "geo", "override"],
+    sample:
+      "sites: {type: file, behavior: domain, format: yaml, path: ./sites.yaml}\npayload: ['example.org']\nRULE-SET,sites,DIRECT",
+    ref: "https://wiki.metacubex.one/config/rule-providers/",
+  },
+  emptyGroup: {
+    slug: "provider-empty-group",
+    platform: "all",
+    next: ["auto", "parse", "updates"],
+    sample:
+      "office: [East-1, East-2, West-1]\nuse: [office] · filter: ^East · exclude-filter: 2$\n3 → 2 → 1",
+    ref: "https://wiki.metacubex.one/config/proxy-providers/",
+  },
+  dav: {
+    slug: "webdav-write-failed",
+    platform: "all",
+    next: ["backup", "logs"],
+    sample:
+      "PROPFIND 207 → MKCOL 405 ? → PUT 403\n/NodeUnion/test-backup.zip · 507",
+    ref: "https://www.rfc-editor.org/rfc/rfc4918.html",
+  },
+  auth: {
+    slug: "proxy-auth-407",
+    platform: "all",
+    next: ["tun", "logs"],
+    sample: "407 · Proxy-Authenticate\n401 · WWW-Authenticate\n403 · Forbidden",
+    ref: "https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.8",
+  },
+  curlError: {
+    slug: "curl-resolution-errors",
+    platform: "desktop",
+    next: ["git", "nodeDns"],
+    sample:
+      "curl: (5) Could not resolve proxy: proxy.invalid\ncurl: (6) Could not resolve host: site.invalid\nsocks5:// ↔ socks5h://",
+    ref: "https://curl.se/libcurl/c/libcurl-errors.html",
+  },
 };
 export const articles = {
   en: {
@@ -153,6 +192,76 @@ export const articles = {
         "Large transfers alone cannot prove a path MTU fault. Compare a second permitted network and collect transport evidence before attributing it to packet size.",
       undo: "Cancel test downloads and remove only temporary files. NodeUnion v0.2.3 sets Android VPN MTU to 9000 internally. Do not look for a per-download MTU slider.",
     },
+    ruleFormat: {
+      title: "Mihomo downloaded a rule set but cannot load it",
+      summary:
+        "A transfer, a successful parse and a rule match are three separate events. The example lines belong in three different places.",
+      menu: "rule-providers → behavior → RULE-SET",
+      steps: [
+        "Check the provider name and response type. A 200 response containing a login page is not a rule set. The first example is one entry under rule-providers.",
+        "The second line belongs in the separate YAML file. Use domain for domains, ipcidr for ranges or classical for full rule expressions. MRS supports domain and ipcidr only. Renaming a file does not convert it.",
+        "The third line belongs in rules. Verify the name matches the provider key and place the test before any broader matching rule in a private copy.",
+      ],
+      verify:
+        "If the parser accepts the list but no traffic matches, check rule order and a fresh connection to the sample domain. A missing provider name is a reference error.",
+      undo: "Restore the original format, behavior, path and rule order together. Keep the last working data file.",
+    },
+    emptyGroup: {
+      title: "Proxy provider updated but the group is empty",
+      summary:
+        "Count entries at each stage. A successful update says little about which entries reach the group.",
+      menu: "proxy-providers → use → filter",
+      steps: [
+        "Record the provider and count in the provider view. In the example office contains three fictional names. If the source is empty, check the response before group settings.",
+        "Inspect use in the target group. It must reference the provider key, not a node label. Check the active profile and clear any temporary UI search.",
+        "Trace filters in a copy. ^East keeps two names and excluding names ending in 2 leaves East-1. A second group-level filter can reduce the count again.",
+      ],
+      verify:
+        "If the provider has entries but none survive a filter, compare case, prefixes and renamed nodes. A missing use target needs a reference check.",
+      undo: "Restore the original filters. Do not remove all restrictions in the active profile just to populate the list.",
+    },
+    dav: {
+      title: "WebDAV lists files but backup fails with 403 or 405",
+      summary:
+        "A directory listing does not prove you can create a directory or write a backup. Identify the failing operation.",
+      menu: "WebDAV → MKCOL → PUT",
+      steps: [
+        "Keep an offline backup and choose a new remote filename. In v0.2.3 the client requests the app directory before it writes the file. Preserve the existing remote backup.",
+        "Check the server log if available. A PROPFIND 207 contains per-item statuses. MKCOL 405 can mean the collection already exists. Check whether PUT actually followed.",
+        "For PUT 403 confirm write permission on the target directory. For PUT 405 confirm the file endpoint and allowed methods. For 507 check storage quota.",
+      ],
+      verify:
+        "A new filename with the expected size and a readable copy is stronger evidence than a successful folder listing. Do not restore over your active device for this test.",
+      undo: "Revert the filename and remove only your disposable test file if appropriate. Keep account details and backup contents private.",
+    },
+    auth: {
+      title: "HTTP 407 vs 401 vs 403. Which login failed?",
+      summary:
+        "Separate a proxy challenge from a website login before resetting passwords.",
+      menu: "HTTP → Proxy → Origin",
+      steps: [
+        "Record only the status and header names. A 407 with Proxy-Authenticate asks for proxy authentication. Check which proxy the affected program uses.",
+        "A 401 with WWW-Authenticate asks for credentials for the requested resource. Check that account and session rather than changing node credentials.",
+        "For 403 record the operation and where it failed. The code alone cannot tell whether a gateway or the destination refused it.",
+      ],
+      verify:
+        "If 407 disappears and a 401 follows, you may have reached the next authentication stage. Compare the same approved resource in both clients.",
+      undo: "Restore temporary proxy selections. Ask the responsible administrator about access policy. Never share Authorization headers.",
+    },
+    curlError: {
+      title: "curl error 5 vs 6. Which name failed to resolve?",
+      summary:
+        "Read the name after the colon. These examples use intentionally invalid names and do not test a real service.",
+      menu: "curl → Proxy → Host",
+      steps: [
+        "With error 5 check the proxy hostname, its spelling, and the proxy variable for the URL scheme. A copied quote may be part of the name.",
+        "For error 6 check the target hostname and argument boundaries. Smart quotes or a space can turn one argument into another host.",
+        "For an authorized SOCKS test, socks5 resolves the target locally while socks5h asks the proxy to resolve it. The proxy address itself still needs to be reachable.",
+      ],
+      verify:
+        "If only the second path succeeds, compare DNS environments. An HTTP status instead of a name error means the request progressed beyond that step.",
+      undo: "Remove the temporary flag or close the test shell. Avoid pasting verbose logs containing tokens.",
+    },
   },
   "zh-CN": {
     geo: {
@@ -252,6 +361,76 @@ export const articles = {
         "仅凭大文件停住无法证实路径 MTU 问题。换一个获准网络对照，结合传输证据再判断包大小是否相关。",
       undo: "取消测试并只清理临时文件。NodeUnion v0.2.3 的 Android VPN 内部设置 MTU 为 9000，没有按下载调节的滑块。",
     },
+    ruleFormat: {
+      title: "Mihomo 规则集下载成功，为什么加载失败",
+      summary:
+        "下载完成、解析通过和实际命中是三个阶段。示例三行分别放在三个位置，不能整段粘贴。",
+      menu: "rule-providers → behavior → RULE-SET",
+      steps: [
+        "核对提供器名称和返回类型。即使状态为 200，登录页也不能当规则集。第一行是 rule-providers 下的一个条目。",
+        "第二行属于单独的 YAML 文件。domain 用于域名，ipcidr 用于网段，classical 用于完整规则表达式。MRS 仅支持 domain 和 ipcidr，改扩展名不会转换格式。",
+        "第三行放在 rules 中。确认名称与提供器键一致，在副本里把测试项放到更宽泛的规则之前。",
+      ],
+      verify:
+        "解析成功却未命中，检查顺序并用新连接访问示例域名。提示提供器不存在时先查引用。",
+      undo: "一起恢复原格式、行为类型、路径和规则顺序，保留上一份可用数据文件。",
+    },
+    emptyGroup: {
+      title: "proxy-providers 刷新成功，策略组为什么为空",
+      summary:
+        "按阶段数节点。资源更新成功只能说明更新流程完成，不能保证组内有可选项。",
+      menu: "proxy-providers → use → filter",
+      steps: [
+        "先在提供器列表确认来源和数量。示例 office 有三个虚构节点。源为空时先核对返回内容。",
+        "查看目标组的 use，里面应引用提供器键名而非单个节点名。核实当前配置并清空界面临时搜索。",
+        "在副本里逐层对照。^East 留下两个名称，排除以 2 结尾的名称后只剩 East-1。组级过滤还能继续减少数量。",
+      ],
+      verify:
+        "源有内容但筛选后为零，比较大小写、前缀和改名情况。找不到 use 指向的提供器则检查引用。",
+      undo: "恢复原过滤条件，不要为填满列表直接移除生效配置中的全部限制。",
+    },
+    dav: {
+      title: "WebDAV 能列目录却无法备份，403 和 405 怎么看",
+      summary:
+        "能读取目录不代表能创建目录或写入文件。相同状态码出现在不同请求上，处理方式也不同。",
+      menu: "WebDAV → MKCOL → PUT",
+      steps: [
+        "保留离线备份，测试时另取新文件名。v0.2.3 会先请求创建应用目录，再写入文件。不要覆盖已有远端备份。",
+        "有权限时查看服务端日志。PROPFIND 207 要看各项状态。MKCOL 405 可能是目录已存在，先看后面有没有 PUT。",
+        "PUT 403 核对目标目录写权限，PUT 405 核实文件路径和服务端允许的方法，507 检查存储配额。",
+      ],
+      verify:
+        "能看到新文件、大小与预期一致且副本可读取，比只看目录列表可靠。不要用当前设备做覆盖恢复实验。",
+      undo: "改回原文件名，必要时只清理本次测试文件。账号和备份内容不要公开。",
+    },
+    auth: {
+      title: "HTTP 407、401 和 403 分别该查哪个账号",
+      summary:
+        "先分辨是谁要求认证，再考虑修改密码。保留状态码和响应头名称就能做第一轮判断。",
+      menu: "HTTP → Proxy → Origin",
+      steps: [
+        "407 配合 Proxy-Authenticate 表示代理要求认证。核对出错程序实际使用的代理。",
+        "401 配合 WWW-Authenticate 时，检查目标资源的账号和会话，不要先修改节点密码。",
+        "403 要记录什么操作在哪一层被拒绝。只看数字无法确认是网关还是目标服务。",
+      ],
+      verify:
+        "407 消失后出现 401，可能已进入下一层认证。用同一获准资源在两个客户端对照。",
+      undo: "恢复临时代理选项，向相应管理员核实访问策略。不要公开 Authorization 等请求头。",
+    },
+    curlError: {
+      title: "curl 错误 5 和 6 有什么区别，究竟哪个域名解析失败",
+      summary:
+        "先看冒号后的主机名。示例使用故意无效的保留域名，不代表真实网站状态。",
+      menu: "curl → Proxy → Host",
+      steps: [
+        "错误 5 先核对代理服务器名、拼写与对应协议的代理变量。复制来的引号也可能变成名称的一部分。",
+        "错误 6 看目标主机和参数分隔。弯引号或多出的空格可能让 curl 把另一段文字当成主机。",
+        "在允许使用的 SOCKS 环境中，socks5 在本地解析目标，socks5h 交给代理解析。两者都要先能访问代理地址。",
+      ],
+      verify:
+        "仅第二种成功时比较两端 DNS 环境。如果返回 HTTP 状态码，说明已经越过相应解析阶段。",
+      undo: "去掉临时参数或关闭测试终端。不要粘贴含令牌的详细日志。",
+    },
   },
   ja: {
     geo: {
@@ -347,6 +526,72 @@ export const articles = {
       verify:
         "停止だけでは経路 MTU の問題とは断定できません。許可された別回線と転送記録で比較します。",
       undo: "テストを中止し一時ファイルだけ削除。v0.2.3 の Android VPN は内部で MTU 9000 を設定し個別調整はできません。",
+    },
+    ruleFormat: {
+      title: "Mihomo でルールセット取得後に読み込みが失敗する",
+      summary:
+        "取得、解析、一致を区別します。例の 3 行は別々の場所に置きます。",
+      menu: "rule-providers → behavior → RULE-SET",
+      steps: [
+        "名前と応答形式を確認。200 でもログイン画面なら使えません。1 行目は rule-providers の項目です。",
+        "2 行目は別の YAML ファイル用。domain はドメイン、ipcidr は範囲、classical は完全な規則です。MRS は domain と ipcidr のみ。拡張子変更だけでは変換できません。",
+        "3 行目は rules 用です。名前を合わせ、コピーで広い規則より先に置きます。",
+      ],
+      verify:
+        "解析後に一致しなければ順番と新規接続を確認します。未定義なら参照先を調べます。",
+      undo: "元の形式、種類、場所、順番を戻し、旧ファイルを残します。",
+    },
+    emptyGroup: {
+      title: "プロバイダーを更新してもグループが空になる理由",
+      summary: "更新結果とグループに残る件数を分けて確認します。",
+      menu: "proxy-providers → use → filter",
+      steps: [
+        "プロバイダー一覧で件数を確認。例の office は架空の 3 件です。元が空なら応答内容を確認します。",
+        "対象の use がノード名ではなく提供元のキーか確認。プロファイルを確認して画面の検索も解除します。",
+        "コピーで ^East なら 2 件、末尾 2 を除外すると East-1 のみ。グループ側の条件でも減ります。",
+      ],
+      verify:
+        "条件後に 0 件なら大文字小文字、接頭辞、改名を確認。use の参照先がなければ定義を確認します。",
+      undo: "元の条件に戻します。使用中の制限をまとめて外さないでください。",
+    },
+    dav: {
+      title: "WebDAV の一覧は見えるのにバックアップが 403・405 で失敗する",
+      summary: "一覧取得、フォルダ作成、書き込みのどの段階かを見分けます。",
+      menu: "WebDAV → MKCOL → PUT",
+      steps: [
+        "ローカルに保存し別名でテスト。v0.2.3 はアプリ用フォルダを作成してから書き込みます。既存ファイルは残します。",
+        "確認可能ならサーバーログで PROPFIND 207 の個別状態を確認。MKCOL 405 は作成済みの場合があります。続く PUT を確認します。",
+        "PUT 403 なら書込権限、PUT 405 ならパスと許可メソッド、507 は空き容量を確認します。",
+      ],
+      verify:
+        "新規ファイルのサイズと読み取りを確認。現用端末への上書き復元は避けます。",
+      undo: "元の名前に戻し、テスト用ファイルだけ整理します。認証情報や内容は公開しません。",
+    },
+    auth: {
+      title: "HTTP 407・401・403 はどの認証を確認する？",
+      summary: "パスワード変更前に応答コードとヘッダー名で相手を判別します。",
+      menu: "HTTP → Proxy → Origin",
+      steps: [
+        "407 と Proxy-Authenticate はプロキシ認証です。対象アプリのプロキシを確認します。",
+        "401 と WWW-Authenticate は対象リソースの認証です。サイト側のアカウントを確認します。",
+        "403 は操作と拒否された段階を記録。番号だけでゲートウェイか配信元かは分かりません。",
+      ],
+      verify:
+        "407 から 401 に変われば次の認証段階の可能性があります。許可された同じ対象で比較します。",
+      undo: "一時設定を戻し、管理者に確認します。Authorization の内容は公開しません。",
+    },
+    curlError: {
+      title: "curl エラー 5 と 6 ではどの名前を解決できない？",
+      summary: "コロンの後の名前を見ます。例は意図的に無効な予約名です。",
+      menu: "curl → Proxy → Host",
+      steps: [
+        "5 はプロキシ名と環境変数、余分な引用符を確認します。",
+        "6 は接続先の名前と引数区切りを確認。全角の引用符や空白で別のホストと解釈されることがあります。",
+        "許可済みの SOCKS で socks5 はローカル、socks5h はプロキシ側で宛先を解決します。プロキシ自体には接続が必要です。",
+      ],
+      verify:
+        "後者だけ成功なら DNS 環境を比較。HTTP 応答なら該当の解決段階を通過しています。",
+      undo: "一時引数を外し、トークンを含むログは共有しません。",
     },
   },
   ru: {
@@ -445,6 +690,75 @@ export const articles = {
       verify:
         "Остановка не доказывает проблему MTU. Сравните с другой доступной сетью и соберите данные транспорта.",
       undo: "Отмените тест, удалите только временные файлы. В Android VPN версии 0.2.3 MTU 9000 задан внутри приложения, отдельного ползунка нет.",
+    },
+    ruleFormat: {
+      title: "Mihomo скачал набор правил, но не загружает его",
+      summary:
+        "Разделите скачивание, разбор и совпадение. Три строки примера относятся к разным местам.",
+      menu: "rule-providers → behavior → RULE-SET",
+      steps: [
+        "Сверьте имя и тип ответа. Страница входа с кодом 200 не подходит. Первая строка — запись в rule-providers.",
+        "Вторая строка относится к файлу YAML. domain для доменов, ipcidr для подсетей, classical для полных правил. MRS поддерживает лишь domain и ipcidr. Переименование не преобразует формат.",
+        "Третья строка идёт в rules. Сверьте имя и в копии поставьте правило перед более общим.",
+      ],
+      verify:
+        "После успешного разбора проверьте порядок и новое соединение. При неизвестном источнике проверьте ссылку.",
+      undo: "Верните формат, тип, путь и порядок. Сохраните рабочий файл.",
+    },
+    emptyGroup: {
+      title: "После обновления источника группа прокси пуста",
+      summary: "Посчитайте элементы на каждом этапе от источника до фильтров.",
+      menu: "proxy-providers → use → filter",
+      steps: [
+        "Проверьте источник и количество. В примере office три условных узла. При нуле проверьте ответ источника.",
+        "В use указывают ключ источника, а не имя отдельного узла. Сверьте профиль и очистите поиск интерфейса.",
+        "На копии ^East оставляет два имени, исключение окончания 2 оставляет East-1. Дополнительный фильтр группы может убрать и его.",
+      ],
+      verify:
+        "Если исходные записи есть, сравните регистр и префиксы. При неизвестном имени use проверьте определение.",
+      undo: "Верните прежние фильтры. Не снимайте все ограничения действующего профиля.",
+    },
+    dav: {
+      title: "WebDAV показывает каталог, но резервная копия выдаёт 403 или 405",
+      summary:
+        "Чтение каталога не подтверждает право записи. Выясните, какой метод завершился ошибкой.",
+      menu: "WebDAV → MKCOL → PUT",
+      steps: [
+        "Сохраните локальную копию и задайте новое имя. В v0.2.3 клиент запрашивает создание папки перед записью файла.",
+        "В доступном журнале для PROPFIND 207 проверьте отдельные статусы. MKCOL 405 возможен при существующей папке. Был ли затем PUT?",
+        "Для PUT 403 уточните право записи, для PUT 405 путь и методы, для 507 квоту.",
+      ],
+      verify:
+        "Сверьте размер нового файла и возможность чтения. Не восстанавливайте поверх рабочего устройства ради теста.",
+      undo: "Верните имя и удалите только временный файл при необходимости. Не публикуйте данные доступа и архив.",
+    },
+    auth: {
+      title: "Чем отличаются ошибки HTTP 407, 401 и 403",
+      summary:
+        "До смены пароля выясните, кто запрашивает доступ. Сохраните код и названия заголовков.",
+      menu: "HTTP → Proxy → Origin",
+      steps: [
+        "407 с Proxy-Authenticate требует авторизации прокси. Проверьте настройки конкретной программы.",
+        "401 с WWW-Authenticate относится к запрошенному ресурсу. Проверьте сеанс сайта.",
+        "Для 403 укажите операцию и этап. Код сам по себе не отличает шлюз от целевого сервера.",
+      ],
+      verify:
+        "Если вместо 407 получен 401, возможно, достигнут следующий этап. Сравните один разрешённый ресурс в двух клиентах.",
+      undo: "Верните временные параметры и уточните политику у администратора. Не публикуйте содержимое Authorization.",
+    },
+    curlError: {
+      title: "Ошибки curl 5 и 6. Какое имя не удалось разрешить?",
+      summary:
+        "Посмотрите имя после двоеточия. В примере используются заведомо недействительные имена.",
+      menu: "curl → Proxy → Host",
+      steps: [
+        "Для кода 5 проверьте имя прокси, переменную для схемы URL и лишние кавычки.",
+        "Для 6 проверьте имя сайта и границы аргументов. Пробел или типографские кавычки могут изменить разбор.",
+        "В разрешённом тесте socks5 разрешает цель локально, socks5h поручает это прокси. Сам прокси должен быть доступен.",
+      ],
+      verify:
+        "Если работает только второй вариант, сравните DNS. Ответ HTTP означает прохождение соответствующего этапа.",
+      undo: "Уберите временный параметр или закройте терминал. Не публикуйте подробный журнал с токенами.",
     },
   },
 };

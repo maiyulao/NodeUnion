@@ -1,4 +1,5 @@
 ---
+import Context from "./Context.astro";
 import Report from "./Report.astro";
 import Signals from "./Signals.astro";
 import {
@@ -52,6 +53,18 @@ import {
 import { topics } from "./index.js";
 const { book: b, topic, href, t } = Astro.props;
 const icons = {
+  geo: Globe,
+  nodeDns: Network,
+  override: FileText,
+  localDevices: Wifi,
+  discord: Waypoints,
+  http3: Globe,
+  stall: Timer,
+  ruleFormat: ListFilter,
+  emptyGroup: Shuffle,
+  dav: Archive,
+  auth: Lock,
+  curlError: Network,
   git: Link,
   wsl: Monitor,
   docker: Archive,
@@ -198,6 +211,7 @@ const downloads =
           {row.nextStep ? ui[10] : L[2]}
         </h2>
         <p>{row.nextStep || row.undo}</p>
+        <Context {topic} lang={t.lang} />
         {topic === "logs" && <Report lang={t.lang} {b} />}
       </div>
       <div class="rail">

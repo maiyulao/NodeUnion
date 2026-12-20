@@ -7,7 +7,7 @@ export const definitions = {
     summary:
       "Compare the same destination in curl and Go. Find the entry that bypasses a configured HTTP proxy.|对比 curl 与 Go 对同一主机的判断，找出让请求绕过 HTTP 代理的例外项。|curl と Go で同じホストを比較し、HTTP プロキシを除外する項目を確認します。|Сравните curl и Go и найдите запись, из-за которой запрос идёт мимо HTTP-прокси.",
     example: ".example.org → example.org",
-    guides: ["docker", "git", "tun"],
+    guides: ["docker", "git", "tun", "auth", "curlError"],
     fields: [
       [
         "Host or literal IP|主机名或 IP 地址|ホスト名・IP|Имя или IP",
@@ -34,7 +34,14 @@ export const definitions = {
     summary:
       "Find missing nodes, duplicate names and cycles in a redacted YAML fragment. Line numbers replace private names.|用脱敏 YAML 片段定位缺失节点、重名及循环引用。结果用行号代替真实名称。|匿名化した YAML から参照先の欠落、重複、循環を探します。名前の代わりに行番号を表示します。|Найдите отсутствующие узлы, повторы и циклы в обезличенном YAML. В отчёте только номера строк.",
     example: "Work → Media → ?",
-    guides: ["parse", "rollback", "auto", "override"],
+    guides: [
+      "parse",
+      "rollback",
+      "auto",
+      "override",
+      "emptyGroup",
+      "ruleFormat",
+    ],
     fields: [
       [
         "Names and references only · no credentials or URLs|仅保留名称与引用，去掉凭据和网址|名前と参照だけ。認証情報と URL は除外|Только имена и ссылки, без паролей и URL",
@@ -204,3 +211,44 @@ Object.assign(definitions, {
     ref: "https://github.com/maiyulao/NodeUnion/blob/v0.2.3/lib/views/config/network.dart#L129-L145",
   },
 });
+definitions["transfer-time"] = {
+  title:
+    "Download time and effective speed calculator|下载时间与实际带宽计算器|ダウンロード時間と実効速度の計算機|Калькулятор времени загрузки и скорости",
+  summary:
+    "Estimate time from file size and bandwidth. Compare two actual downloads of the same file in Mbps and MB/s.|根据文件大小和带宽估算耗时，再输入两次实际用时，对照有效速度与理论值。|容量と帯域から所要時間を計算し、同じファイルの 2 回の実測値を比較します。|Рассчитайте время по размеру и скорости канала. Сравните два замера одного файла в Мбит/с и МБ/с.",
+  example: "10 GB ÷ 100 Mbps → 00:13:20",
+  guides: ["latency", "stall", "usage", "nodes"],
+  fields: [
+    ["File size|文件大小|ファイルサイズ|Размер файла", "10"],
+    [
+      "Size unit|体积单位|容量の単位|Единица объёма",
+      "0",
+      ["GB", "GiB", "MB", "MiB"],
+    ],
+    ["Bandwidth|带宽|帯域幅|Скорость канала", "100"],
+    [
+      "Speed unit|速度单位|速度の単位|Единица скорости",
+      "0",
+      ["Mbps", "MB/s", "MiB/s"],
+    ],
+    [
+      "A · elapsed seconds (optional)|A · 实际秒数（可选）|A · 実測秒数（任意）|A · секунд (необязательно)",
+      "1200",
+    ],
+    [
+      "B · elapsed seconds (optional)|B · 实际秒数（可选）|B · 実測秒数（任意）|B · секунд (необязательно)",
+      "960",
+    ],
+  ],
+  labels: {
+    ideal:
+      "Ideal time · h:m:s|理论用时 · 时分秒|理論時間・時分秒|Время без потерь · ч:м:с",
+    speed: "Ideal throughput|理论吞吐量|理論速度|Теоретическая скорость",
+    runA: "A · effective|A · 实际速度|A · 実効|A · по замеру",
+    runB: "B · effective|B · 实际速度|B · 実効|B · по замеру",
+    ratio:
+      "B relative to A|B 相对 A 的速度|B の速度 ÷ A の速度|Скорость B относительно A",
+  },
+  hint: "1 byte = 8 bits. 1 GB = 10⁹ bytes and 1 GiB = 2³⁰ bytes. At 100 Mbps, 10 GB takes at least 800 s before overhead. For a fair comparison, use uncached transfers of equal size. No file is downloaded.|1 字节等于 8 比特。1 GB 为 10⁹ 字节，1 GiB 为 2³⁰ 字节。100 Mbps 传 10 GB 理论需 800 秒，实际还受协议开销影响。两次对照都应排除缓存并使用同样大小。工具不会下载文件。|1 バイトは 8 ビット。1 GB は 10⁹ バイト、1 GiB は 2³⁰ バイト。100 Mbps で 10 GB は理論上 800 秒です。実測は同じ容量でキャッシュを除いて比較。ダウンロードは行いません。|В байте 8 бит. 1 GB — 10⁹ байт, 1 GiB — 2³⁰. На 100 Мбит/с для 10 GB нужно 800 с без накладных расходов. Сравнивайте равные объёмы без кеша. Файлы не скачиваются.",
+  ref: "https://physics.nist.gov/cuu/Units/binary.html",
+};

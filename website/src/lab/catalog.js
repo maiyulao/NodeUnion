@@ -53,7 +53,7 @@ export const toolbox = {
     summary:
       "Read MATCH, DIRECT and proxy chains alongside TCP or UDP using three sample connections.|用三条示例对照 MATCH、DIRECT、代理链和 TCP / UDP，找出下一步需要验证的字段。|3 件の例で MATCH、DIRECT、プロキシチェーンと TCP・UDP の関係を読み解きます。|Разберите MATCH, DIRECT, цепочки прокси и транспорт TCP или UDP на трёх примерах.",
     example: "MATCH · UDP · DIRECT",
-    guides: ["exit", "logs", "diagnose", "nodes"],
+    guides: ["exit", "logs", "diagnose", "nodes", "discord", "http3"],
   },
   "traffic-budget": {
     title:

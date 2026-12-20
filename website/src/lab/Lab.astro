@@ -21,6 +21,7 @@ import {
 } from "@lucide/astro";
 import Panel from "./Panel.astro";
 import { definitions } from "./definitions.js";
+import Context from "../help/Context.astro";
 import Check from "./Check.astro";
 import Rules from "./Rules.astro";
 import Reader from "./Reader.astro";
@@ -91,7 +92,12 @@ const guides = id ? item.guides.filter((k) => topics[k]) : [];
       <div class="bench">
         {definitions[id] && <Panel {id} {l} />}
         {id === "traffic-budget" && <Budget {l} />}
-        {id === "connection-reader" && <Reader {l} />}
+        {id === "connection-reader" && (
+          <>
+            <Reader {l} />
+            <Context topic="exit" lang={Astro.props.lang} />
+          </>
+        )}
         {id === "rule-preview" && <Rules {l} />}
         {id === "file-check" && <Check {l} />}
         {id === "proxy-command" && <Command {l} />}

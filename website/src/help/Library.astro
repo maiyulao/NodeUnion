@@ -103,7 +103,7 @@ function aliases(key) {
       {keys.map((key) => {
         const Mark = icons[key] || BookOpen;
         return (
-          <a data-terms={aliases(key)} href={href("help/" + topics[key].slug)}>
+          <a href={href("help/" + topics[key].slug)} data-terms={aliases(key)}>
             <div class="badge">
               <Mark size={21} />
               {platform(key)}

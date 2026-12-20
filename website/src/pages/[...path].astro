@@ -262,7 +262,7 @@ const schema = {
     </header>
     <main class="wrap">
       {lab ? (
-        <Lab {l} {id} {href} {book} />
+        <Lab lang={t.lang} {l} {id} {href} {book} />
       ) : isHelp ? (
         <Help book={book} topic={topic} href={href} t={t} />
       ) : i === 0 ? (

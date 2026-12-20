@@ -20,16 +20,28 @@ for (const [lang, book] of Object.entries(library))
 export const topics = {
   ...cases,
   ...subjects,
-  latency: { slug: "latency-test-timeout", next: ["exit", "diagnose"] },
-  auto: { slug: "automatic-node-selection", next: ["exit", "routing"] },
+  latency: {
+    slug: "latency-test-timeout",
+    next: ["exit", "diagnose", "stall"],
+  },
+  auto: {
+    slug: "automatic-node-selection",
+    next: ["exit", "routing", "emptyGroup"],
+  },
   exit: { slug: "exit-ip-unchanged", next: ["routing", "auto"] },
   unlock: { slug: "media-ai-check-results", next: ["exit", "latency"] },
   usage: {
     slug: "subscription-vs-device-traffic",
     next: ["updates", "duplicate"],
   },
-  logs: { slug: "export-redact-logs", next: ["diagnose", "recovery"] },
-  diagnose: { slug: "connected-no-internet", next: ["routing", "dns"] },
+  logs: {
+    slug: "export-redact-logs",
+    next: ["diagnose", "recovery", "auth", "curlError"],
+  },
+  diagnose: {
+    slug: "connected-no-internet",
+    next: ["routing", "dns", "discord", "http3"],
+  },
   permission: {
     slug: "android-vpn-permission",
     platform: "android",
@@ -68,10 +80,19 @@ export const topics = {
     next: ["routing", "dns"],
   },
   routing: { slug: "smart-routing-vs-all-traffic", next: ["rules", "tun"] },
-  rules: { slug: "domain-rules", next: ["routing", "updates"] },
-  updates: { slug: "subscription-auto-update", next: ["backup", "rules"] },
-  backup: { slug: "backup-restore-webdav", next: ["updates", "startup"] },
-  dns: { slug: "dns-fake-ip", next: ["tun", "lan"] },
+  rules: {
+    slug: "domain-rules",
+    next: ["routing", "updates", "ruleFormat", "override"],
+  },
+  updates: {
+    slug: "subscription-auto-update",
+    next: ["backup", "rules", "geo"],
+  },
+  backup: {
+    slug: "backup-restore-webdav",
+    next: ["updates", "startup", "dav"],
+  },
+  dns: { slug: "dns-fake-ip", next: ["tun", "lan", "nodeDns", "localDevices"] },
   startup: {
     slug: "desktop-startup-hotkeys",
     platform: "desktop",

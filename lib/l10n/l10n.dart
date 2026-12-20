@@ -979,26 +979,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Acknowledgments`
-  String get thanksOriginalProject {
-    return Intl.message(
-      'Acknowledgments',
-      name: 'thanksOriginalProject',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This app is forked from FlClash. Thanks to the original authors and community for their open-source contributions.`
-  String get thanksOriginalProjectDesc {
-    return Intl.message(
-      'This app is forked from FlClash. Thanks to the original authors and community for their open-source contributions.',
-      name: 'thanksOriginalProjectDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `NodeUnion (This Project)`
   String get forkProject {
     return Intl.message(
@@ -1014,26 +994,6 @@ class AppLocalizations {
     return Intl.message(
       'NodeUnion Community',
       name: 'forkCommunity',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `FlClash (Original)`
-  String get originalProject {
-    return Intl.message(
-      'FlClash (Original)',
-      name: 'originalProject',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `FlClash Community`
-  String get originalCommunity {
-    return Intl.message(
-      'FlClash Community',
-      name: 'originalCommunity',
       desc: '',
       args: [],
     );
@@ -1634,16 +1594,6 @@ class AppLocalizations {
     return Intl.message(
       'External link',
       name: 'externalLink',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Other contributors`
-  String get otherContributors {
-    return Intl.message(
-      'Other contributors',
-      name: 'otherContributors',
       desc: '',
       args: [],
     );

@@ -23,6 +23,7 @@ class CoreService extends CoreHandlerInterface {
 
   Process? _process;
   int _socketGeneration = 0;
+  bool _acceptConnections = false;
 
   factory CoreService() {
     _instance ??= CoreService._internal();
@@ -34,7 +35,7 @@ class CoreService extends CoreHandlerInterface {
   }
 
   Future<void> handleResult(ActionResult result) async {
-    final completer = _callbackCompleterMap[result.id];
+    final completer = _callbackCompleterMap.remove(result.id);
     final data = await parasResult(result);
     if (result.id?.isEmpty == true) {
       coreEventManager.sendEvent(CoreEvent.fromJson(result.data));
@@ -55,7 +56,11 @@ class CoreService extends CoreHandlerInterface {
           await _deleteSocketFile();
           final server = await ServerSocket.bind(address, 0, shared: true);
           server.listen((socket) async {
-            await _attachSocket(socket);
+            if (_acceptConnections) {
+              await _attachSocket(socket);
+            } else {
+              socket.destroy();
+            }
           });
           return server;
         } catch (_) {
@@ -81,12 +86,23 @@ class CoreService extends CoreHandlerInterface {
         .transform(uint8ListToListIntConverter)
         .transform(utf8.decoder)
         .transform(LineSplitter())
-        .listen((data) async {
-          final dataJson = await data.trim().commonToJSON<dynamic>();
-          handleResult(ActionResult.fromJson(dataJson));
-        })
+        .listen(
+          (data) async {
+            final dataJson = await data.trim().commonToJSON<dynamic>();
+            handleResult(ActionResult.fromJson(dataJson));
+          },
+          onError: (Object error) {
+            if (generation == _socketGeneration) socket.destroy();
+          },
+        )
         .onDone(() {
-          if (generation == _socketGeneration) _handleInvokeCrashEvent();
+          if (generation == _socketGeneration) {
+            _socketGeneration++;
+            socket.destroy();
+            _socketCompleter = Completer();
+            _clearCompleter();
+            _handleInvokeCrashEvent();
+          }
           if (!_shutdownCompleter.isCompleted) {
             _shutdownCompleter.complete(true);
           }
@@ -101,6 +117,7 @@ class CoreService extends CoreHandlerInterface {
 
   Future<void> start() async {
     if (_process != null) await shutdown(false);
+    _acceptConnections = true;
     final serverSocket = await _serverCompleter.future.timeout(
       const Duration(seconds: 15),
     );
@@ -153,26 +170,41 @@ class CoreService extends CoreHandlerInterface {
     if (_socketCompleter.isCompleted) {
       final socket = await _socketCompleter.future;
       _socketCompleter = Completer();
-      await socket.close();
+      socket.destroy();
     }
   }
 
   @override
   shutdown(bool isUser) async {
-    if (!_socketCompleter.isCompleted && _process == null) {
-      return false;
-    }
     _shutdownCompleter = Completer();
+    _acceptConnections = false;
     _socketGeneration++;
+    if (!_socketCompleter.isCompleted) {
+      _socketCompleter.future.ignore();
+      _socketCompleter.completeError(StateError('Core connection reset'));
+      _socketCompleter = Completer();
+    }
     await _destroySocket();
     _clearCompleter();
-    if (system.isWindows) {
-      await request.stopCoreByHelper();
-    }
-    _process?.kill();
+    final process = _process;
     _process = null;
+    process?.kill();
+    if (system.isWindows) {
+      await request.stopCoreByHelper().timeout(const Duration(seconds: 5));
+    }
+    if (process != null) {
+      try {
+        await process.exitCode.timeout(const Duration(seconds: 2));
+      } on TimeoutException {
+        process.kill(ProcessSignal.sigkill);
+        await process.exitCode.timeout(const Duration(seconds: 2));
+      }
+    }
     if (isUser) {
-      return _shutdownCompleter.future;
+      return _shutdownCompleter.future.timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => true,
+      );
     } else {
       return true;
     }
@@ -182,6 +214,7 @@ class CoreService extends CoreHandlerInterface {
     for (final completer in _callbackCompleterMap.values) {
       completer.safeCompleter(null);
     }
+    _callbackCompleterMap.clear();
   }
 
   @override
@@ -198,25 +231,20 @@ class CoreService extends CoreHandlerInterface {
     Duration? timeout,
   }) async {
     final id = '${method.name}#${utils.id}';
-    _callbackCompleterMap[id] = Completer<T?>();
+    final pending = Completer<T?>();
+    _callbackCompleterMap[id] = pending;
     try {
       await sendMessage(
         json.encode(Action(id: id, method: method, data: data)),
       );
-    } catch (_) {
+      return await pending.future.timeout(
+        timeout ?? const Duration(minutes: 3),
+      );
+    } on TimeoutException {
+      return null;
+    } finally {
       _callbackCompleterMap.remove(id);
-      rethrow;
     }
-    return (_callbackCompleterMap[id] as Completer<T?>).future.withTimeout(
-      timeout: timeout,
-      onLast: () {
-        final completer = _callbackCompleterMap[id];
-        completer?.safeCompleter(null);
-        _callbackCompleterMap.remove(id);
-      },
-      tag: id,
-      onTimeout: () => null,
-    );
   }
 
   @override

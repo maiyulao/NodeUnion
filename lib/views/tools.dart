@@ -1,3 +1,4 @@
+import 'proxies/proxies.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/views/dashboard/diagnostics.dart';
 import 'dart:io';
@@ -94,6 +95,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         leading: const Icon(Icons.tune),
         title: Text(toolText('advanced')),
         children: [
+          ListItem.open(
+            leading: const Icon(Icons.account_tree_outlined),
+            title: Text(toolText('proxyRules')),
+            delegate: OpenDelegate(widget: const AdvancedProxiesView()),
+          ),
           const _AdvancedConfigItem(),
           const _BackupItem(),
           if (system.isDesktop) const _HotkeyItem(),

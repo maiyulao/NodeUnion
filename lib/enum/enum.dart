@@ -225,6 +225,7 @@ enum ActionMethod {
   getTraffic,
   getTotalTraffic,
   resetTraffic,
+  testUnlock,
   asyncTestDelay,
   getConnections,
   closeConnections,

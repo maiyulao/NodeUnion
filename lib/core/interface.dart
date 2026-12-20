@@ -21,6 +21,8 @@ mixin CoreInterface {
 
   Future<Result> getConfig(String path);
 
+  Future<String?> testUnlock(String proxyName);
+
   Future<String> asyncTestDelay(String url, String proxyName);
 
   Future<String> updateConfig(UpdateParams updateParams);
@@ -95,7 +97,7 @@ abstract class CoreHandlerInterface with CoreInterface {
       return null;
     }
     if (kDebugMode && watchExecution) {
-      commonPrint.log('Invoke ${method.name} ${DateTime.now()} $data');
+      commonPrint.log('Invoke ${method.name} ${DateTime.now()}');
     }
 
     return await utils.handleWatch(
@@ -197,7 +199,7 @@ abstract class CoreHandlerInterface with CoreInterface {
           method: ActionMethod.changeProxy,
           data: json.encode(changeProxyParams),
         ) ??
-        '';
+        (throw StateError('Core did not acknowledge node selection'));
   }
 
   @override
@@ -310,13 +312,28 @@ abstract class CoreHandlerInterface with CoreInterface {
 
   @override
   Future<bool> startListener() async {
-    return await _invoke<bool>(method: ActionMethod.startListener) ?? false;
+    return await _invoke<bool>(
+          method: ActionMethod.startListener,
+          timeout: const Duration(seconds: 25),
+        ) ??
+        false;
   }
 
   @override
   Future<bool> stopListener() async {
-    return await _invoke<bool>(method: ActionMethod.stopListener) ?? false;
+    return await _invoke<bool>(
+          method: ActionMethod.stopListener,
+          timeout: const Duration(seconds: 7),
+        ) ??
+        false;
   }
+
+  @override
+  Future<String?> testUnlock(String proxyName) => _invoke<String>(
+    method: ActionMethod.testUnlock,
+    data: proxyName,
+    timeout: const Duration(seconds: 13),
+  );
 
   @override
   Future<String> asyncTestDelay(String url, String proxyName) async {

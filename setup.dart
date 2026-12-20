@@ -95,7 +95,7 @@ class Build {
 
   static String get appName => 'NodeUnion';
 
-  static String get coreName => 'FlClashCore';
+  static String get coreName => 'NodeUnionCore';
 
   static String get libName => 'libclash';
 
@@ -109,22 +109,25 @@ class Build {
 
   static String? _resolveAndroidNdkPath() {
     final environment = Platform.environment;
-    final directNdk = environment['ANDROID_NDK'] ?? environment['ANDROID_NDK_HOME'];
+    final directNdk =
+        environment['ANDROID_NDK'] ?? environment['ANDROID_NDK_HOME'];
     if (directNdk != null && directNdk.isNotEmpty) {
       return directNdk;
     }
-    final sdkRoot = environment['ANDROID_SDK_ROOT'] ?? environment['ANDROID_HOME'];
+    final sdkRoot =
+        environment['ANDROID_SDK_ROOT'] ?? environment['ANDROID_HOME'];
     if (sdkRoot == null || sdkRoot.isEmpty) {
       return null;
     }
     final ndkRoot = Directory(join(sdkRoot, 'ndk'));
     if (ndkRoot.existsSync()) {
-      final versions = ndkRoot
-          .listSync()
-          .whereType<Directory>()
-          .where((dir) => !basename(dir.path).startsWith('.'))
-          .toList()
-        ..sort((a, b) => basename(b.path).compareTo(basename(a.path)));
+      final versions =
+          ndkRoot
+              .listSync()
+              .whereType<Directory>()
+              .where((dir) => !basename(dir.path).startsWith('.'))
+              .toList()
+            ..sort((a, b) => basename(b.path).compareTo(basename(a.path)));
       if (versions.isNotEmpty) {
         return versions.first.path;
       }
@@ -155,7 +158,9 @@ class Build {
           .where((file) => !basename(file.path).startsWith('.'))
           .toList();
       if (prebuiltDirList.isEmpty) {
-        throw StateError('No NDK prebuilt toolchains found in: ${prebuiltDir.path}');
+        throw StateError(
+          'No NDK prebuilt toolchains found in: ${prebuiltDir.path}',
+        );
       }
       final map = {
         'armeabi-v7a': 'armv7a-linux-androideabi21-clang',
@@ -183,7 +188,7 @@ class Build {
   }) async {
     if (name != null) print('run $name');
     print('exec: ${executable.join(' ')}');
-    print('env: ${environment.toString()}');
+    if (environment != null) print('env keys: ${environment.keys.join(', ')}');
     final process = await Process.start(
       executable[0],
       executable.sublist(1),
@@ -191,13 +196,12 @@ class Build {
       workingDirectory: workingDirectory,
       runInShell: runInShell,
     );
-    process.stdout.listen((data) {
-      print(utf8.decode(data));
-    });
-    process.stderr.listen((data) {
-      print(utf8.decode(data));
-    });
+    final output = Future.wait([
+      process.stdout.forEach(stdout.add),
+      process.stderr.forEach(stderr.add),
+    ]);
     final exitCode = await process.exitCode;
+    await output;
     if (exitCode != 0 && name != null) throw '$name error';
   }
 
@@ -206,8 +210,7 @@ class Build {
     if (!await file.exists()) {
       throw 'File not exists';
     }
-    final stream = file.openRead();
-    return sha256.convert(await stream.reduce((a, b) => a + b)).toString();
+    return (await sha256.bind(file.openRead()).single).toString();
   }
 
   static Future<List<String>> buildCore({
@@ -340,7 +343,7 @@ class Build {
     final targetPath = join(
       outDir,
       target.name,
-      'FlClashHelperService${target.executableExtensionName}',
+      'NodeUnionHelperService${target.executableExtensionName}',
     );
     await File(outPath).copy(targetPath);
   }
@@ -349,7 +352,7 @@ class Build {
     return command.split(' ');
   }
 
-  static Future<void> getDistributor() async {
+  static Future<String> getDistributor() async {
     final distributorDir = join(
       current,
       'plugins',
@@ -358,20 +361,12 @@ class Build {
       'flutter_distributor',
     );
 
-    await exec(
-      name: 'clean distributor',
-      Build.getExecutable('flutter clean'),
-      workingDirectory: distributorDir,
-    );
-    await exec(
-      name: 'upgrade distributor',
-      Build.getExecutable('flutter pub upgrade'),
-      workingDirectory: distributorDir,
-    );
-    await exec(
-      name: 'get distributor',
-      Build.getExecutable('dart pub global activate -s path $distributorDir'),
-    );
+    await exec(name: 'get distributor dependencies', [
+      'flutter',
+      'pub',
+      'get',
+    ], workingDirectory: distributorDir);
+    return distributorDir;
   }
 
   static void copyFile(String sourceFilePath, String destinationFilePath) {
@@ -402,7 +397,8 @@ class BuildCommand extends Command {
         'format',
         allowed: ['apk', 'aab'],
         defaultsTo: 'apk',
-        help: 'Android package format: APK for installation, AAB for Google Play',
+        help:
+            'Android package format: APK for installation, AAB for Google Play',
       );
       argParser.addOption(
         'arch',
@@ -421,7 +417,8 @@ class BuildCommand extends Command {
     argParser.addOption(
       'out',
       valueHelp: ['app', 'core'].join(','),
-      help: 'Build output: app (default, package with env.json) or core (kernel only)',
+      help:
+          'Build output: app (default, package with env.json) or core (kernel only)',
     );
     argParser.addOption(
       'env',
@@ -444,10 +441,8 @@ class BuildCommand extends Command {
 
   static String flutterTargetPlatform(Target target, Arch arch) {
     return switch (target) {
-      Target.macos =>
-        arch == Arch.arm64 ? 'darwin-arm64' : 'darwin-x64',
-      Target.windows =>
-        arch == Arch.arm64 ? 'windows-arm64' : 'windows-x64',
+      Target.macos => arch == Arch.arm64 ? 'darwin-arm64' : 'darwin-x64',
+      Target.windows => arch == Arch.arm64 ? 'windows-arm64' : 'windows-x64',
       Target.linux => arch == Arch.arm64 ? 'linux-arm64' : 'linux-x64',
       Target.android => throw UnsupportedError('Use android target map'),
     };
@@ -455,8 +450,9 @@ class BuildCommand extends Command {
 
   Future<Arch> _resolveArch(String? archName) async {
     if (archName != null) {
-      final matched =
-          arches.where((element) => element.name == archName).toList();
+      final matched = arches
+          .where((element) => element.name == archName)
+          .toList();
       if (matched.isEmpty) {
         throw 'Invalid arch "$archName" for ${target.name}. '
             'Valid: ${arches.map((e) => e.name).join(", ")}';
@@ -472,8 +468,8 @@ class BuildCommand extends Command {
       return Arch.amd64;
     }
     if (Platform.isWindows) {
-      final hostArch =
-          Platform.environment['PROCESSOR_ARCHITECTURE']?.toUpperCase();
+      final hostArch = Platform.environment['PROCESSOR_ARCHITECTURE']
+          ?.toUpperCase();
       if (hostArch == 'ARM64') {
         return Arch.arm64;
       }
@@ -591,13 +587,10 @@ class BuildCommand extends Command {
   Future<void> _buildDistributor({
     required Target target,
     required String targets,
-    List<String> flutterBuildArgs = const [
-      'verbose',
-      'dart-define-from-file=env.json',
-    ],
+    List<String> flutterBuildArgs = const ['dart-define-from-file=env.json'],
     List<String> extraArgs = const [],
   }) async {
-    await Build.getDistributor();
+    final distributorDir = await Build.getDistributor();
     final envFilePath = join(current, 'env.json');
     if (!File(envFilePath).existsSync()) {
       throw 'env.json not found at $envFilePath';
@@ -613,9 +606,13 @@ class BuildCommand extends Command {
     } catch (_) {}
 
     final command = <String>[
-      'flutter_distributor',
+      'dart',
+      '--packages=${join(distributorDir, '.dart_tool', 'package_config.json')}',
+      join(distributorDir, 'bin', 'main.dart'),
       'package',
       '--skip-clean',
+      '--artifact-name',
+      'NodeUnion-{{build_name}}-{{platform}}{{#description}}-{{description}}{{/description}}{{#is_installer}}-setup{{/is_installer}}{{#ext}}.{{ext}}{{/ext}}',
       '--platform',
       target.name,
       '--targets',
@@ -683,16 +680,18 @@ class BuildCommand extends Command {
     final androidFormat = target == Target.android
         ? argResults!['format'] as String
         : null;
-    if (out == 'app' && androidFormat == 'aab' &&
+    if (out == 'app' &&
+        target == Target.android &&
         !File(join(current, 'android', 'key.properties')).existsSync()) {
       throw StateError(
-        'Google Play AAB requires release signing. Configure android/key.properties '
+        'Android release packages require release signing. Configure android/key.properties '
         'with your upload keystore before building.',
       );
     }
     final archName = argResults?['arch'];
-    final envOverride =
-        (argResults?.wasParsed('env') ?? false) ? argResults!['env'] as String : null;
+    final envOverride = (argResults?.wasParsed('env') ?? false)
+        ? argResults!['env'] as String
+        : null;
     final Arch? arch = target == Target.android && archName == null
         ? null
         : await _resolveArch(archName);
@@ -706,6 +705,40 @@ class BuildCommand extends Command {
       arch: arch,
       mode: mode,
     );
+
+    // Flutter may produce a universal macOS app even on an Apple Silicon host.
+    // The embedded executable must run on both architectures in that case.
+    if (target == Target.macos &&
+        Platform.isMacOS &&
+        (out == 'app' || archName == null)) {
+      final other = arch == Arch.arm64 ? Arch.amd64 : Arch.arm64;
+      final temp = await Directory.systemTemp.createTemp('nodeunion-core-');
+      try {
+        final extra = join(temp.path, Build.coreName);
+        await Build.exec(
+          ['go', 'build', '-ldflags=-w -s', '-tags=${Build.tags}', '-o', extra],
+          name: 'build second macOS core',
+          environment: {
+            'GOOS': 'darwin',
+            'GOARCH': other.name,
+            'CGO_ENABLED': '0',
+          },
+          workingDirectory: Build._coreDir,
+        );
+        final output = corePaths.single;
+        await Build.exec([
+          'lipo',
+          '-create',
+          output,
+          extra,
+          '-output',
+          '$output.universal',
+        ], name: 'combine macOS cores');
+        await File('$output.universal').rename(output);
+      } finally {
+        await temp.delete(recursive: true);
+      }
+    }
 
     String? coreSha256;
 
@@ -728,7 +761,9 @@ class BuildCommand extends Command {
         'Building ${target.name} package for $resolvedArchName ($flutterPlatform)',
       );
     } else if (target != Target.android) {
-      print('Building ${target.name} package for $resolvedArchName (host arch)');
+      print(
+        'Building ${target.name} package for $resolvedArchName (host arch)',
+      );
     } else {
       print('Building android package for $resolvedArchName');
     }
@@ -775,7 +810,6 @@ class BuildCommand extends Command {
           target: target,
           targets: androidFormat!,
           flutterBuildArgs: [
-            'verbose',
             'dart-define-from-file=env.json',
             if (androidFormat == 'apk') 'split-per-abi',
           ],

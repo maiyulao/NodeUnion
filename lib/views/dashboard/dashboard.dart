@@ -1,3 +1,5 @@
+import '../../common/node_choices.dart';
+import '../../providers/tool.dart';
 import 'package:jichanglianmeng/models/models.dart';
 import 'package:jichanglianmeng/common/admob.dart';
 import 'package:flutter/material.dart';
@@ -18,19 +20,11 @@ class DashboardView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider);
-    final groups = ref.watch(currentGroupsStateProvider).value;
-    final groupName =
-        (groups.where((g) => g.name == profile?.currentGroupName).firstOrNull ??
-                groups.firstOrNull)
-            ?.name;
-    final mode = ref.watch(patchClashConfigProvider.select((v) => v.mode));
-    final node = mode == Mode.direct
-        ? 'DIRECT'
-        : groupName == null
-        ? '—'
-        : ref.watch(realSelectedProxyStateProvider(groupName)).proxyName;
-    final traffic = ref.watch(trafficsProvider).list;
-    final total = ref.watch(totalTrafficProvider);
+    final choices = ref.watch(nodeChoicesProvider);
+    final mode = userMode(
+      ref.watch(patchClashConfigProvider.select((v) => v.mode)),
+    );
+    final node = choices.actualNode;
     final theme = Theme.of(context);
     final heroForeground = ToolCard.foregroundFor(
       theme.colorScheme.primaryContainer,
@@ -146,7 +140,7 @@ class DashboardView extends ConsumerWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          subtitle: Text(toolText('activeNode')),
+                          subtitle: Text(toolText('defaultNode')),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => appController.toPage(PageLabel.proxies),
                         ),
@@ -163,53 +157,19 @@ class DashboardView extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  ToolCard(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final value in Mode.values)
-                          ChoiceChip(
-                            showCheckmark: false,
-                            label: Text(switch (value) {
-                              Mode.rule => appLocalizations.rule,
-                              Mode.global => appLocalizations.global,
-                              Mode.direct => appLocalizations.direct,
-                            }),
-                            selected: value == mode,
-                            onSelected: (_) => appController.changeMode(value),
-                          ),
-                      ],
-                    ),
+                  NodeUnionSegments(
+                    labels: [toolText('smartMode'), toolText('allMode')],
+                    selected: userModes.indexOf(mode),
+                    onSelected: (index) =>
+                        appController.changeMode(userModes[index]),
                   ),
                   const SizedBox(height: 16),
-                  ToolCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          toolText('sessionUsage'),
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 28,
-                          runSpacing: 12,
-                          children: [
-                            Text(
-                              '↑ ${traffic.isEmpty ? '0 B' : traffic.last.up.traffic.show}/s',
-                            ),
-                            Text(
-                              '↓ ${traffic.isEmpty ? '0 B' : traffic.last.down.traffic.show}/s',
-                            ),
-                            Text(
-                              '${toolText('sessionUsage')}: ${(total.up + total.down).traffic.show}',
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                  Text(
+                    toolText(mode == Mode.rule ? 'smartHint' : 'allHint'),
+                    style: theme.textTheme.bodySmall,
                   ),
+                  const SizedBox(height: 16),
+                  const _SessionUsageCard(),
                   if (profile.type == ProfileType.url) ...[
                     const SizedBox(height: 16),
                     ToolCard(
@@ -260,6 +220,42 @@ class DashboardView extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SessionUsageCard extends ConsumerWidget {
+  const _SessionUsageCard();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final traffic = ref.watch(trafficsProvider).list;
+    final total = ref.watch(totalTrafficProvider);
+    return ToolCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            toolText('sessionUsage'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 28,
+            runSpacing: 12,
+            children: [
+              Text(
+                '↑ ${traffic.isEmpty ? '0 B' : traffic.last.up.traffic.show}/s',
+              ),
+              Text(
+                '↓ ${traffic.isEmpty ? '0 B' : traffic.last.down.traffic.show}/s',
+              ),
+              Text(
+                '${toolText('sessionUsage')}: ${(total.up + total.down).traffic.show}',
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

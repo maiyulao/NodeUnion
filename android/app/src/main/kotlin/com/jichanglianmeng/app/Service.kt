@@ -98,10 +98,13 @@ object Service {
     }
 
     suspend fun setEventListener(
-        cb: ((result: String?) -> Unit)?
+        cb: ((result: String?) -> Unit)?,
+        timeoutMillis: Long = if (cb == null) 5_000L else 15_000L,
     ): Result<Unit> {
         val results = HashMap<String, MutableList<ByteArray>>()
-        return delegate.useService {
+        // First registration also loads the native core in the remote process.
+        // Leave time for state sync within Flutter's 30 s startup deadline.
+        return delegate.useService(timeoutMillis) {
             it.setEventListener(
                 when (cb != null) {
                     true -> object : IEventInterface.Stub() {
@@ -168,7 +171,7 @@ object Service {
             awaitIResultInterface { callback ->
                 it.startService(options, runTime, callback)
             }
-        }.getOrNull() ?: 0L
+        }.getOrThrow()
     }
 
     suspend fun stopService(): Long {
@@ -176,12 +179,12 @@ object Service {
             awaitIResultInterface { callback ->
                 it.stopService(callback)
             }
-        }.getOrNull() ?: 0L
+        }.getOrThrow()
     }
 
     suspend fun getRunTime(): Long {
         return delegate.useService {
             it.runTime
-        }.getOrNull() ?: 0L
+        }.getOrThrow()
     }
 }

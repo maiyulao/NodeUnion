@@ -52,3 +52,5 @@ export 'yaml.dart';
 
 export 'tool_runtime.dart';
 export 'tool_strings.dart';
+
+export 'legacy_brand.dart';

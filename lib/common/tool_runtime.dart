@@ -1,3 +1,5 @@
+import 'connection_operation.dart';
+import 'legacy_brand.dart';
 import 'package:flutter/foundation.dart';
 
 enum ConnectionPhase {
@@ -15,6 +17,25 @@ class ToolRuntime {
   final failure = ValueNotifier<String?>(null);
   final busy = ValueNotifier(0);
   bool ready = false;
+  bool recoveryRequired = false;
+  ConnectionOperation? operation;
+
+  void connectionStage(Object? data) {
+    final current = operation;
+    if (data is! Map ||
+        current == null ||
+        !current.active ||
+        data['operationId'] != current.id)
+      return;
+    final name = data['stage'];
+    if (name == 'permission' || name == 'notifications') {
+      current.deadline(name as String, const Duration(seconds: 95));
+      phase.value = ConnectionPhase.awaitingPermission;
+    } else if (name == 'connecting') {
+      current.deadline('connecting', const Duration(seconds: 30));
+      phase.value = ConnectionPhase.connecting;
+    }
+  }
 
   bool get transitioning => switch (phase.value) {
     ConnectionPhase.preparing ||
@@ -37,12 +58,7 @@ String? subscriptionUrl(String input) {
   for (var hop = 0; hop < 4; hop++) {
     final uri = Uri.tryParse(value);
     if (uri == null) return null;
-    if (const {
-          'nodeunion',
-          'clash',
-          'clashmeta',
-          'flclash',
-        }.contains(uri.scheme) &&
+    if (supportedInstallSchemes.contains(uri.scheme) &&
         uri.host == 'install-config') {
       value = uri.queryParameters['url'] ?? '';
       continue;

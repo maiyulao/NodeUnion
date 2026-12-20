@@ -1,4 +1,6 @@
 import 'dart:math';
+import 'nodeunion_glass.dart';
+import '../enum/enum.dart';
 
 import 'package:jichanglianmeng/providers/app.dart';
 import 'package:flutter/material.dart';
@@ -25,25 +27,43 @@ class CommonDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, ref) {
     final size = ref.watch(viewSizeProvider);
-    return AlertDialog(
-      title: Text(title),
-      actions: actions,
-      contentPadding: padding,
-      backgroundColor: backgroundColor,
-      content: Container(
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: min(
-            size.height - 40,
-            500,
-          ),
-          maxWidth: 300,
+          maxWidth: 420,
+          maxHeight: max(120, size.height - 64),
         ),
-        width: size.width - 40,
-        child: !overrideScroll
-            ? SingleChildScrollView(
-                child: child,
-              )
-            : child,
+        child: NodeUnionChrome(
+          opaque: ref.watch(currentPageLabelProvider) == PageLabel.airport,
+          child: Padding(
+            padding: padding ?? const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 20),
+                if (child != null)
+                  Flexible(
+                    child: overrideScroll
+                        ? child!
+                        : SingleChildScrollView(child: child),
+                  ),
+                if (actions?.isNotEmpty == true) ...[
+                  const SizedBox(height: 20),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: actions!,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -52,10 +72,7 @@ class CommonDialog extends ConsumerWidget {
 class CommonModal extends ConsumerWidget {
   final Widget? child;
 
-  const CommonModal({
-    super.key,
-    this.child,
-  });
+  const CommonModal({super.key, this.child});
 
   @override
   Widget build(BuildContext context, ref) {
@@ -64,9 +81,7 @@ class CommonModal extends ConsumerWidget {
       child: Container(
         width: size.width * 0.85,
         height: size.height * 0.85,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
         clipBehavior: Clip.antiAlias,
         child: child,
       ),

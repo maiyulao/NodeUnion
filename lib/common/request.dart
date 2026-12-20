@@ -19,13 +19,18 @@ class Request {
 
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
-    _clashDio = Dio();
+    _clashDio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 12),
+        receiveTimeout: const Duration(seconds: 30),
+      ),
+    );
     _clashDio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
         final client = HttpClient();
         client.findProxy = (Uri uri) {
           client.userAgent = appController.ua;
-          return FlClashHttpOverrides.handleFindProxy(uri);
+          return NodeUnionHttpOverrides.handleFindProxy(uri);
         };
         return client;
       },
@@ -39,7 +44,7 @@ class Request {
         options: Options(responseType: ResponseType.bytes),
       );
     } catch (e) {
-      commonPrint.log('getFileResponseForUrl error ${e.toString()}');
+      commonPrint.log('Subscription download failed (${e.runtimeType})');
       if (e is DioException) {
         if (e.type == DioExceptionType.unknown) {
           throw appLocalizations.unknownNetworkError;
@@ -96,50 +101,63 @@ class Request {
     'https://api.myip.com': IpInfo.fromMyIpJson,
     'https://ipapi.co/json': IpInfo.fromIpApiCoJson,
     'https://ident.me/json': IpInfo.fromIdentMeJson,
-    'http://ip-api.com/json': IpInfo.fromIpAPIJson,
     'https://api.ip.sb/geoip': IpInfo.fromIpSbJson,
     'https://ipinfo.io/json': IpInfo.fromIpInfoIoJson,
   };
 
   Future<Result<IpInfo?>> checkIp({CancelToken? cancelToken}) async {
-    var failureCount = 0;
     final token = cancelToken ?? CancelToken();
-    final futures = _ipInfoSources.entries.map((source) async {
-      final Completer<Result<IpInfo?>> completer = Completer();
-      handleFailRes() {
-        if (!completer.isCompleted && failureCount == _ipInfoSources.length) {
-          completer.complete(Result.success(null));
+    final result = Completer<Result<IpInfo?>>();
+    final sources = _ipInfoSources.entries.toList();
+    var remaining = sources.length;
+
+    // Stagger fallbacks so a fast response only discloses the IP to one service.
+    Future<void> probe(int index) async {
+      if (result.isCompleted || token.isCancelled) return;
+      final source = sources[index];
+      try {
+        final response = await dio.get<Map<String, dynamic>>(
+          source.key,
+          cancelToken: token,
+          options: Options(responseType: ResponseType.json),
+        );
+        if (response.statusCode == HttpStatus.ok && response.data != null) {
+          final info = source.value(response.data!);
+          if (!result.isCompleted &&
+              !token.isCancelled &&
+              InternetAddress.tryParse(info.ip) != null &&
+              RegExp(r'^[a-zA-Z]{2}$').hasMatch(info.countryCode)) {
+            result.complete(Result.success(info));
+          }
+        }
+      } catch (_) {
+        // A failed provider must not prevent the remaining probes.
+      } finally {
+        if (--remaining == 0 && !result.isCompleted && !token.isCancelled) {
+          result.complete(Result.success(null));
         }
       }
+    }
 
-      final future = dio
-          .get<Map<String, dynamic>>(
-            source.key,
-            cancelToken: token,
-            options: Options(responseType: ResponseType.json),
-          )
-          .timeout(const Duration(seconds: 10));
-      future
-          .then((res) {
-            if (res.statusCode == HttpStatus.ok && res.data != null) {
-              completer.complete(Result.success(source.value(res.data!)));
-              return;
-            }
-            failureCount++;
-            handleFailRes();
-          })
-          .catchError((e) {
-            failureCount++;
-            if (e is DioException && e.type == DioExceptionType.cancel) {
-              completer.complete(Result.error('cancelled'));
-            }
-            handleFailRes();
-          });
-      return completer.future;
-    });
-    final res = await Future.any(futures);
-    token.cancel();
-    return res;
+    final fallbacks = [
+      for (var i = 1; i < sources.length; i++)
+        Timer(Duration(milliseconds: 600 * i), () => unawaited(probe(i))),
+    ];
+    unawaited(probe(0));
+    try {
+      return await Future.any<Result<IpInfo?>>([
+        result.future,
+        token.whenCancel.then((_) => Result<IpInfo?>.error('cancelled')),
+      ]).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => Result.success(null),
+      );
+    } finally {
+      for (final timer in fallbacks) {
+        timer.cancel();
+      }
+      token.cancel();
+    }
   }
 
   Future<bool> pingHelper() async {

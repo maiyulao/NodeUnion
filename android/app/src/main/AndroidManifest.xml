@@ -22,10 +22,15 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:name=".Application"
+        android:allowBackup="false"
         android:banner="@mipmap/ic_banner"
         android:hardwareAccelerated="true"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/launcher_icon"
         android:label="@string/app_name">
+        <!-- Match the default in AppSetting before Flutter restores saved preferences. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -61,6 +66,7 @@
                 <data android:scheme="nodeunion" />
                 <data android:scheme="clash" />
                 <data android:scheme="clashmeta" />
+                <!-- Legacy import URI compatibility. -->
                 <data android:scheme="flclash" />
 
                 <data android:host="install-config" />
@@ -69,25 +75,12 @@
         <activity
             android:name=".TempActivity"
             android:excludeFromRecents="true"
-            android:exported="true"
-            android:theme="@style/TransparentTheme">
-            <intent-filter>
-                <category android:name="android.intent.category.DEFAULT" />
-                <action android:name="${applicationId}.action.START" />
-            </intent-filter>
-            <intent-filter>
-                <category android:name="android.intent.category.DEFAULT" />
-                <action android:name="${applicationId}.action.STOP" />
-            </intent-filter>
-            <intent-filter>
-                <category android:name="android.intent.category.DEFAULT" />
-                <action android:name="${applicationId}.action.TOGGLE" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:theme="@style/TransparentTheme" />
         <service
             android:name=".TileService"
             android:exported="true"
-            android:icon="@drawable/ic"
+            android:icon="@mipmap/launcher_icon"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

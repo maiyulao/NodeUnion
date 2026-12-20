@@ -16,22 +16,22 @@ Official Telegram: [t.me/NodeUnion](http://t.me/NodeUnion)
 
 ## Features
 
-- **Four main pages**: Connect, Nodes, Subscriptions, and Settings, with diagnostics and advanced controls grouped in Settings
+- **Main navigation**: Connect, Nodes, Subscriptions, the configured service, and Settings; diagnostics and advanced controls live in Settings
 - **General imports**: URL, clipboard, QR, local files, and protocol links; duplicate subscription updates and rollback on failed switches
-- **Optional services**: configured service entries live in Settings; Linux opens the system browser
+- **Optional services**: configured services have a direct navigation entry; Linux opens the system browser
 - **Remote brand config**: compile-time injection of encrypted config URLs and key; multi-CDN racing fetch with local cache
 - **Optional AdMob**: remotely toggle banner, interstitial, native, and app-open ads plus cooldown rules via brand config
 - **i18n**: Chinese, English, Japanese, Russian
 
-## Relationship to FlClash
+## Sources and licenses
 
-This project forks FlClash and adds a provider WebView, brand configuration, and ad modules on top of the core proxy stack. Credits and dependency notes are in the in-app About → Open-source licenses screen. When using or redistributing, comply with FlClash, Clash.Meta, and related dependency licenses.
+See [source notices](assets/licenses/upstream-notices.txt) and the in-app license list for attribution.
 
 ## Quick start
 
 ### Requirements
 
-- [Flutter](https://flutter.dev/) SDK **>= 3.8.0**
+- [Flutter](https://flutter.dev/) SDK **>= 3.41.0**
 - [Go](https://go.dev/) (to build the Clash.Meta core)
 - The macOS client requires macOS 12.0 or later
 - Native toolchains for your target platform (Android SDK, Visual Studio, Xcode for macOS desktop, etc.)
@@ -141,9 +141,11 @@ cp android/key.properties.example android/key.properties
 flutter build apk --release --dart-define-from-file=env.json
 ```
 
-Without `key.properties`, release builds fall back to the debug keystore — **local testing only**.
+Release APKs and AABs require release signing. Use `flutter build apk --debug` for local testing without a keystore.
 
 ## Platform builds
+
+[GitHub Actions builds and signing setup (Chinese)](docs/github-actions.md)
 
 After running `dart run setup.dart <platform>`:
 
@@ -182,15 +184,15 @@ dart run setup.dart android --out=core
 
 ## Security and compliance
 
-- **Secrets and plain config**: `env.json`, `brand.json`, and `brand.plain.json` are gitignored; verify no real keys were committed before publishing
+- **Secrets and plain config**: `env.json` and `brand.plain.json` are gitignored; verify no real keys were committed before publishing
 - **Ads**: enabling AdMob requires app and ad units in the Google AdMob console, plus the app ID in `AndroidManifest.xml` (see existing placeholders in the project)
-- **License**: the Clash.Meta core is [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/main/LICENSE); redistribution and modifications must comply with GPL and FlClash upstream terms
+- **License**: the Clash.Meta core is [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/main/LICENSE); redistribution and modifications must comply with GPL and upstream terms
 
 ## Acknowledgments
 
-- [FlClash](https://github.com/chen08209/FlClash) — upstream UI and architecture
+- [UI source attribution](assets/licenses/upstream-notices.txt)
 - [Clash.Meta / mihomo](https://github.com/MetaCubeX/mihomo) — proxy core
 
 ## License
 
-This project is derived from FlClash. Follow the open-source licenses of FlClash, Clash.Meta (mihomo), and all dependencies. Perform your own compliance review before public release or commercial distribution.
+Original copyright and license notices are retained in the source notices and dependency licenses.

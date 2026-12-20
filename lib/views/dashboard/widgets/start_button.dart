@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/nodeunion_glass.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/controller.dart';
@@ -32,26 +33,44 @@ class StartButton extends ConsumerWidget {
             toolRuntime.transitioning ||
             !initialized ||
             toolRuntime.busy.value > 0;
-        final button = FilledButton.icon(
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          ),
-          onPressed: busy ? null : () => appController.updateStatus(!started),
-          icon: busy
-              ? const SizedBox(
+        final button = NodeUnionButton(
+          onPressed: busy
+              ? null
+              : () => appController.updateStatus(
+                  toolRuntime.recoveryRequired ? false : !started,
+                ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (busy)
+                const SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Icon(
+              else
+                Icon(
                   started
                       ? Icons.stop_rounded
                       : Icons.power_settings_new_rounded,
                 ),
-          label: Text(
-            busy
-                ? toolText(label)
-                : toolText(started ? 'disconnect' : 'connect'),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  busy
+                      ? toolText(label)
+                      : toolText(
+                          started
+                              ? 'disconnect'
+                              : toolRuntime.recoveryRequired
+                              ? 'retryRecovery'
+                              : 'connect',
+                        ),
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ),
         );
         return Column(

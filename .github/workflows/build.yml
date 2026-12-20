@@ -1,37 +1,191 @@
-name: Build
+name: Build NodeUnion
 
 on:
-  push:
-    branches: [main, master]
   pull_request:
     branches: [main, master]
+  push:
+    branches: [main, master]
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Target clients
+        type: choice
+        options: [all, android, windows, macos, linux]
+        default: all
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.platform || 'all' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FLUTTER_VERSION: '3.47.4'
+  GO_VERSION: '1.22.5'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
 
 jobs:
-  build-apk:
-    runs-on: ubuntu-latest
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          channel: stable
+          persist-credentials: false
+      - id: plan
+        env:
+          PLATFORM: ${{ inputs.platform || 'all' }}
+        run: python3 tools/ci_build.py plan >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: python3 tools/audit_brand.py
+      - run: python3 -m unittest discover -s tools -p 'test_ci*.py'
+      - run: CGO_ENABLED=0 go test -tags=with_gvisor .
+        working-directory: core
+      - run: flutter pub get
+      - run: dart analyze --no-fatal-warnings lib test setup.dart
+      - run: flutter test --no-pub
 
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build APK
+  package:
+    needs: check
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
+    name: Package ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - if: matrix.platform == 'android'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Prepare Linux packaging tools
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libayatana-appindicator3-dev libkeybinder-3.0-dev libsecret-1-dev libsqlite3-dev \
+            rpm squashfs-tools desktop-file-utils
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $RUNNER_TEMP/appimagetool" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/appimagetool"
+      - name: Prepare universal Rust targets
+        if: matrix.platform == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Prepare Windows packaging tools
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --version=6.4.3 -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          rustup target add x86_64-pc-windows-msvc
+      - run: flutter pub get
+      - name: Prepare build configuration
         env:
           BRAND_CONFIG_URLS: ${{ secrets.BRAND_CONFIG_URLS }}
           BRAND_CONFIG_KEY: ${{ secrets.BRAND_CONFIG_KEY }}
-        run: |
-          dart run setup.dart
-          flutter build apk --release \
-            --dart-define=BRAND_CONFIG_URLS="$BRAND_CONFIG_URLS" \
-            --dart-define=BRAND_CONFIG_KEY="$BRAND_CONFIG_KEY"
+        run: python tools/ci_build.py configure
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Restore Android release signing
+        if: matrix.platform == 'android'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python3 tools/ci_build.py signing
+      - name: Build and verify APKs and Play bundle
+        if: matrix.platform == 'android'
+        env:
+          ORG_GRADLE_PROJECT_nodeunionSkipCrashlyticsUpload: 'true'
+        run: |
+          sdkmanager 'ndk;28.2.13676358' 'ndk;28.0.13004108' 'cmake;3.22.1' 'build-tools;36.0.0' 'platforms;android-36'
+          export ANDROID_NDK="$ANDROID_HOME/ndk/28.2.13676358"
+          dart run setup.dart android --out=core
+          flutter build apk --release --no-pub --split-per-abi --dart-define-from-file=env.json
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "artifacts/NodeUnion-$VERSION-android-$abi.apk"
+          done
+          flutter build appbundle --release --no-pub --dart-define-from-file=env.json
+          cp build/app/outputs/bundle/release/app-release.aab "artifacts/NodeUnion-$VERSION-android.aab"
+          python3 tools/verify_android_release.py artifacts --build-tools "$ANDROID_HOME/build-tools/36.0.0" \
+            --certificate-sha256 "$(cat "$RUNNER_TEMP/android-signer.sha256")"
+      - name: Build Windows installer and portable ZIP
+        if: matrix.platform == 'windows'
+        run: |
+          dart run setup.dart windows --arch amd64
+          python tools/ci_build.py windows
+      - name: Build universal macOS test DMG
+        if: matrix.platform == 'macos'
+        run: |
+          dart run setup.dart macos --out=core
+          flutter build macos --release --no-pub --dart-define-from-file=env.json
+          app=build/macos/Build/Products/Release/NodeUnion.app
+          codesign --verify --deep --strict "$app"
+          for bin in NodeUnion NodeUnionCore; do
+            archs=$(lipo -archs "$app/Contents/MacOS/$bin")
+            [[ "$archs" == *arm64* && "$archs" == *x86_64* ]]
+          done
+          mkdir "$RUNNER_TEMP/dmg"
+          ditto "$app" "$RUNNER_TEMP/dmg/NodeUnion.app"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          dmg="artifacts/NodeUnion-$VERSION-macos-universal-adhoc.dmg"
+          hdiutil create -volname NodeUnion -srcfolder "$RUNNER_TEMP/dmg" -format UDZO -fs HFS+ "$dmg"
+          hdiutil verify "$dmg"
+      - name: Build Linux x64 packages
+        if: matrix.platform == 'linux'
+        run: |
+          dart run setup.dart linux --arch amd64 --out=core
+          flutter build linux --release --no-pub --dart-define-from-file=env.json
+          bash tools/ci_linux.sh
+      - name: Remove temporary configuration
+        if: always()
+        run: |
+          rm -f env.json android/key.properties
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            rm -f "$RUNNER_TEMP/nodeunion.jks" "$RUNNER_TEMP/android-signer.sha256"
+          fi
+      - run: python tools/ci_build.py checksums
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: NodeUnion-${{ env.VERSION }}-${{ matrix.platform }}
+          path: artifacts/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

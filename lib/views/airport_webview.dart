@@ -33,7 +33,6 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
   @override
   void initState() {
     super.initState();
-    toolRuntime.enter();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(brandConfigProvider.notifier).refresh(force: true);
     });
@@ -41,7 +40,6 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
 
   @override
   void dispose() {
-    toolRuntime.leave();
     super.dispose();
   }
 
@@ -61,12 +59,7 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
     if (uri.host != 'install-config') {
       return false;
     }
-    final isInstallScheme = const {
-      'nodeunion',
-      'clash',
-      'clashmeta',
-      'flclash',
-    }.contains(uri.scheme);
+    final isInstallScheme = supportedInstallSchemes.contains(uri.scheme);
     if (!isInstallScheme) {
       return false;
     }
@@ -141,6 +134,7 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
 
     if (brandConfig.status == BrandConfigStatus.loading) {
       return CommonScaffold(
+        nativeContent: true,
         title: pageTitle,
         actions: [
           IconButton(
@@ -156,6 +150,7 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
 
     if (!brandConfig.hasValidAirportUrl) {
       return CommonScaffold(
+        nativeContent: true,
         title: pageTitle,
         actions: [
           IconButton(
@@ -173,6 +168,7 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
 
     if (_isUnsupportedPlatform) {
       return CommonScaffold(
+        nativeContent: true,
         title: pageTitle,
         actions: [
           IconButton(
@@ -203,6 +199,7 @@ class _AirportWebViewState extends ConsumerState<AirportWebView> {
       );
     }
     return CommonScaffold(
+      nativeContent: true,
       title: pageTitle,
       actions: [
         IconButton(onPressed: _goBack, icon: const Icon(Icons.arrow_back)),

@@ -593,16 +593,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "openInBrowser": MessageLookupByLibrary.simpleMessage("Открыть в браузере"),
     "options": MessageLookupByLibrary.simpleMessage("Опции"),
-    "originalCommunity": MessageLookupByLibrary.simpleMessage(
-      "Сообщество FlClash",
-    ),
-    "originalProject": MessageLookupByLibrary.simpleMessage(
-      "FlClash (оригинал)",
-    ),
     "other": MessageLookupByLibrary.simpleMessage("Другое"),
-    "otherContributors": MessageLookupByLibrary.simpleMessage(
-      "Другие участники",
-    ),
     "outboundMode": MessageLookupByLibrary.simpleMessage(
       "Режим исходящего трафика",
     ),
@@ -859,12 +850,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "testUrl": MessageLookupByLibrary.simpleMessage("Тест URL"),
     "textScale": MessageLookupByLibrary.simpleMessage("Масштабирование текста"),
-    "thanksOriginalProject": MessageLookupByLibrary.simpleMessage(
-      "Благодарности",
-    ),
-    "thanksOriginalProjectDesc": MessageLookupByLibrary.simpleMessage(
-      "Это приложение является форком FlClash. Благодарим авторов оригинального проекта и сообщество за вклад в открытый исходный код.",
-    ),
     "theme": MessageLookupByLibrary.simpleMessage("Тема"),
     "themeColor": MessageLookupByLibrary.simpleMessage("Цвет темы"),
     "themeDesc": MessageLookupByLibrary.simpleMessage(

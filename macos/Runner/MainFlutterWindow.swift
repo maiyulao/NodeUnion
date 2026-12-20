@@ -7,6 +7,8 @@ class MainFlutterWindow: NSWindow {
     override func awakeFromNib() {
         let flutterViewController = FlutterViewController()
         let windowFrame = self.frame
+        self.backgroundColor = NSColor.windowBackgroundColor
+        self.isOpaque = true
         self.contentViewController = flutterViewController
         self.setFrame(windowFrame, display: true)
         

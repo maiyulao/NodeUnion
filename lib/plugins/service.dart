@@ -1,3 +1,4 @@
+import '../common/connection_operation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
@@ -31,11 +32,7 @@ class Service {
     methodChannel.setMethodCallHandler((call) async {
       switch (call.method) {
         case 'connectionStage':
-          final name = call.arguments as String?;
-          if (name == 'permission')
-            toolRuntime.phase.value = ConnectionPhase.awaitingPermission;
-          if (name == 'connecting')
-            toolRuntime.phase.value = ConnectionPhase.connecting;
+          toolRuntime.connectionStage(call.arguments);
           break;
         case 'event':
           final data = call.arguments as String? ?? '';
@@ -68,12 +65,18 @@ class Service {
     return ActionResult.fromJson(dataJson);
   }
 
-  Future<bool> start() async {
-    return await methodChannel.invokeMethod<bool>('start') ?? false;
+  Future<bool> start([ConnectionOperation? operation]) async {
+    return await methodChannel.invokeMethod<bool>('start', {
+          'operationId': operation?.id,
+        }) ??
+        false;
   }
 
   Future<bool> stop() async {
-    return await methodChannel.invokeMethod<bool>('stop') ?? false;
+    return await methodChannel
+            .invokeMethod<bool>('stop')
+            .timeout(const Duration(seconds: 8)) ??
+        false;
   }
 
   Future<String> init() async {
@@ -93,7 +96,11 @@ class Service {
   }
 
   Future<DateTime?> getRunTime() async {
-    final ms = await methodChannel.invokeMethod<int>('getRunTime') ?? 0;
+    final ms =
+        await methodChannel
+            .invokeMethod<int>('getRunTime')
+            .timeout(const Duration(seconds: 5)) ??
+        0;
     if (ms == 0) {
       return null;
     }

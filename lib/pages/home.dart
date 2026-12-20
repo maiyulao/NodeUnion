@@ -33,25 +33,19 @@ class HomePage extends StatelessWidget {
               final airportName = ref.watch(
                 brandConfigProvider.select((state) => state.airportName),
               );
-              final bottomNavigationBar = NavigationBarTheme(
-                data: _NavigationBarDefaultsM3(context),
-                child: NavigationBar(
-                  destinations: navigationItems
-                      .map(
-                        (e) => NavigationDestination(
-                          icon: e.icon,
-                          label: pageLabelMessage(
-                            e.label,
-                            airportName: airportName,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onDestinationSelected: (index) {
-                    appController.toPage(navigationItems[index].label);
-                  },
-                  selectedIndex: currentIndex,
-                ),
+              final bottomNavigationBar = NodeUnionTabs(
+                icons: navigationItems.map((item) => item.icon).toList(),
+                labels: navigationItems
+                    .map(
+                      (item) => pageLabelMessage(
+                        item.label,
+                        airportName: airportName,
+                      ),
+                    )
+                    .toList(),
+                selectedIndex: currentIndex,
+                onSelected: (index) =>
+                    appController.toPage(navigationItems[index].label),
               );
               if (isMobile) {
                 return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -80,10 +74,7 @@ class HomePage extends StatelessWidget {
                         context: context,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const AdBanner(),
-                            bottomNavigationBar,
-                          ],
+                          children: [const AdBanner(), bottomNavigationBar],
                         ),
                       ),
                     ],
@@ -215,63 +206,6 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
         return widget.pageBuilder(context, index);
       },
     );
-  }
-}
-
-class _NavigationBarDefaultsM3 extends NavigationBarThemeData {
-  _NavigationBarDefaultsM3(this.context)
-    : super(
-        height: 80.0,
-        elevation: 3.0,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      );
-
-  final BuildContext context;
-  late final ColorScheme _colors = Theme.of(context).colorScheme;
-  late final TextTheme _textTheme = Theme.of(context).textTheme;
-
-  @override
-  Color? get backgroundColor => _colors.surfaceContainer;
-
-  @override
-  Color? get shadowColor => Colors.transparent;
-
-  @override
-  Color? get surfaceTintColor => Colors.transparent;
-
-  @override
-  WidgetStateProperty<IconThemeData?>? get iconTheme {
-    return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-      return IconThemeData(
-        size: 24.0,
-        color: states.contains(WidgetState.disabled)
-            ? _colors.onSurfaceVariant.opacity38
-            : states.contains(WidgetState.selected)
-            ? _colors.onSecondaryContainer
-            : _colors.onSurfaceVariant,
-      );
-    });
-  }
-
-  @override
-  Color? get indicatorColor => _colors.secondaryContainer;
-
-  @override
-  ShapeBorder? get indicatorShape => const StadiumBorder();
-
-  @override
-  WidgetStateProperty<TextStyle?>? get labelTextStyle {
-    return WidgetStateProperty.resolveWith((Set<WidgetState> states) {
-      final TextStyle style = _textTheme.labelMedium!;
-      return style.apply(
-        overflow: TextOverflow.ellipsis,
-        color: states.contains(WidgetState.disabled)
-            ? _colors.onSurfaceVariant.opacity38
-            : states.contains(WidgetState.selected)
-            ? _colors.onSurface
-            : _colors.onSurfaceVariant,
-      );
-    });
   }
 }
 

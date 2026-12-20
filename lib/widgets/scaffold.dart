@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'chip.dart';
+import 'nodeunion_glass.dart';
 import 'inherited.dart';
 
 typedef OnKeywordsUpdateCallback = void Function(List<String> keywords);
@@ -15,6 +16,7 @@ typedef AppBarSearchStateBuilder =
 
 class CommonScaffold extends StatefulWidget {
   final AppBar? appBar;
+  final bool nativeContent;
   final Widget body;
   final Color? backgroundColor;
   final String? title;
@@ -30,6 +32,7 @@ class CommonScaffold extends StatefulWidget {
   const CommonScaffold({
     super.key,
     this.appBar,
+    this.nativeContent = false,
     required this.body,
     this.backgroundColor,
     this.title,
@@ -199,16 +202,10 @@ class CommonScaffoldState extends State<CommonScaffold> {
 
   Widget _buildTitle(AppBarSearchState? startState) {
     return _isSearch
-        ? TextField(
-            autofocus: true,
+        ? NodeUnionSearch(
             controller: _textController,
-            style: context.textTheme.titleLarge,
-            onChanged: (value) {
-              if (startState != null) {
-                startState.onSearch(value);
-              }
-            },
-            decoration: InputDecoration(hintText: appLocalizations.search),
+            placeholder: appLocalizations.search,
+            onChanged: (value) => startState?.onSearch(value),
           )
         : Text(
             !_isEdit
@@ -260,41 +257,47 @@ class CommonScaffoldState extends State<CommonScaffold> {
   PreferredSizeWidget _buildAppBar(VoidCallback? backAction) {
     return PreferredSize(
       preferredSize: const Size.fromHeight(kToolbarHeight),
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          widget.appBar ??
-              ValueListenableBuilder<AppBarState>(
-                valueListenable: _appBarState,
-                builder: (_, state, _) {
-                  return _buildAppBarWrap(
-                    AppBar(
-                      automaticallyImplyLeading: backAction != null
-                          ? false
-                          : true,
-                      animateColor: true,
-                      centerTitle: widget.centerTitle ?? false,
-                      leading: _buildLeading(backAction),
-                      title: _buildTitle(state.searchState),
-                      actions: _buildActions(
-                        state.searchState != null,
-                        state.actions.isNotEmpty
-                            ? state.actions
-                            : widget.actions ?? [],
+      child: NodeUnionChrome(
+        radius: 0,
+        opaque: widget.nativeContent,
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            widget.appBar ??
+                ValueListenableBuilder<AppBarState>(
+                  valueListenable: _appBarState,
+                  builder: (_, state, _) {
+                    return _buildAppBarWrap(
+                      AppBar(
+                        automaticallyImplyLeading: backAction != null
+                            ? false
+                            : true,
+                        animateColor: true,
+                        backgroundColor: Colors.transparent,
+                        surfaceTintColor: Colors.transparent,
+                        centerTitle: widget.centerTitle ?? false,
+                        leading: _buildLeading(backAction),
+                        title: _buildTitle(state.searchState),
+                        actions: _buildActions(
+                          state.searchState != null,
+                          state.actions.isNotEmpty
+                              ? state.actions
+                              : widget.actions ?? [],
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-          ValueListenableBuilder(
-            valueListenable: _loadingNotifier,
-            builder: (_, value, _) {
-              return value == true
-                  ? const LinearProgressIndicator()
-                  : Container();
-            },
-          ),
-        ],
+                    );
+                  },
+                ),
+            ValueListenableBuilder(
+              valueListenable: _loadingNotifier,
+              builder: (_, value, _) {
+                return value == true
+                    ? const LinearProgressIndicator()
+                    : Container();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -344,33 +347,36 @@ class CommonScaffoldState extends State<CommonScaffold> {
         ],
       ),
     );
-    return Scaffold(
-      appBar: _buildAppBar(backActionProvider?.backAction),
-      body: NotificationListener<UserScrollNotification>(
-        child: body,
-        onNotification: (notification) {
-          if (notification.direction == ScrollDirection.reverse) {
-            _isFabExtendedNotifier.value = false;
-          } else if (notification.direction == ScrollDirection.forward) {
-            _isFabExtendedNotifier.value = true;
-          }
-          return true;
-        },
+    return NodeUnionPage(
+      nativeContent: widget.nativeContent,
+      child: Scaffold(
+        appBar: _buildAppBar(backActionProvider?.backAction),
+        body: NotificationListener<UserScrollNotification>(
+          child: body,
+          onNotification: (notification) {
+            if (notification.direction == ScrollDirection.reverse) {
+              _isFabExtendedNotifier.value = false;
+            } else if (notification.direction == ScrollDirection.forward) {
+              _isFabExtendedNotifier.value = true;
+            }
+            return true;
+          },
+        ),
+        resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
+        backgroundColor: widget.backgroundColor ?? Colors.transparent,
+        floatingActionButton: widget.floatingActionButton != null
+            ? ValueListenableBuilder<bool>(
+                valueListenable: _isFabExtendedNotifier,
+                builder: (_, isExtended, child) {
+                  return CommonScaffoldFabExtendedProvider(
+                    isExtended: isExtended,
+                    child: child!,
+                  );
+                },
+                child: widget.floatingActionButton,
+              )
+            : null,
       ),
-      resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
-      backgroundColor: widget.backgroundColor,
-      floatingActionButton: widget.floatingActionButton != null
-          ? ValueListenableBuilder<bool>(
-              valueListenable: _isFabExtendedNotifier,
-              builder: (_, isExtended, child) {
-                return CommonScaffoldFabExtendedProvider(
-                  isExtended: isExtended,
-                  child: child!,
-                );
-              },
-              child: widget.floatingActionButton,
-            )
-          : null,
     );
   }
 }

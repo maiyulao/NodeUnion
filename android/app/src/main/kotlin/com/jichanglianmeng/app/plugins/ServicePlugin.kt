@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -54,7 +56,7 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         }
 
         "start" -> {
-            handleStart(result)
+            handleStart(call, result)
         }
 
         "stop" -> {
@@ -80,8 +82,8 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         result.success(true)
     }
 
-    private fun handleStart(result: MethodChannel.Result) {
-        State.handleStartService { outcome ->
+    private fun handleStart(call: MethodCall, result: MethodChannel.Result) {
+        State.handleStartService(call.argument<Number>("operationId")?.toLong()) { outcome ->
             result.success(outcome.isSuccess && (outcome.getOrNull() ?: 0L) > 0L)
         }
     }
@@ -102,8 +104,8 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
         }
     }
 
-    fun handleConnectionStage(stage: String) {
-        flutterMethodChannel.invokeMethod("connectionStage", stage)
+    fun handleConnectionStage(stage: String, operationId: Long?) {
+        flutterMethodChannel.invokeMethod("connectionStage", mapOf("stage" to stage, "operationId" to operationId))
     }
 
     private fun onServiceDisconnected(message: String) {
@@ -124,22 +126,34 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler,
     fun handleInit(result: MethodChannel.Result) {
         Service.bind()
         launch {
-            Service.setEventListener {
-                handleSendEvent(it)
-            }.onSuccess {
+            val listener: (String?) -> Unit = { handleSendEvent(it) }
+            val first = Service.setEventListener(listener)
+            // A slow remote process can finish binding after the first wait.
+            // Reuse that binding and leave room for sync within Dart's 30 s.
+            val registration = if (first.exceptionOrNull() is TimeoutCancellationException &&
+                State.flutterEngine != null) {
+                Service.setEventListener(timeoutMillis = 7_000L, cb = listener)
+            } else {
+                first
+            }
+            registration.onSuccess {
                 result.success("")
             }.onFailure {
-                result.success(it.message)
+                // A null result is interpreted as success by the Dart channel.
+                result.success(it.message?.takeIf { text -> text.isNotBlank() }
+                    ?: it.javaClass.simpleName)
             }
-
         }
         Service.onServiceDisconnected = ::onServiceDisconnected
     }
 
     private fun handleGetRunTime(result: MethodChannel.Result) {
         launch {
-            State.handleSyncState()
-            result.success(State.runTime)
+            runCatching {
+                withTimeout(7000) { State.handleSyncState() }
+                State.runTime
+            }.onSuccess { result.success(it) }
+             .onFailure { result.error("state_unavailable", it.message, null) }
         }
     }
 }

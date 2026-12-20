@@ -324,47 +324,35 @@ class NetworkDetection extends _$NetworkDetection
     with AutoDisposeNotifierMixin {
   bool? _preIsStart;
   CancelToken? _cancelToken;
-  int _startMillisecondsEpoch = 0;
 
   @override
   NetworkDetectionState build() {
+    ref.onDispose(() => _cancelToken?.cancel());
     return NetworkDetectionState(isLoading: true, ipInfo: null);
   }
 
-  void startCheck() {
+  void startCheck({bool force = false}) {
     debouncer.call(FunctionTag.checkIp, () {
-      _checkIp();
+      _checkIp(force);
     }, duration: commonDuration);
   }
 
-  Future<void> _checkIp() async {
+  Future<void> _checkIp(bool force) async {
     final isInit = ref.read(initProvider);
     if (!isInit) {
       return;
     }
     final isStart = ref.read(isStartProvider);
-    if (!isStart && _preIsStart == false && state.ipInfo != null) {
+    if (!force && !isStart && _preIsStart == false && state.ipInfo != null) {
       return;
     }
-    final millisecondsEpoch = DateTime.now().millisecondsSinceEpoch;
-    _startMillisecondsEpoch = millisecondsEpoch;
-    final runTime = millisecondsEpoch + 1;
     _cancelToken?.cancel();
-    _cancelToken = CancelToken();
-    commonPrint.log('checkIp start');
+    final token = _cancelToken = CancelToken();
     state = state.copyWith(isLoading: true, ipInfo: null);
     _preIsStart = isStart;
-    final res = await request.checkIp(cancelToken: _cancelToken);
-    commonPrint.log('checkIp res: $res');
-    if (res.isError && runTime > _startMillisecondsEpoch) {
-      state = state.copyWith(isLoading: true, ipInfo: null);
-      return;
-    }
-    final ipInfo = res.data;
-    if (ipInfo == null) {
-      return;
-    }
-    state = state.copyWith(isLoading: false, ipInfo: ipInfo);
+    final res = await request.checkIp(cancelToken: token);
+    if (!ref.mounted || token != _cancelToken) return;
+    state = state.copyWith(isLoading: false, ipInfo: res.data);
   }
 }
 

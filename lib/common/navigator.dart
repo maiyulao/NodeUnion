@@ -1,18 +1,12 @@
 import 'package:animations/animations.dart';
 import 'package:jichanglianmeng/common/common.dart';
-import 'package:jichanglianmeng/controller.dart';
 import 'package:flutter/material.dart';
 
 class BaseNavigator {
   static Future<T?> push<T>(BuildContext context, Widget child) async {
-    if (!appController.isMobile) {
-      return await Navigator.of(
-        context,
-      ).push<T>(CommonDesktopRoute(builder: (context) => child));
-    }
-    return await Navigator.of(
+    return Navigator.of(
       context,
-    ).push<T>(CommonRoute(builder: (context) => child));
+    ).push<T>(MaterialPageRoute<T>(builder: (_) => child));
   }
 
   // static Future<T?> modal<T>(BuildContext context, Widget child) async {
@@ -342,5 +336,26 @@ class _CommonEdgeShadowPainter extends BoxPainter {
         paint,
       );
     }
+  }
+}
+
+class NodeUnionPageTransitions extends PageTransitionsBuilder {
+  const NodeUnionPageTransitions();
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return commonSharedXPageTransitions.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      child,
+    );
   }
 }

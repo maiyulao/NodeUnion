@@ -10,12 +10,12 @@ import 'package:jichanglianmeng/models/models.dart';
 import 'package:flutter/material.dart';
 
 const appName = 'NodeUnion';
-const appHelperService = 'FlClashHelperService';
+const appHelperService = 'NodeUnionHelperService';
 const coreName = 'clash.meta';
 const browserUa =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const packageName = 'com.jichanglianmeng.app';
-final unixSocketPath = '/tmp/FlClashSocket_${Random().nextInt(10000)}.sock';
+final unixSocketPath = '/tmp/NodeUnionSocket_${Random().nextInt(10000)}.sock';
 const helperPort = 47890;
 const maxTextScale = 1.4;
 const minTextScale = 0.8;
@@ -55,9 +55,6 @@ const localhost = '127.0.0.1';
 const clashConfigKey = 'clash_config';
 const configKey = 'config';
 const double dialogCommonWidth = 300;
-const originalRepository = 'chen08209/FlClash';
-const originalCoreBranch = 'FlClash';
-const originalTelegramUrl = 'https://t.me/FlClash';
 const forkRepository = 'maiyulao/nodeunion';
 const forkTelegramUrl = 'https://t.me/nodeunion';
 const defaultExternalController = '127.0.0.1:9090';
@@ -104,7 +101,7 @@ const proxiesListStoreKey = PageStorageKey<String>('proxies_list');
 const toolsStoreKey = PageStorageKey<String>('tools');
 const profilesStoreKey = PageStorageKey<String>('profiles');
 
-const defaultPrimaryColor = 0XFFD8C0C3;
+const defaultPrimaryColor = 0xFF0078D4;
 
 double getWidgetHeight(num lines) {
   final space = 14.mAp;
@@ -113,9 +110,9 @@ double getWidgetHeight(num lines) {
 
 const maxLength = 1000;
 
-final mainIsolate = 'FlClashMainIsolate';
+final mainIsolate = 'NodeUnionMainIsolate';
 
-final serviceIsolate = 'FlClashServiceIsolate';
+final serviceIsolate = 'NodeUnionServiceIsolate';
 
 const defaultPrimaryColors = [
   0xFF795548,

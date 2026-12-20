@@ -1,3 +1,4 @@
+import 'nodeunion_glass.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/controller.dart';
 import 'package:flutter/material.dart';
@@ -151,7 +152,10 @@ class _AdaptiveSheetScaffoldState extends State<AdaptiveSheetScaffold> {
               ),
             ),
           ),
-          Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: appBar),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: NodeUnionChrome(child: appBar),
+          ),
           Flexible(flex: 1, child: widget.body),
           SizedBox(height: MediaQuery.of(context).viewPadding.bottom),
         ],

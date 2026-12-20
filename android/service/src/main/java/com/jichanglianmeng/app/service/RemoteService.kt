@@ -16,6 +16,8 @@ import com.jichanglianmeng.app.service.models.VpnOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.withLock
@@ -24,9 +26,13 @@ import kotlin.coroutines.resume
 
 class RemoteService : Service(),
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
+    private var startJob: Job? = null
+
     private fun handleStopService(result: IResultInterface) {
+        startJob?.cancel()
         launch {
-            runLock.withLock {
+          val outcome = runCatching {
+            withTimeout(6000) { runLock.withLock {
                 val stopped = delegate?.useService { service -> service.stop() }
                 if (stopped == null || stopped.isSuccess) {
                     delegate?.unbind()
@@ -34,20 +40,24 @@ class RemoteService : Service(),
                     intent = null
                     State.runTime = 0
                 }
-                result.onResult(0)
-            }
+                check(stopped == null || stopped.isSuccess) { "Service stop failed" }
+            } }
+          }
+          runCatching { result.onResult(if (outcome.isSuccess) 0 else -1) }
         }
     }
 
     private fun handleServiceDisconnected(message: String) {
         GlobalState.log("Background service disconnected: $message")
+        State.runTime = 0
         intent = null
         delegate = null
     }
 
     private fun handleStartService(runTime: Long, result: IResultInterface) {
-        launch {
-            runLock.withLock {
+        startJob = launch {
+          val outcome = runCatching {
+            withTimeout(6000) { runLock.withLock {
                 val nextIntent = when (State.options?.enable == true) {
                     true -> VpnService::class.intent
                     false -> CommonService::class.intent
@@ -68,13 +78,14 @@ class RemoteService : Service(),
                 State.runTime = if (started) {
                     if (runTime != 0L) runTime else System.currentTimeMillis()
                 } else {
-                    delegate?.unbind()
-                    delegate = null
-                    intent = null
+                    // Keep the delegate until stop has been acknowledged. A
+                    // timed-out start can still have established the VPN.
                     0L
                 }
-                result.onResult(State.runTime)
-            }
+                State.runTime
+            } }
+          }
+          runCatching { result.onResult(outcome.getOrDefault(0L)) }
         }
     }
 

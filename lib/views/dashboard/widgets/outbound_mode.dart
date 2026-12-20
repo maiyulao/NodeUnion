@@ -1,3 +1,4 @@
+import '../../../common/node_choices.dart';
 import 'dart:math';
 
 import 'package:jichanglianmeng/common/common.dart';
@@ -8,7 +9,6 @@ import 'package:jichanglianmeng/state.dart';
 import 'package:jichanglianmeng/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 class OutboundMode extends StatelessWidget {
   const OutboundMode({super.key});
@@ -53,12 +53,12 @@ class OutboundMode extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.start,
                         children: [
-                          for (final item in Mode.values)
+                          for (final item in userModes)
                             ListItem.radio(
                               horizontalTitleGap: 8,
                               tileTitleAlignment: ListTileTitleAlignment.center,
                               minTileHeight: min(
-                                maxHeight / 3,
+                                maxHeight / 2,
                                 globalState.measure.bodyMediumHeight + 16,
                               ),
                               minVerticalPadding: 0,
@@ -73,7 +73,9 @@ class OutboundMode extends StatelessWidget {
                                 value: item,
                               ),
                               title: Text(
-                                Intl.message(item.name),
+                                toolText(
+                                  item == Mode.rule ? 'smartMode' : 'allMode',
+                                ),
                                 style: Theme.of(
                                   context,
                                 ).textTheme.bodyMedium?.toSoftBold,
@@ -132,7 +134,7 @@ class OutboundModeV2 extends StatelessWidget {
                         constraints: BoxConstraints.expand(),
                         child: CommonTabBar<Mode>(
                           children: Map.fromEntries(
-                            Mode.values.map(
+                            userModes.map(
                               (item) => MapEntry(
                                 item,
                                 Container(
@@ -142,7 +144,11 @@ class OutboundModeV2 extends StatelessWidget {
                                   height: height - 8.ap - 24,
                                   padding: EdgeInsets.all(4),
                                   child: Text(
-                                    Intl.message(item.name),
+                                    toolText(
+                                      item == Mode.rule
+                                          ? 'smartMode'
+                                          : 'allMode',
+                                    ),
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleSmall

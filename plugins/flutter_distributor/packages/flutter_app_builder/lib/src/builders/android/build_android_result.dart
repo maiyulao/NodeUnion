@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_app_builder/src/build_config.dart';
@@ -7,11 +8,10 @@ import 'package:glob/list_local_fs.dart';
 import 'package:recase/recase.dart';
 
 class BuildAndroidResultResolver extends BuildResultResolver {
-  BuildAndroidResultResolver(
-    this.target,
-  ) : _actualResultResolver = target == 'aab'
-            ? _BuildAndroidAabResultResolver()
-            : _BuildAndroidApkResultResolver();
+  BuildAndroidResultResolver(this.target)
+    : _actualResultResolver = target == 'aab'
+          ? _BuildAndroidAabResultResolver()
+          : _BuildAndroidApkResultResolver();
 
   factory BuildAndroidResultResolver.apk() {
     return BuildAndroidResultResolver('apk');
@@ -33,20 +33,17 @@ class BuildAndroidResultResolver extends BuildResultResolver {
 
 class BuildAndroidResult extends BuildResult {
   BuildAndroidResult(this.target, BuildConfig config)
-      : _actualResult = target == 'aab'
-            ? _BuildAndroidAabResult(config)
-            : _BuildAndroidApkResult(config),
-        super(config);
+    : _actualResult = target == 'aab'
+          ? _BuildAndroidAabResult(config)
+          : _BuildAndroidApkResult(config),
+      super(config);
 
   factory BuildAndroidResult.apk(BuildConfig config) {
     return BuildAndroidResult('apk', config);
   }
 
   factory BuildAndroidResult.aab(BuildConfig config) {
-    return BuildAndroidResult(
-      'aab',
-      config,
-    );
+    return BuildAndroidResult('aab', config);
   }
   final String target;
 
@@ -94,7 +91,26 @@ class _BuildAndroidApkResultResolver extends BuildResultResolver {
       config.flavor != null ? '-${config.flavor}' : '',
       '-${config.mode.name}.apk',
     ].join();
-    r.outputFiles = Glob(pattern).listSync().map((e) => File(e.path)).toList();
+    final flavorDirectory = config.flavor == null ? '' : '${config.flavor}/';
+    final metadata = File(
+      'build/app/outputs/apk/$flavorDirectory${config.mode.name}/output-metadata.json',
+    );
+    if (metadata.existsSync()) {
+      final data =
+          jsonDecode(metadata.readAsStringSync()) as Map<String, dynamic>;
+      final elements = data['elements'] as List<dynamic>;
+      r.outputFiles = elements.map((element) {
+        final name = (element as Map<String, dynamic>)['outputFile'] as String;
+        final file = File('${r.outputDirectory.path}/$name');
+        if (!file.existsSync())
+          throw StateError('Current APK output is missing: $name');
+        return file;
+      }).toList();
+    } else {
+      r.outputFiles = Glob(
+        pattern,
+      ).listSync().map((e) => File(e.path)).toList();
+    }
     return r;
   }
 }

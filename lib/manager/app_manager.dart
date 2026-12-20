@@ -1,9 +1,10 @@
+import '../widgets/desktop_sidebar.dart';
+import 'package:window_manager/window_manager.dart' show DragToMoveArea;
 import 'dart:async';
 
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/controller.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
-import 'package:jichanglianmeng/manager/window_manager.dart';
 import 'package:jichanglianmeng/providers/providers.dart';
 import 'package:jichanglianmeng/state.dart';
 import 'package:flutter/foundation.dart';
@@ -138,23 +139,6 @@ class AppSidebarContainer extends ConsumerWidget {
   //   );
   // }
 
-  Widget _buildBackground({
-    required BuildContext context,
-    required Widget child,
-  }) {
-    return Material(color: context.colorScheme.surfaceContainer, child: child);
-    // if (!system.isMacOS) {
-    //   return Material(
-    //     color: context.colorScheme.surfaceContainer,
-    //     child: child,
-    //   );
-    // }
-    // return child;
-    // return TransparentMacOSSidebar(
-    //   child: Material(color: Colors.transparent, child: child),
-    // );
-  }
-
   void _updateSideBarWidth(WidgetRef ref, double contentWidth) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(sideWidthProvider.notifier).value =
@@ -172,104 +156,44 @@ class AppSidebarContainer extends ConsumerWidget {
       return child;
     }
     final currentIndex = navigationState.currentIndex;
-    final showLabel = ref.watch(appSettingProvider).showLabel;
     final airportName = ref.watch(
       brandConfigProvider.select((state) => state.airportName),
     );
-    return Row(
-      children: [
-        _buildBackground(
-          context: context,
-          child: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (system.isMacOS) SizedBox(height: 22),
-                SizedBox(height: 10),
-                if (!system.isMacOS) ...[
-                  ClipRect(child: AppIcon()),
-                  SizedBox(height: 12),
-                ],
-                Expanded(
-                  child: ScrollConfiguration(
-                    behavior: HiddenBarScrollBehavior(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: NavigationRail(
-                            scrollable: true,
-                            minExtendedWidth: 200,
-                            backgroundColor: Colors.transparent,
-                            selectedLabelTextStyle: context
-                                .textTheme
-                                .labelLarge!
-                                .copyWith(color: context.colorScheme.onSurface),
-                            unselectedLabelTextStyle: context
-                                .textTheme
-                                .labelLarge!
-                                .copyWith(color: context.colorScheme.onSurface),
-                            destinations: navigationItems
-                                .map(
-                                  (e) => NavigationRailDestination(
-                                    icon: e.icon,
-                                    label: Text(
-                                      pageLabelMessage(
-                                        e.label,
-                                        airportName: airportName,
-                                      ),
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onDestinationSelected: (index) {
-                              appController.toPage(
-                                navigationItems[index].label,
-                              );
-                            },
-                            extended: false,
-                            selectedIndex: currentIndex,
-                            labelType: showLabel
-                                ? NavigationRailLabelType.all
-                                : NavigationRailLabelType.none,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                IconButton(
-                  onPressed: () {
-                    ref
-                        .read(appSettingProvider.notifier)
-                        .update(
-                          (state) =>
-                              state.copyWith(showLabel: !state.showLabel),
-                        );
-                  },
-                  icon: Icon(
-                    Icons.menu,
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
+    return Material(
+      color: context.colorScheme.surface,
+      child: Row(
+        children: [
+          NodeUnionDesktopSidebar(
+            expanded: MediaQuery.sizeOf(context).width >= 960,
+            icons: navigationItems.map((item) => item.icon).toList(),
+            labels: navigationItems
+                .map(
+                  (item) =>
+                      pageLabelMessage(item.label, airportName: airportName),
+                )
+                .toList(),
+            selected: currentIndex,
+            onSelected: (index) =>
+                appController.toPage(navigationItems[index].label),
+            header: DragToMoveArea(
+              child: SizedBox(
+                height: system.isMacOS ? 56 : 48,
+                width: double.infinity,
+              ),
             ),
           ),
-        ),
-        Expanded(
-          flex: 1,
-          child: ClipRect(
-            child: LayoutBuilder(
-              builder: (_, constraints) {
-                _updateSideBarWidth(ref, constraints.maxWidth);
-                return child;
-              },
+          Expanded(
+            child: ClipRect(
+              child: LayoutBuilder(
+                builder: (_, constraints) {
+                  _updateSideBarWidth(ref, constraints.maxWidth);
+                  return child;
+                },
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

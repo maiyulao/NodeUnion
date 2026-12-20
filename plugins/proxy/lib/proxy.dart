@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import "package:path/path.dart";
@@ -8,28 +9,61 @@ enum ProxyTypes { http, https, socks }
 
 class Proxy extends ProxyPlatform {
   static String url = "127.0.0.1";
+  int _epoch = 0;
+  int _pendingStarts = 0;
+  final Object _epochKey = Object();
+
+  Future<ProcessResult> _run(String executable, List<String> arguments) async {
+    final epoch = Zone.current[_epochKey];
+    if (epoch != _epoch) throw StateError('Proxy operation superseded');
+    final process = await Process.start(executable, arguments);
+    try {
+      final output =
+          process.stdout.transform(const SystemEncoding().decoder).join();
+      final errors =
+          process.stderr.transform(const SystemEncoding().decoder).join();
+      final code = await process.exitCode.timeout(const Duration(seconds: 5));
+      if (epoch != _epoch) throw StateError('Proxy operation superseded');
+      return ProcessResult(process.pid, code, await output, await errors);
+    } finally {
+      process.kill(ProcessSignal.sigkill);
+    }
+  }
 
   @override
   Future<bool?> startProxy(
     int port, [
     List<String> bypassDomain = const [],
   ]) async {
-    return switch (Platform.operatingSystem) {
-      "macos" => await _startProxyWithMacos(port, bypassDomain),
-      "linux" => await _startProxyWithLinux(port, bypassDomain),
-      "windows" => await ProxyPlatform.instance.startProxy(port, bypassDomain),
-      String() => false,
-    };
+    final epoch = ++_epoch;
+    _pendingStarts++;
+    try {
+      return await runZoned(
+          () async => switch (Platform.operatingSystem) {
+                "macos" => await _startProxyWithMacos(port, bypassDomain),
+                "linux" => await _startProxyWithLinux(port, bypassDomain),
+                "windows" =>
+                  await ProxyPlatform.instance.startProxy(port, bypassDomain),
+                String() => false,
+              },
+          zoneValues: {_epochKey: epoch});
+    } finally {
+      _pendingStarts--;
+    }
   }
 
   @override
   Future<bool?> stopProxy() async {
-    return switch (Platform.operatingSystem) {
-      "macos" => await _stopProxyWithMacos(),
-      "linux" => await _stopProxyWithLinux(),
-      "windows" => await ProxyPlatform.instance.stopProxy(),
-      String() => false,
-    };
+    final epoch = ++_epoch;
+    final stopped = await runZoned(
+        () async => switch (Platform.operatingSystem) {
+              "macos" => await _stopProxyWithMacos(),
+              "linux" => await _stopProxyWithLinux(),
+              "windows" => await ProxyPlatform.instance.stopProxy(),
+              String() => false,
+            },
+        zoneValues: {_epochKey: epoch});
+    return stopped == true && _pendingStarts == 0;
   }
 
   Future<bool> _startProxyWithLinux(int port, List<String> bypassDomain) async {
@@ -134,7 +168,7 @@ class Proxy extends ProxyPlatform {
         }
       }
       for (final cmd in cmdList) {
-        final result = await Process.run(cmd[0], cmd.sublist(1));
+        final result = await _run(cmd[0], cmd.sublist(1));
         if (result.exitCode != 0) return false;
       }
       return true;
@@ -169,7 +203,7 @@ class Proxy extends ProxyPlatform {
         );
       }
       for (final cmd in cmdList) {
-        final result = await Process.run(cmd[0], cmd.sublist(1));
+        final result = await _run(cmd[0], cmd.sublist(1));
         if (result.exitCode != 0) return false;
       }
       return true;
@@ -184,31 +218,31 @@ class Proxy extends ProxyPlatform {
       if (devices.isEmpty) return false;
       for (final dev in devices) {
         final results = await Future.wait([
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setwebproxystate", dev, "on"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setwebproxy", dev, url, "$port"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setsecurewebproxystate", dev, "on"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setsecurewebproxy", dev, url, "$port"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setsocksfirewallproxystate", dev, "on"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setsocksfirewallproxy", dev, url, "$port"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             [
               "-setproxybypassdomains",
@@ -231,23 +265,23 @@ class Proxy extends ProxyPlatform {
       if (devices.isEmpty) return false;
       for (final dev in devices) {
         final results = await Future.wait([
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setautoproxystate", dev, "off"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setwebproxystate", dev, "off"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setsecurewebproxystate", dev, "off"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setsocksfirewallproxystate", dev, "off"],
           ),
-          Process.run(
+          _run(
             "/usr/sbin/networksetup",
             ["-setproxybypassdomains", dev, ""],
           ),
@@ -261,10 +295,15 @@ class Proxy extends ProxyPlatform {
   }
 
   Future<List<String>> _getNetworkDeviceListWithMacos() async {
-    final res = await Process.run(
-        "/usr/sbin/networksetup", ["-listallnetworkservices"]);
+    final res =
+        await _run("/usr/sbin/networksetup", ["-listallnetworkservices"]);
     if (res.exitCode != 0) throw StateError('Unable to list network services');
-    return res.stdout.toString().split("\n").skip(1)
-      .map((line) => line.trim()).where((line) => line.isNotEmpty && !line.startsWith('*')).toList();
+    return res.stdout
+        .toString()
+        .split("\n")
+        .skip(1)
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty && !line.startsWith('*'))
+        .toList();
   }
 }

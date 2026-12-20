@@ -10,37 +10,8 @@ import 'package:jichanglianmeng/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-@immutable
-class Contributor {
-  final String avatar;
-  final String name;
-  final String link;
-
-  const Contributor({
-    required this.avatar,
-    required this.name,
-    required this.link,
-  });
-}
-
 class AboutView extends StatelessWidget {
   const AboutView({super.key});
-
-  static const _originalCoreUrl =
-      'https://github.com/chen08209/Clash.Meta/tree/$originalCoreBranch';
-
-  static const _originalContributors = [
-    Contributor(
-      avatar: 'assets/images/avatar/june2.jpg',
-      name: 'June2',
-      link: 'https://t.me/Jibadong',
-    ),
-    Contributor(
-      avatar: 'assets/images/avatar/arue.jpg',
-      name: 'Arue',
-      link: 'https://t.me/xrcm6868',
-    ),
-  ];
 
   Future<void> _checkUpdate(BuildContext context) async {
     final data = await appController.safeRun<Map<String, dynamic>?>(
@@ -60,73 +31,6 @@ class AboutView extends StatelessWidget {
           onTap: () {
             _checkUpdate(context);
           },
-        ),
-      ],
-    );
-  }
-
-  static List<Widget> _buildThanksSection(BuildContext context) {
-    return generateSection(
-      separated: false,
-      title: appLocalizations.thanksOriginalProject,
-      items: [
-        ListItem(
-          title: Text(
-            appLocalizations.thanksOriginalProjectDesc,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        ListItem(
-          title: Text(appLocalizations.forkProject),
-          onTap: () {
-            globalState.openUrl('https://github.com/$forkRepository');
-          },
-          trailing: const Icon(Icons.launch),
-        ),
-        ListItem(
-          title: Text(appLocalizations.forkCommunity),
-          onTap: () {
-            globalState.openUrl(forkTelegramUrl);
-          },
-          trailing: const Icon(Icons.launch),
-        ),
-        ListItem(
-          title: Text(appLocalizations.originalProject),
-          onTap: () {
-            globalState.openUrl('https://github.com/$originalRepository');
-          },
-          trailing: const Icon(Icons.launch),
-        ),
-        ListItem(
-          title: Text(appLocalizations.originalCommunity),
-          onTap: () {
-            globalState.openUrl(originalTelegramUrl);
-          },
-          trailing: const Icon(Icons.launch),
-        ),
-        ListItem(
-          title: Text(appLocalizations.core),
-          onTap: () {
-            globalState.openUrl(_originalCoreUrl);
-          },
-          trailing: const Icon(Icons.launch),
-        ),
-        ListItem(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                appLocalizations.otherContributors,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(height: 8),
-              for (final contributor in _originalContributors)
-                TextButton(
-                  onPressed: () => globalState.openUrl(contributor.link),
-                  child: Text(contributor.name),
-                ),
-            ],
-          ),
         ),
       ],
     );
@@ -230,7 +134,11 @@ class OpenSourceView extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        ...AboutView._buildThanksSection(context),
+        ListTile(
+          leading: const Icon(Icons.description_outlined),
+          title: Text(toolText('sourceNotices')),
+          onTap: () => BaseNavigator.push(context, const SourceNoticesView()),
+        ),
         ListTile(
           title: Text(toolText('licenses')),
           trailing: const Icon(Icons.chevron_right),
@@ -243,34 +151,6 @@ class OpenSourceView extends StatelessWidget {
       ],
     ),
   );
-}
-
-class Avatar extends StatelessWidget {
-  final Contributor contributor;
-
-  const Avatar({super.key, required this.contributor});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      child: Column(
-        children: [
-          SizedBox(
-            width: 36,
-            height: 36,
-            child: CircleAvatar(
-              foregroundImage: AssetImage(contributor.avatar),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(contributor.name, style: context.textTheme.bodySmall),
-        ],
-      ),
-      onTap: () {
-        globalState.openUrl(contributor.link);
-      },
-    );
-  }
 }
 
 class _DeveloperModeDetector extends StatefulWidget {
@@ -317,4 +197,21 @@ class _DeveloperModeDetectorState extends State<_DeveloperModeDetector> {
   Widget build(BuildContext context) {
     return GestureDetector(onTap: _handleTap, child: widget.child);
   }
+}
+
+class SourceNoticesView extends StatelessWidget {
+  const SourceNoticesView({super.key});
+  @override
+  Widget build(BuildContext context) => BaseScaffold(
+    title: toolText('sourceNotices'),
+    body: FutureBuilder<String>(
+      future: DefaultAssetBundle.of(
+        context,
+      ).loadString('assets/licenses/upstream-notices.txt'),
+      builder: (context, snapshot) => SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: SelectableText(snapshot.data ?? '…'),
+      ),
+    ),
+  );
 }

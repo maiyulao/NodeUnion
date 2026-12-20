@@ -105,15 +105,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       context.showNotifier(message);
     }
-    toolRuntime.phase.value = ConnectionPhase.failed;
-    toolRuntime.failure.value = toolText('coreFailed');
-    try {
-      await globalState.handleStop();
-    } catch (_) {}
-    globalState.startTime = null;
-    globalState.stopUpdateTasks();
-    ref.read(runTimeProvider.notifier).value = null;
-    await coreController.shutdown(false);
+    await appController.recoverConnectionAfterCrash();
     super.onCrash(message);
   }
 }

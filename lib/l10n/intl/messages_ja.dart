@@ -427,10 +427,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "openInBrowser": MessageLookupByLibrary.simpleMessage("ブラウザで開く"),
     "options": MessageLookupByLibrary.simpleMessage("オプション"),
-    "originalCommunity": MessageLookupByLibrary.simpleMessage("FlClash コミュニティ"),
-    "originalProject": MessageLookupByLibrary.simpleMessage("FlClash 原プロジェクト"),
     "other": MessageLookupByLibrary.simpleMessage("その他"),
-    "otherContributors": MessageLookupByLibrary.simpleMessage("その他の貢献者"),
     "outboundMode": MessageLookupByLibrary.simpleMessage("アウトバウンドモード"),
     "override": MessageLookupByLibrary.simpleMessage("上書き"),
     "overrideDesc": MessageLookupByLibrary.simpleMessage("プロキシ関連設定を上書き"),
@@ -619,12 +616,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tcpConcurrentDesc": MessageLookupByLibrary.simpleMessage("TCP並列処理を許可"),
     "testUrl": MessageLookupByLibrary.simpleMessage("URLテスト"),
     "textScale": MessageLookupByLibrary.simpleMessage("テキストスケーリング"),
-    "thanksOriginalProject": MessageLookupByLibrary.simpleMessage(
-      "原プロジェクトへの感謝",
-    ),
-    "thanksOriginalProjectDesc": MessageLookupByLibrary.simpleMessage(
-      "本アプリは FlClash をベースに二次開発されています。原プロジェクトの作者とコミュニティのオープンソースへの貢献に感謝します。",
-    ),
     "theme": MessageLookupByLibrary.simpleMessage("テーマ"),
     "themeColor": MessageLookupByLibrary.simpleMessage("テーマカラー"),
     "themeDesc": MessageLookupByLibrary.simpleMessage("ダークモードの設定、色の調整"),

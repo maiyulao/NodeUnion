@@ -85,6 +85,10 @@ func handleAction(action *Action, result ActionResult) {
 		handleResetTraffic()
 		result.success(true)
 		return
+	case testUnlockMethod:
+		name, _ := action.Data.(string)
+		result.success(handleUnlock(name))
+		return
 	case asyncTestDelayMethod:
 		data := action.Data.(string)
 		handleAsyncTestDelay(data, func(value string) {

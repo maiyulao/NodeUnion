@@ -1,10 +1,11 @@
+import 'tool_strings.dart';
+import 'node_choices.dart';
 import 'dart:io';
 
 import 'package:jichanglianmeng/controller.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/models/models.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:tray_manager/tray_manager.dart';
 
 import 'app_localizations.dart';
@@ -26,18 +27,24 @@ class Tray {
     return system.isWindows ? 'ico' : 'png';
   }
 
+  String? _macIcon;
+  String? _macTooltip;
+  String? _macTitle;
+
   Future<void> destroy() async {
+    _macIcon = _macTooltip = _macTitle = null;
     await trayManager.destroy();
   }
 
   String getTryIcon({required bool isStart, required bool tunEnable}) {
-    if (system.isMacOS || !isStart) {
-      return 'assets/images/icon/status_1.$trayIconSuffix';
+    final template = system.isMacOS ? '_template' : '';
+    if (!isStart) {
+      return 'assets/images/icon/status_1$template.$trayIconSuffix';
     }
     if (!tunEnable) {
-      return 'assets/images/icon/status_2.$trayIconSuffix';
+      return 'assets/images/icon/status_2$template.$trayIconSuffix';
     }
-    return 'assets/images/icon/status_3.$trayIconSuffix';
+    return 'assets/images/icon/status_3$template.$trayIconSuffix';
   }
 
   Future _updateSystemTray({
@@ -47,12 +54,18 @@ class Tray {
     if (Platform.isLinux) {
       await trayManager.destroy();
     }
-    await trayManager.setIcon(
-      getTryIcon(isStart: isStart, tunEnable: tunEnable),
-      isTemplate: true,
-    );
+    final icon = getTryIcon(isStart: isStart, tunEnable: tunEnable);
+    if (!system.isMacOS || _macIcon != icon) {
+      await trayManager.setIcon(icon, isTemplate: system.isMacOS);
+      if (system.isMacOS) _macIcon = icon;
+    }
     if (!Platform.isLinux) {
-      await trayManager.setToolTip(appName);
+      final tooltip =
+          '$appName · ${isStart ? (tunEnable ? 'TUN' : appLocalizations.start) : appLocalizations.stop}';
+      if (!system.isMacOS || _macTooltip != tooltip) {
+        await trayManager.setToolTip(tooltip);
+        if (system.isMacOS) _macTooltip = tooltip;
+      }
     }
   }
 
@@ -96,10 +109,10 @@ class Tray {
       menuItems.add(speedStatistics);
     }
     menuItems.add(MenuItem.separator());
-    for (final mode in Mode.values) {
+    for (final mode in userModes) {
       menuItems.add(
         MenuItem.checkbox(
-          label: Intl.message(mode.name),
+          label: toolText(mode == Mode.rule ? 'smartMode' : 'allMode'),
           onClick: (_) {
             appController.changeMode(mode);
           },
@@ -190,7 +203,10 @@ class Tray {
         tunEnable: trayState.tunEnable,
       );
     }
-    updateTrayTitle(showTrayTitle: trayState.showTrayTitle, traffic: traffic);
+    await updateTrayTitle(
+      showTrayTitle: trayState.showTrayTitle,
+      traffic: traffic,
+    );
   }
 
   Future<void> updateTrayTitle({
@@ -200,11 +216,10 @@ class Tray {
     if (!system.isMacOS) {
       return;
     }
-    if (!showTrayTitle) {
-      await trayManager.setTitle('');
-    } else {
-      await trayManager.setTitle(traffic.trayTitle);
-    }
+    final title = showTrayTitle ? traffic.trayTitle : '';
+    if (_macIcon == null || _macTitle == title) return;
+    await trayManager.setTitle(title);
+    _macTitle = title;
   }
 
   Future<void> _copyEnv(int port) async {

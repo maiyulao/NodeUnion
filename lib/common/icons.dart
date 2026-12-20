@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
 
 class IconsExt {
-  static const IconData target = IconData(0xe900, fontFamily: 'Icons');
+  static const IconData target = Icons.gps_fixed_rounded;
 }

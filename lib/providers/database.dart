@@ -23,6 +23,12 @@ class Profiles extends _$Profiles {
     return ref.watch(profilesStreamProvider).value ?? [];
   }
 
+  Future<void> putConfirmed(Profile profile) async {
+    final update = state.copyAndAddProfile(profile);
+    await database.profiles.put(update.b.toCompanion());
+    state = update.a;
+  }
+
   void put(Profile profile) {
     final vm2 = state.copyAndAddProfile(profile);
     final nextProfiles = vm2.a;

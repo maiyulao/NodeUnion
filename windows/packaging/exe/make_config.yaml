@@ -5,7 +5,7 @@ publisher: NodeUnion
 publisher_url: https://github.com/nodeunion/nodeunion
 display_name: NodeUnion
 executable_name: jichanglianmeng.exe
-output_base_file_name: jichanglianmeng.exe
+output_base_file_name: NodeUnion-Setup
 setup_icon_file: ..\windows\runner\resources\app_icon.ico
 locales:
   - lang: zh

@@ -1,3 +1,5 @@
+import 'common/connection_operation.dart';
+import 'enum/enum.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -125,7 +127,10 @@ class GlobalState {
     return container;
   }
 
+  int _updateGeneration = 0;
+
   Future<void> startUpdateTasks([UpdateTasks? tasks]) async {
+    final generation = _updateGeneration;
     if (timer != null && timer!.isActive == true) return;
     if (tasks != null) {
       this.tasks = tasks;
@@ -133,21 +138,31 @@ class GlobalState {
     if (this.tasks.isEmpty) {
       return;
     }
-    await executorUpdateTask();
+    try {
+      await executorUpdateTask(generation);
+    } catch (error) {
+      commonPrint.log(
+        redactDiagnosticText('Update task failed: $error'),
+        logLevel: LogLevel.warning,
+      );
+    }
+    if (generation != _updateGeneration) return;
     timer = Timer(const Duration(seconds: 1), () async {
       startUpdateTasks();
     });
   }
 
-  Future<void> executorUpdateTask() async {
+  Future<void> executorUpdateTask([int? generation]) async {
     for (final task in tasks) {
+      if (generation != null && generation != _updateGeneration) return;
       await task();
     }
-    timer = null;
   }
 
+  int get updateGeneration => _updateGeneration;
+
   void stopUpdateTasks() {
-    if (timer == null || timer?.isActive == false) return;
+    _updateGeneration++;
     timer?.cancel();
     timer = null;
   }
@@ -155,28 +170,35 @@ class GlobalState {
   Future<void> handleStart([
     UpdateTasks? tasks,
     Future<void> Function()? beforeCommit,
+    ConnectionOperation? operation,
   ]) async {
-    if (!await coreController.startListener())
+    Future<T> wait<T>(Future<T> future) => operation?.wait(future) ?? future;
+    if (!await wait(coreController.startListener()))
       throw StateError(toolText('startFailed'));
-    if (system.isAndroid && await service?.start() != true)
+    if (system.isAndroid && await wait(service!.start(operation)) != true)
       throw StateError(toolText('startFailed'));
-    await beforeCommit?.call();
-    startTime = system.isAndroid ? await service?.getRunTime() : DateTime.now();
+    await wait(Future.sync(() => beforeCommit?.call()));
+    final time = system.isAndroid
+        ? await wait(service!.getRunTime())
+        : DateTime.now();
+    operation?.check();
+    startTime = time;
     if (startTime == null) throw StateError(toolText('startFailed'));
-    await startUpdateTasks(tasks);
+    unawaited(startUpdateTasks(tasks));
   }
 
   Future updateStartTime() async {
     startTime = await service?.getRunTime();
   }
 
-  Future handleStop() async {
-    if (system.isAndroid && await service?.stop() != true)
-      throw StateError(toolText('startFailed'));
-    if (!await coreController.stopListener())
-      throw StateError(toolText('startFailed'));
-    startTime = null;
+  Future<void> handleStop() async {
     stopUpdateTasks();
+    final stopped = await stopConnectionResources([
+      if (system.isAndroid) () async => await service!.stop(),
+      coreController.stopListener,
+    ]);
+    if (!stopped) throw StateError(toolText('stopFailed'));
+    startTime = null;
   }
 
   Future<bool?> showMessage({

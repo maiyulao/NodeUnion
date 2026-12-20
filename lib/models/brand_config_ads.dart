@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 import 'package:jichanglianmeng/common/admob.dart';
 
@@ -31,42 +32,56 @@ class BrandConfigAds {
     this.appOpenCooldownSeconds = 240,
   });
 
+  static String? resolveUnit(
+    String? configured,
+    String testId, {
+    bool debug = kDebugMode,
+  }) {
+    final id = configured?.trim();
+    if (id == null || id.isEmpty) return debug ? testId : null;
+    if (!debug && id.startsWith('ca-app-pub-3940256099942544/')) return null;
+    return id;
+  }
+
   String? get bannerAdUnitId {
     if (Platform.isAndroid) {
-      return bannerAndroid ?? AdMobConfig.testBannerAndroid;
+      return resolveUnit(bannerAndroid, AdMobConfig.testBannerAndroid);
     }
     if (Platform.isIOS) {
-      return bannerIos ?? AdMobConfig.testBannerIos;
+      return resolveUnit(bannerIos, AdMobConfig.testBannerIos);
     }
     return null;
   }
 
   String? get interstitialAdUnitId {
     if (Platform.isAndroid) {
-      return interstitialAndroid ?? AdMobConfig.testInterstitialAndroid;
+      return resolveUnit(
+        interstitialAndroid,
+        AdMobConfig.testInterstitialAndroid,
+      );
     }
     if (Platform.isIOS) {
-      return interstitialIos ?? AdMobConfig.testInterstitialIos;
+      return resolveUnit(interstitialIos, AdMobConfig.testInterstitialIos);
     }
     return null;
   }
 
   String? get nativeAdUnitId {
     if (Platform.isAndroid) {
-      return nativeAndroid ?? AdMobConfig.testNativeAndroid;
+      return resolveUnit(nativeAndroid, AdMobConfig.testNativeAndroid);
     }
     if (Platform.isIOS) {
-      return nativeIos ?? AdMobConfig.testNativeIos;
+      return resolveUnit(nativeIos, AdMobConfig.testNativeIos);
     }
     return null;
   }
 
   String? get appOpenAdUnitId {
     if (Platform.isAndroid) {
-      return appOpenAndroid ?? AdMobConfig.testAppOpenAndroid;
+      return resolveUnit(appOpenAndroid, AdMobConfig.testAppOpenAndroid);
     }
     if (Platform.isIOS) {
-      return appOpenIos ?? AdMobConfig.testAppOpenIos;
+      return resolveUnit(appOpenIos, AdMobConfig.testAppOpenIos);
     }
     return null;
   }

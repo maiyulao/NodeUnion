@@ -16,6 +16,16 @@ class AppPath {
   AppPath._internal() {
     appDirPath = join(dirname(Platform.resolvedExecutable));
     getApplicationSupportDirectory().then((value) {
+      if (system.isLinux) {
+        final legacy = Directory(
+          join(dirname(value.path), legacyLinuxExecutable),
+        );
+        if (File(join(legacy.path, 'database.sqlite')).existsSync() &&
+            !File(join(value.path, 'database.sqlite')).existsSync()) {
+          dataDir.complete(legacy);
+          return;
+        }
+      }
       dataDir.complete(value);
     });
     getTemporaryDirectory().then((value) {
@@ -44,7 +54,7 @@ class AppPath {
   }
 
   String get corePath {
-    return join(executableDirPath, 'FlClashCore$executableExtension');
+    return join(executableDirPath, 'NodeUnionCore$executableExtension');
   }
 
   String get helperPath {
@@ -83,7 +93,7 @@ class AppPath {
 
   Future<String> get lockFilePath async {
     final homeDirPath = await appPath.homeDirPath;
-    return join(homeDirPath, 'FlClash.lock');
+    return join(homeDirPath, 'NodeUnion.lock');
   }
 
   Future<String> get configFilePath async {

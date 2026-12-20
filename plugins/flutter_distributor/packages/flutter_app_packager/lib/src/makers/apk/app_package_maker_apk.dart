@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_app_packager/src/api/app_package_maker.dart';
 
 class AppPackageMakerApk extends AppPackageMaker {
@@ -12,6 +13,7 @@ class AppPackageMakerApk extends AppPackageMaker {
 
   @override
   Future<MakeResult> make(MakeConfig config) {
+    final artifacts = <File>[];
     for (final file in config.buildOutputFiles) {
       final splits = file.uri.pathSegments.last.split('-');
       if (splits.length > 2) {
@@ -21,9 +23,16 @@ class AppPackageMakerApk extends AppPackageMaker {
         final firstPart = outputPath.substring(0, lastDotIndex);
         final lastPart = outputPath.substring(lastDotIndex + 1);
         final output = '$firstPart-${sublist.join('-')}.${lastPart}';
-        file.copySync(output);
+        artifacts.add(file.copySync(output));
+      } else {
+        artifacts.add(file.copySync(config.outputFile.path));
       }
     }
-    return Future.value(resultResolver.resolve(config));
+    if (artifacts.isEmpty) throw StateError('No current APK was produced');
+    final result = resultResolver.resolve(config);
+    result.artifacts
+      ..clear()
+      ..addAll(artifacts);
+    return Future.value(result);
   }
 }

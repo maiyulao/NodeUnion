@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import '../common/tool_runtime.dart';
 
 import 'package:jichanglianmeng/common/color.dart';
 import 'package:jichanglianmeng/controller.dart';
@@ -21,6 +22,7 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   );
 
   StreamSubscription<Object?>? _subscription;
+  bool _handled = false;
 
   @override
   void initState() {
@@ -31,11 +33,14 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   }
 
   void _handleBarcode(BarcodeCapture barcodeCapture) {
-    final barcode = barcodeCapture.barcodes.first;
-    if (barcode.type == BarcodeType.url) {
-      Navigator.pop<String>(context, barcode.rawValue);
-    } else {
-      Navigator.pop(context);
+    if (!mounted || _handled) return;
+    for (final barcode in barcodeCapture.barcodes) {
+      final url = subscriptionUrl(barcode.rawValue ?? '');
+      if (url == null) continue;
+      _handled = true;
+      unawaited(controller.stop());
+      Navigator.pop<String>(context, url);
+      return;
     }
   }
 

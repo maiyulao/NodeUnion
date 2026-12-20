@@ -21,4 +21,5 @@ supported_mime_type:
   - x-scheme-handler/nodeunion
   - x-scheme-handler/clash
   - x-scheme-handler/clashmeta
+  # Legacy import URI compatibility.
   - x-scheme-handler/flclash

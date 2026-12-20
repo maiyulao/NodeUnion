@@ -1,5 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:jichanglianmeng/common/raster_quality.dart';
+import 'package:jichanglianmeng/common/lock.dart';
+import 'package:jichanglianmeng/widgets/list.dart';
+import 'package:jichanglianmeng/common/legacy_preferences.dart';
+import 'package:jichanglianmeng/common/legacy_brand.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jichanglianmeng/widgets/nodeunion_glass.dart';
+import 'package:jichanglianmeng/common/helper_migration.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +74,268 @@ void main() {
       pageLabelMessage(PageLabel.airport, airportName: 'My service'),
       'My service',
     );
+  });
+
+  test(
+    'helper migration quotes paths and gates all mutations on ownership',
+    () {
+      final script = helperMigrationScript(
+        helperPath: "C:\u005cApps\u005cO'Neil\u005cNodeUnionHelperService.exe",
+        legacyPath: 'legacy.exe',
+        resultPath: 'result.txt',
+        expectedHash: 'expected',
+      );
+      expect(script, contains("O''Neil"));
+      expect(script, contains(r'if ($newOwned)'));
+      expect(script, contains(r'Owns-Service $old $oldPath'));
+      expect(script, contains(r'$hash -eq $expectedHash'));
+      expect(
+        script.indexOf(r'if (!$healthy)'),
+        lessThan(script.indexOf(r'& sc.exe delete $oldName')),
+      );
+      expect(script, contains(r'if ($oldWasRunning) { Start-Service'));
+    },
+  );
+
+  testWidgets(
+    'glass initialization failure leaves navigation and controls usable',
+    (tester) async {
+      NodeUnionGlass.available = false;
+      var selected = 0;
+      var clicked = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                NodeUnionButton(
+                  onPressed: () => clicked = true,
+                  child: const Text('Start'),
+                ),
+                NodeUnionTabs(
+                  icons: const [Icon(Icons.home), Icon(Icons.settings)],
+                  labels: const ['Connect', 'Settings'],
+                  selectedIndex: 0,
+                  onSelected: (i) => selected = i,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.tap(find.text('Settings'));
+      expect(clicked, isTrue);
+      expect(selected, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('disabled glass fallback cannot dispatch connection actions', (
+    tester,
+  ) async {
+    NodeUnionGlass.available = false;
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: NodeUnionButton(onPressed: null, child: Text('Preparing')),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+  });
+
+  test(
+    'glass quality choice is stored independently of old theme settings',
+    () async {
+      SharedPreferences.setMockInitialValues({'config': 'existing-theme'});
+      await NodeUnionGlass.setLight(true);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('nodeunion.glass.light'), isTrue);
+      expect(prefs.getString('config'), 'existing-theme');
+      await NodeUnionGlass.setLight(false);
+    },
+  );
+
+  test(
+    'Linux preference migration preserves old data and never replaces newer preferences',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'nodeunion-prefs-test-',
+      );
+      try {
+        final old = Directory('${root.path}/$legacyLinuxExecutable');
+        final current = Directory('${root.path}/com.follow.clash');
+        await old.create();
+        final source = File('${old.path}/shared_preferences.json');
+        await source.writeAsString('{"theme":"custom","profiles":[1,2]}');
+        await prepareLegacyLinuxPreferences(supportDirectory: current);
+        final target = File('${current.path}/shared_preferences.json');
+        expect(await target.readAsString(), await source.readAsString());
+        await target.writeAsString('newer-settings');
+        await prepareLegacyLinuxPreferences(supportDirectory: current);
+        expect(await target.readAsString(), 'newer-settings');
+        expect(await source.exists(), isTrue);
+      } finally {
+        await root.delete(recursive: true);
+      }
+    },
+  );
+
+  testWidgets(
+    'full settings routes expose the destination and preserve back navigation',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListItem.open(
+              title: const Text('Appearance'),
+              delegate: const OpenDelegate(
+                widget: Scaffold(body: Text('Glass settings')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Appearance'));
+      await tester.pumpAndSettle();
+      expect(find.text('Glass settings'), findsOneWidget);
+      expect(find.text('Appearance'), findsNothing);
+      Navigator.of(tester.element(find.text('Glass settings'))).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Appearance'), findsOneWidget);
+    },
+  );
+
+  test(
+    'service ownership accepts the exact installation and rejects foreign paths',
+    () {
+      expect(
+        serviceOwnsExecutable(
+          r'"C:\Apps\NodeUnionHelperService.exe" --service',
+          r'c:\apps\NodeUnionHelperService.exe',
+        ),
+        isTrue,
+      );
+      expect(
+        serviceOwnsExecutable(
+          r'"C:\Other\NodeUnionHelperService.exe"',
+          r'C:\Apps\NodeUnionHelperService.exe',
+        ),
+        isFalse,
+      );
+      expect(
+        serviceOwnsExecutable(
+          r'C:\Apps\NodeUnionHelperService.exe.bak',
+          r'C:\Apps\NodeUnionHelperService.exe',
+        ),
+        isFalse,
+      );
+      expect(
+        serviceOwnsExecutable(
+          '"unterminated',
+          r'C:\Apps\NodeUnionHelperService.exe',
+        ),
+        isFalse,
+      );
+    },
+  );
+
+  test(
+    'legacy process lock prevents a second client and releases cleanly',
+    () async {
+      if (Platform.isWindows) return;
+      final dir = await Directory.systemTemp.createTemp('nodeunion-lock-test-');
+      final lock = SingleInstanceLock();
+      final child = await Process.start('/usr/bin/python3', [
+        '-c',
+        'import fcntl,sys; f=open(sys.argv[1],"a"); fcntl.lockf(f,fcntl.LOCK_EX); print("locked",flush=True); sys.stdin.readline()',
+        '${dir.path}/$legacyLockName',
+      ]);
+      try {
+        await child.stdout.first.timeout(const Duration(seconds: 5));
+        expect(
+          await lock
+              .acquire(directory: dir.path)
+              .timeout(const Duration(seconds: 2)),
+          isFalse,
+        );
+        child.stdin.writeln('release');
+        await child.exitCode;
+        expect(await lock.acquire(directory: dir.path), isTrue);
+        expect(await File('${dir.path}/NodeUnion.lock').exists(), isTrue);
+      } finally {
+        child.kill();
+        await lock.release();
+        await dir.delete(recursive: true);
+      }
+    },
+  );
+
+  test(
+    'glass quality ignores a warm-up spike and reacts to sustained frame pressure',
+    () {
+      final monitor = RasterQualityMonitor();
+      expect(
+        monitor.add(
+          raster: const Duration(milliseconds: 200),
+          total: const Duration(milliseconds: 250),
+        ),
+        isFalse,
+      );
+      for (var i = 0; i < 59; i++) {
+        expect(
+          monitor.add(
+            raster: const Duration(milliseconds: 4),
+            total: const Duration(milliseconds: 12),
+          ),
+          isFalse,
+        );
+      }
+      for (var i = 0; i < 59; i++) {
+        expect(
+          monitor.add(
+            raster: const Duration(milliseconds: 4),
+            total: const Duration(milliseconds: 80),
+          ),
+          isFalse,
+        );
+      }
+      expect(
+        monitor.add(
+          raster: const Duration(milliseconds: 4),
+          total: const Duration(milliseconds: 80),
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets('shader fallback preserves in-progress input and widget state', (
+    tester,
+  ) async {
+    NodeUnionGlass.available = true;
+    NodeUnionGlass.light.value = true;
+    try {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: NodeUnionGlassRoot(child: Scaffold(body: TextField())),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'preserved draft');
+      NodeUnionGlass.available = false;
+      NodeUnionGlass.light.value = false;
+      await tester.pump();
+      expect(find.text('preserved draft'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      NodeUnionGlass.available = false;
+      NodeUnionGlass.light.value = false;
+    }
   });
 
   test(

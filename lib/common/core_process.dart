@@ -27,7 +27,11 @@ Future<Process> launchConnectedCore({
     return process;
   } catch (_) {
     process.kill();
-    await process.exitCode;
+    try {
+      await process.exitCode.timeout(const Duration(seconds: 2));
+    } on TimeoutException {
+      process.kill(ProcessSignal.sigkill);
+    }
     rethrow;
   }
 }

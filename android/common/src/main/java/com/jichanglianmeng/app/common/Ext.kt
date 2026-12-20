@@ -134,6 +134,9 @@ fun Context.registerReceiverCompat(
 fun Context.receiveBroadcastFlow(
     configure: IntentFilter.() -> Unit,
 ): Flow<Intent> = callbackFlow {
+    // A service context may be destroyed before cancellation reaches awaitClose.
+    // Keep registration and cleanup on the process context for the flow lifetime.
+    val receiverContext = applicationContext
     val filter = IntentFilter().apply(configure)
     val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -141,8 +144,8 @@ fun Context.receiveBroadcastFlow(
             trySend(intent)
         }
     }
-    registerReceiverCompat(receiver, filter)
-    awaitClose { unregisterReceiver(receiver) }
+    receiverContext.registerReceiverCompat(receiver, filter)
+    awaitClose { receiverContext.unregisterReceiver(receiver) }
 }
 
 

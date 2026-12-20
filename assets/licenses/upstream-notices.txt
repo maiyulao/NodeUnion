@@ -1,0 +1,13 @@
+NodeUnion — Source and third-party notices
+
+This application incorporates modified code and architecture from FlClash.
+Original project: https://github.com/chen08209/FlClash
+Original contributors include chen08209, June2, Arue and the upstream community.
+Their original copyright and license notices remain applicable.
+
+The proxy core is mihomo / Clash.Meta. Its license is supplied separately.
+The liquid_glass_widgets package and its bundled dependencies are distributed
+under their respective notices, available in the dependency license list.
+
+NodeUnion changes include branding, service integration, general subscription
+workflows, connection lifecycle fixes and the application visual system.

@@ -1,3 +1,4 @@
+import 'helper_migration.dart';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -213,11 +214,19 @@ class Windows {
   // }
 
   Future<WindowsHelperServiceStatus> checkService() async {
-    // final qcResult = await Process.run('sc', ['qc', appHelperService]);
-    // final qcOutput = qcResult.stdout.toString();
-    // if (qcResult.exitCode != 0 || !qcOutput.contains(appPath.helperPath)) {
-    //   return WindowsHelperServiceStatus.none;
-    // }
+    final configuration = await Process.run('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new(); (Get-CimInstance Win32_Service -Filter \"Name='$appHelperService'\").PathName",
+    ]);
+    if (configuration.exitCode != 0 ||
+        !serviceOwnsExecutable(
+          configuration.stdout.toString(),
+          appPath.helperPath,
+        )) {
+      return WindowsHelperServiceStatus.none;
+    }
     final result = await Process.run('sc', ['query', appHelperService]);
     if (result.exitCode != 0) {
       return WindowsHelperServiceStatus.none;
@@ -236,41 +245,37 @@ class Windows {
       return true;
     }
 
-    final command = [
-      '/c',
-      if (status == WindowsHelperServiceStatus.presence) ...[
-        'taskkill',
-        '/F',
-        '/IM',
-        '$appHelperService.exe'
-            ' & '
-            'sc',
-        'delete',
-        appHelperService,
-        '&',
-      ],
-      'sc',
-      'create',
-      appHelperService,
-      'binPath= "${appPath.helperPath}"',
-      'DisplayName= "NodeUnion Helper Service"',
-      'start= auto',
-      '&&',
-      'sc',
-      'start',
-      appHelperService,
-    ].join(' ');
-
-    final res = runas('cmd.exe', command);
-
-    await Future.delayed(Duration(milliseconds: 300));
-    final retryStatus = await retry(
-      task: checkService,
-      maxAttempts: 5,
-      retryIf: (status) => status != WindowsHelperServiceStatus.running,
-      delay: Duration(seconds: 1),
+    final resultFile = File(await appPath.tempFilePath);
+    final script = helperMigrationScript(
+      helperPath: appPath.helperPath,
+      legacyPath: join(appPath.executableDirPath, '$legacyHelperService.exe'),
+      resultPath: resultFile.path,
+      expectedHash: globalState.coreSHA256,
     );
-    return res && retryStatus == WindowsHelperServiceStatus.running;
+    final bytes = <int>[];
+    for (final unit in script.codeUnits) {
+      bytes.addAll([unit & 255, unit >> 8]);
+    }
+    try {
+      if (!runas(
+        'powershell.exe',
+        '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ${base64Encode(bytes)}',
+      ))
+        return false;
+      final deadline = DateTime.now().add(const Duration(seconds: 90));
+      while (DateTime.now().isBefore(deadline)) {
+        if (await resultFile.exists()) {
+          final result = await resultFile.readAsString();
+          if (result.isNotEmpty)
+            return result == 'ok' &&
+                await checkService() == WindowsHelperServiceStatus.running;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      return false;
+    } finally {
+      if (await resultFile.exists()) await resultFile.delete();
+    }
   }
 
   Future<bool> registerTask(String appName) async {

@@ -30,6 +30,7 @@
 				<string>nodeunion</string>
                 <string>clash</string>
 				<string>clashmeta</string>
+				<!-- Legacy import URI compatibility. -->
 				<string>flclash</string>
 			</array>
 		</dict>

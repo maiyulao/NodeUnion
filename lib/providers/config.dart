@@ -1,3 +1,4 @@
+import '../common/node_choices.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/models/models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -142,7 +143,9 @@ List<Override> buildConfigOverrides(Config config) {
       (_, _) => config.proxiesStyleProps,
     ),
     patchClashConfigProvider.overrideWithBuild(
-      (_, _) => config.patchClashConfig,
+      (_, _) => config.patchClashConfig.copyWith(
+        mode: userMode(config.patchClashConfig.mode),
+      ),
     ),
   ];
 }

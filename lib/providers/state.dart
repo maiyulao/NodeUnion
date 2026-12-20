@@ -595,7 +595,12 @@ SharedState sharedState(Ref ref) {
   ref.watch((appSettingProvider).select((state) => state.locale));
   final currentProfileVM2 = ref.watch(
     currentProfileProvider.select(
-      (state) => VM2(state?.label ?? '', state?.selectedMap ?? {}),
+      (state) => VM2(
+        state == null || state.label.isEmpty || state.label == state.id.toString()
+            ? appName
+            : state.label,
+        state?.selectedMap ?? {},
+      ),
     ),
   );
   final appSettingVM3 = ref.watch(

@@ -566,16 +566,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "openInBrowser": MessageLookupByLibrary.simpleMessage("Open in browser"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
-    "originalCommunity": MessageLookupByLibrary.simpleMessage(
-      "FlClash Community",
-    ),
-    "originalProject": MessageLookupByLibrary.simpleMessage(
-      "FlClash (Original)",
-    ),
     "other": MessageLookupByLibrary.simpleMessage("Other"),
-    "otherContributors": MessageLookupByLibrary.simpleMessage(
-      "Other contributors",
-    ),
     "outboundMode": MessageLookupByLibrary.simpleMessage("Outbound mode"),
     "override": MessageLookupByLibrary.simpleMessage("Override"),
     "overrideDesc": MessageLookupByLibrary.simpleMessage(
@@ -812,12 +803,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "testUrl": MessageLookupByLibrary.simpleMessage("Test url"),
     "textScale": MessageLookupByLibrary.simpleMessage("Text Scaling"),
-    "thanksOriginalProject": MessageLookupByLibrary.simpleMessage(
-      "Acknowledgments",
-    ),
-    "thanksOriginalProjectDesc": MessageLookupByLibrary.simpleMessage(
-      "This app is forked from FlClash. Thanks to the original authors and community for their open-source contributions.",
-    ),
     "theme": MessageLookupByLibrary.simpleMessage("Theme"),
     "themeColor": MessageLookupByLibrary.simpleMessage("Theme color"),
     "themeDesc": MessageLookupByLibrary.simpleMessage(

@@ -18,22 +18,22 @@
 
 ## 特性
 
-- **四个主要页面**：连接、节点、订阅、设置；诊断工具与高级功能集中在设置中
+- **主导航**：连接、节点、订阅、配置的服务、设置；诊断工具与高级功能集中在设置中
 - **通用导入**：URL、剪贴板、二维码、本地文件和协议回流；支持重复订阅更新与切换失败回滚
-- **可选服务**：有效品牌配置下在设置中展示服务入口；Linux 使用系统浏览器
+- **可选服务**：有效品牌配置下在主导航展示原服务入口；Linux 使用系统浏览器
 - **远程品牌配置**：编译期注入加密配置地址与密钥；支持多 CDN 竞速拉取与本地缓存
 - **可选 AdMob**：通过品牌配置远程开关 Banner / 插屏 / 原生 / 开屏广告及冷却策略
 - **多语言**：中文、英文、日文、俄文
 
-## 与 FlClash 的关系
+## 来源与许可
 
-本项目 fork 自 FlClash，在核心代理栈之上增加了机场 WebView、品牌配置与广告模块。上游致谢与依赖说明见应用内「关于 → 开源许可」；使用与分发时请同时遵守 FlClash、Clash.Meta 及相关依赖的开源许可证。
+来源与版权归属见[来源声明](assets/licenses/upstream-notices.txt)及应用内开源许可。
 
 ## 快速开始
 
 ### 环境要求
 
-- [Flutter](https://flutter.dev/) SDK **>= 3.8.0**
+- [Flutter](https://flutter.dev/) SDK **>= 3.41.0**
 - [Go](https://go.dev/)（用于编译 Clash.Meta 内核）
 - macOS 客户端最低支持 macOS 12.0
 - 目标平台对应的原生工具链（Android SDK / Visual Studio / Xcode（macOS 桌面）等）
@@ -58,7 +58,7 @@ dart run setup.dart android   # 或 linux / windows / macos
 
 ### 本地调试运行
 
-未配置品牌参数时，代理功能仍可使用，设置中的可选服务入口隐藏：
+未配置品牌参数时，代理功能仍可使用，可选服务导航入口隐藏：
 
 ```bash
 flutter run
@@ -145,9 +145,11 @@ cp android/key.properties.example android/key.properties
 flutter build apk --release --dart-define-from-file=env.json
 ```
 
-未配置 `key.properties` 时，Release 构建会回退到 debug 签名，**仅适用于本地测试**。
+APK 和 AAB 的 Release 构建均要求有效的发行签名。未配置时请用 `flutter build apk --debug` 做本地测试。
 
 ## 各平台构建
+
+[GitHub Actions 四端打包与签名配置](docs/github-actions.md)
 
 在已执行 `dart run setup.dart <platform>` 的前提下：
 
@@ -188,15 +190,15 @@ dart run setup.dart android --out=core
 
 ## 安全与合规
 
-- **密钥与明文配置**：`env.json`、`brand.json`、`brand.plain.json` 已加入 `.gitignore`；发布前请确认历史中未泄露真实密钥
+- **密钥与明文配置**：`env.json`、`brand.plain.json` 已加入 `.gitignore`；发布前请确认历史中未泄露真实密钥
 - **广告**：启用 AdMob 需在 Google AdMob 控制台创建应用与广告单元，并在 `AndroidManifest.xml` 中配置应用 ID（见项目内现有配置位）
-- **许可证**：Clash.Meta 内核为 [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/main/LICENSE)；二次分发与修改请遵守 GPL 及 FlClash 上游要求
+- **许可证**：Clash.Meta 内核为 [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/main/LICENSE)；二次分发与修改请遵守 GPL 及上游许可要求
 
 ## 致谢
 
-- [FlClash](https://github.com/chen08209/FlClash) — 上游 UI 与架构
+- [界面来源归属](assets/licenses/upstream-notices.txt)
 - [Clash.Meta / mihomo](https://github.com/MetaCubeX/mihomo) — 代理内核
 
 ## 许可证
 
-本项目基于 FlClash 二次开发。请遵循 FlClash、Clash.Meta (mihomo) 及各依赖项的开源许可证；若你计划公开发布或商用分发，请自行完成合规审查。
+原始版权与许可证原文保留于来源声明和依赖许可中。

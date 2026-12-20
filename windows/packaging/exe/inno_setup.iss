@@ -21,22 +21,42 @@ ArchitecturesInstallIn64BitMode=x64 arm64
 [Code]
 procedure KillProcesses;
 var
-  Processes: TArrayOfString;
-  i: Integer;
   ResultCode: Integer;
+  InstallPath: String;
+  Command: String;
 begin
-  Processes := ['jichanglianmeng.exe', 'FlClashCore.exe', 'FlClashHelperService.exe'];
-
-  for i := 0 to GetArrayLength(Processes)-1 do
-  begin
-    Exec('taskkill', '/f /im ' + Processes[i], '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  end;
+  InstallPath := ExpandConstant('{app}');
+  StringChangeEx(InstallPath, #39, #39 + #39, True);
+  Command := 'Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and ' +
+    '([IO.Path]::GetDirectoryName($_.ExecutablePath) -eq ' + #39 + InstallPath + #39 + ') } | ' +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }';
+  Exec('powershell.exe', '-NoProfile -NonInteractive -Command "' + Command + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
-function InitializeSetup(): Boolean;
+function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   KillProcesses;
-  Result := True;
+  Result := '';
+end;
+
+// Legacy service name is kept here only for owned-installation cleanup.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
+  InstallPath: String;
+  Command: String;
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    InstallPath := ExpandConstant('{app}');
+    StringChangeEx(InstallPath, #39, #39 + #39, True);
+    Command := '$dir = ' + #39 + InstallPath + #39 + '; ' +
+      'Get-CimInstance Win32_Service | Where-Object { ' +
+      '($_.Name -eq ' + #39 + 'NodeUnionHelperService' + #39 + ' -or $_.Name -eq ' + #39 + 'FlClashHelperService' + #39 + ') -and ' +
+      '([IO.Path]::GetDirectoryName($_.PathName.Trim([char]34)) -eq $dir) } | ' +
+      'ForEach-Object { Stop-Service $_.Name -ErrorAction SilentlyContinue; sc.exe delete $_.Name }';
+    Exec('powershell.exe', '-NoProfile -NonInteractive -Command "' + Command + '"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
 end;
 
 [Languages]

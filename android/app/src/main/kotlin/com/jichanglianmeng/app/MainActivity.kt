@@ -16,6 +16,9 @@ class MainActivity : FlutterActivity(),
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Start the existing application-scoped binding while Flutter prepares
+        // its first frame. ServiceDelegate coalesces the later plugin bind.
+        Service.bind()
         super.onCreate(savedInstanceState)
     }
 

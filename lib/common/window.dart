@@ -25,7 +25,7 @@ class Window {
       protocol.register('nodeunion');
       protocol.register('clash');
       protocol.register('clashmeta');
-      protocol.register('flclash');
+      protocol.register(legacyInstallScheme);
     }
     await windowManager.ensureInitialized();
     // kDebugMode ? Size(680, 580) :
@@ -36,7 +36,7 @@ class Window {
     if (!system.isMacOS || version > 10) {
       await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
     }
-    await windowManager.setMaximizable(false);
+    await windowManager.setMaximizable(true);
     await _windowPosition(props);
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.setPreventClose(true);

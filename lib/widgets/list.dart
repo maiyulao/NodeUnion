@@ -1,13 +1,11 @@
 import 'package:jichanglianmeng/common/common.dart';
-import 'package:jichanglianmeng/controller.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/state.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'card.dart';
+import 'nodeunion_glass.dart';
 import 'input.dart';
-import 'open_container.dart';
 import 'scaffold.dart';
 import 'sheet.dart';
 
@@ -296,39 +294,23 @@ class ListItem<T> extends StatelessWidget {
       final openDelegate = delegate as OpenDelegate;
       final child = openDelegate.widget;
       final onChanged = openDelegate.onChanged;
-      return OpenContainer<T>(
-        // closedColor: context.colorScheme.surface,
-        // openColor: context.colorScheme.surface,
-        // closedElevation: 0,
-        // openElevation: 0,
-        closedBuilder: (_, action) {
-          openAction() async {
-            final isMobile = appController.isMobile;
-            if (!isMobile || kDebugMode) {
-              final res = await showExtend(
-                context,
-                props: ExtendProps(
-                  blur: openDelegate.blur,
-                  maxWidth: openDelegate.maxWidth,
-                  forceFull: openDelegate.forceFull,
-                ),
-                builder: (_, type) {
-                  return child;
-                },
-              );
-              if (onChanged != null) {
-                onChanged(res);
-              }
-              return;
-            }
-            action();
+      return _buildListTile(
+        onTap: () async {
+          final dynamic result;
+          if (openDelegate.forceFull) {
+            result = await BaseNavigator.push<T>(context, child);
+          } else {
+            result = await showExtend<T>(
+              context,
+              props: ExtendProps(
+                blur: openDelegate.blur,
+                maxWidth: openDelegate.maxWidth,
+                forceFull: false,
+              ),
+              builder: (_, type) => child,
+            );
           }
-
-          return _buildListTile(onTap: openAction);
-        },
-        onClosed: onChanged,
-        openBuilder: (_, action) {
-          return child;
+          onChanged?.call(result);
         },
       );
     }
@@ -406,7 +388,7 @@ class ListItem<T> extends StatelessWidget {
             switchDelegate.onChanged!(!switchDelegate.value);
           }
         },
-        trailing: Switch(
+        trailing: NodeUnionToggle(
           value: switchDelegate.value,
           onChanged: switchDelegate.onChanged,
         ),

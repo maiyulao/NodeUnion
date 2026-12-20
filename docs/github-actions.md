@@ -1,0 +1,37 @@
+# GitHub Actions 客户端打包
+
+在仓库的 **Actions → Build NodeUnion → Run workflow** 选择可信分支和平台。默认的 `all` 会在检查通过后并行打包四个平台，任何一路失败都不取消其他平台。工作流和依赖的工具、原生内核及客户端源码需要一同提交到仓库，手动入口需要默认分支上已有[工作流文件](../.github/workflows/build.yml)。
+
+| 选项 | 构建产物 |
+| --- | --- |
+| android | arm64-v8a、armeabi-v7a、x86_64 三个签名 APK 和包含三种架构的 Play AAB |
+| windows | x64 安装版 EXE 和便携 ZIP，包含内核及辅助服务，未做 Authenticode 签名 |
+| macos | Apple Silicon 和 Intel 通用 DMG，使用临时签名，未经 Developer ID 签名和公证，仅供测试 |
+| linux | x64 DEB、RPM、AppImage，未签名。下载解压后执行 `chmod +x *.AppImage` 恢复执行权限 |
+
+## 首次配置
+
+在 **Settings → Secrets and variables → Actions → New repository secret** 添加以下值。Android 使用已有的发布或上传密钥，保持与发布渠道一致。缺少任一项会使 Android 任务失败。
+
+| Secret | 值 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | 发布密钥库文件的完整 Base64 内容 |
+| `ANDROID_STORE_PASSWORD` | 密钥库密码 |
+| `ANDROID_KEY_ALIAS` | 用于签名的别名 |
+| `ANDROID_KEY_PASSWORD` | 该别名的私钥密码 |
+
+有管理 Secrets 权限的账号可从本地通过管道设置密钥库，避免把内容输出到终端。请将路径替换成实际文件路径，其余三项在 GitHub 界面填写。
+
+```bash
+base64 < /path/to/upload.jks | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
+```
+
+四个平台均使用 `APP_ENV=stable`。启用远程品牌配置时，一起添加 `BRAND_CONFIG_URLS`（逗号分隔的配置地址）和 `BRAND_CONFIG_KEY`（64 位十六进制字符串）。同时留空会关闭远程品牌配置。两项都会编译进客户端，不能用于保存后台管理凭据。不要提交本机的 env.json、key.properties 或密钥库。
+
+## 触发与下载
+
+- 向 main 或 master 提交代码会构建全部平台。推送 v 开头的标签时，标签必须匹配 pubspec.yaml 中的版本，例如 `0.2.3+202612200` 对应 `v0.2.3`。发布新版时也要递增 Android 构建号。
+- 发往 main 或 master 的 PR 只执行品牌扫描、构建脚本测试、Go 测试、Dart 分析和 Flutter 测试，不注入签名信息。请限制能推送发布分支和标签的人员。
+- 也可以在仓库目录运行 `gh workflow run build.yml -f platform=all`。只需要某一端时，把 all 换成表中的选项。
+- 在运行详情的 **Artifacts** 下载各平台压缩包，解压后在包内执行 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS`。Windows 可用 `Get-FileHash -Algorithm SHA256 .\\文件名` 对照清单。
+- 产物保留 14 天。按公开仓库可下载的内容处理产物。工作流不创建 GitHub Release，也不上传应用商店。

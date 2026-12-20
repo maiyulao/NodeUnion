@@ -268,6 +268,12 @@ class CoreController {
     await _interface.crash();
   }
 
+  Future<Map<String, String>> testUnlock(String proxyName) async {
+    final raw = await _interface.testUnlock(proxyName);
+    if (raw == null || raw.isEmpty) return {};
+    return Map<String, String>.from(jsonDecode(raw) as Map);
+  }
+
   Future<String> deleteFile(String path) async {
     return await _interface.deleteFile(path);
   }

@@ -1,3 +1,7 @@
+import 'common/connection_operation.dart';
+import 'providers/tool.dart';
+import 'common/node_choices.dart';
+import 'widgets/nodeunion_glass.dart';
 import 'package:jichanglianmeng/plugins/service.dart';
 import 'common/proxy.dart';
 import 'dart:async';
@@ -24,6 +28,9 @@ class AppController {
   bool isAttach = false;
   bool _connectionBusy = false;
   bool isSwitchingProfile = false;
+  Future<void> _nodeSelection = Future.value();
+  bool _choosingNode = false;
+  bool _changingMode = false;
   Future<void> _profileQueue = Future.value();
 
   Future<T> serializeProfiles<T>(Future<T> Function() work) {
@@ -61,6 +68,7 @@ class AppController {
 extension InitControllerExt on AppController {
   Future<void> _init() async {
     FlutterError.onError = (details) {
+      NodeUnionGlass.handleRenderingError(details.exception, details.stack);
       commonPrint.log(
         'exception: ${details.exception} stack: ${details.stack}',
         logLevel: LogLevel.warning,
@@ -78,9 +86,9 @@ extension InitControllerExt on AppController {
     await _handleFailedPreference();
     toolRuntime.enter();
     try {
-      await _connectCore();
-      await _initCore();
-      await _initStatus();
+      await _connectCore().timeout(const Duration(seconds: 30));
+      await _initCore().timeout(const Duration(seconds: 30));
+      await _initStatus().timeout(const Duration(seconds: 60));
     } catch (error) {
       toolRuntime.phase.value = ConnectionPhase.failed;
       toolRuntime.failure.value = toolText('coreFailed');
@@ -450,6 +458,85 @@ extension LogsControllerExt on AppController {
 }
 
 extension ProxiesControllerExt on AppController {
+  Future<void> chooseNode(
+    NodeChoice choice, {
+    required int profileId,
+    required Mode mode,
+  }) async {
+    if (_choosingNode || isSwitchingProfile || _connectionBusy)
+      throw StateError(toolText('preparing'));
+    final id = profileId;
+    final gate = Completer<void>();
+    _choosingNode = true;
+    try {
+      await serializeProfiles(() async {
+        bool current() =>
+            id == _ref.read(currentProfileIdProvider) &&
+            mode == _ref.read(patchClashConfigProvider).mode &&
+            !isSwitchingProfile;
+        if (!current() || !coreController.isCompleted)
+          throw StateError(toolText('coreFailed'));
+        _nodeSelection = gate.future;
+        final profile = _ref.read(currentProfileProvider);
+        if (profile == null) return;
+        final before = {
+          for (final g in groups)
+            g.name: g.type.isComputedSelected
+                ? profile.selectedMap[g.name] ?? ''
+                : g.now ?? profile.selectedMap[g.name] ?? '',
+        };
+        await applyNodePath(
+          path: choice.path,
+          previous: before,
+          isCurrent: current,
+          confirm: () async {
+            final selected = {
+              ...profile.selectedMap,
+              for (final step in choice.path) step.group: step.target,
+            };
+            final fresh = await coreController.getProxiesGroups(
+              sortType: _ref.read(proxiesStyleSettingProvider).sortType,
+              delayMap: _ref.read(delayDataSourceProvider),
+              selectedMap: selected,
+              defaultTestUrl: _ref.read(appSettingProvider).testUrl,
+            );
+            if (!current() ||
+                fresh.isEmpty ||
+                choice.path.any(
+                  (step) =>
+                      step.target.isNotEmpty &&
+                      fresh
+                              .where((g) => g.name == step.group)
+                              .firstOrNull
+                              ?.now !=
+                          step.target,
+                )) {
+              throw StateError('Node selection was not applied');
+            }
+            await _ref
+                .read(profilesProvider.notifier)
+                .putConfirmed(profile.copyWith(selectedMap: selected));
+          },
+          apply: (step) async {
+            final result = await coreController.changeProxy(
+              ChangeProxyParams(groupName: step.group, proxyName: step.target),
+            );
+            if (result.isNotEmpty) throw StateError('Node selection failed');
+          },
+        );
+        await updateGroups();
+        if (_ref.read(appSettingProvider).closeConnections)
+          coreController.closeConnections();
+        else
+          coreController.resetConnections();
+        addCheckIp();
+      });
+    } finally {
+      _choosingNode = false;
+      gate.complete();
+    }
+  }
+
   void updateGroupsDebounce([Duration? duration]) {
     debouncer.call(FunctionTag.updateGroups, updateGroups, duration: duration);
   }
@@ -464,10 +551,10 @@ extension ProxiesControllerExt on AppController {
     }, args: [groupName, proxyName]);
   }
 
-  Future<void> updateGroups() async {
+  Future<void> updateGroups({ConnectionOperation? operation}) async {
     try {
       commonPrint.log('updateGroups');
-      _ref.read(groupsProvider.notifier).value = await retry(
+      final groups = await retry(
         task: () async {
           final sortType = _ref.read(
             proxiesStyleSettingProvider.select((state) => state.sortType),
@@ -488,7 +575,10 @@ extension ProxiesControllerExt on AppController {
         },
         retryIf: (res) => res.isEmpty,
       );
+      operation?.check();
+      _ref.read(groupsProvider.notifier).value = groups;
     } catch (e) {
+      if (operation != null && !operation.active) rethrow;
       commonPrint.log('updateGroups error: $e');
       _ref.read(groupsProvider.notifier).value = [];
     }
@@ -549,9 +639,10 @@ extension ProxiesControllerExt on AppController {
     _ref.read(providersProvider.notifier).setProvider(provider);
   }
 
-  Future<void> updateProviders() async {
-    _ref.read(providersProvider.notifier).value = await coreController
-        .getExternalProviders();
+  Future<void> updateProviders({ConnectionOperation? operation}) async {
+    final providers = await coreController.getExternalProviders();
+    operation?.check();
+    _ref.read(providersProvider.notifier).value = providers;
   }
 
   Future<String> updateProvider(
@@ -594,65 +685,162 @@ extension SetupControllerExt on AppController {
   Future<bool> updateStatus(bool start, {bool isInit = false}) async {
     if (_connectionBusy ||
         isSwitchingProfile ||
-        (!isInit && (toolRuntime.transitioning || toolRuntime.busy.value > 0)))
+        (!isInit &&
+            (toolRuntime.transitioning || toolRuntime.busy.value > 0))) {
       return false;
+    }
+    if (toolRuntime.recoveryRequired) start = false;
     _connectionBusy = true;
+    final operation = ConnectionOperation();
+    toolRuntime.operation = operation;
     toolRuntime.enter();
     toolRuntime.failure.value = null;
     toolRuntime.phase.value = start
         ? ConnectionPhase.preparing
         : ConnectionPhase.disconnecting;
+    operation.deadline(
+      start ? 'preparing' : 'disconnecting',
+      Duration(seconds: start ? 60 : 30),
+    );
     try {
       if (start) {
         if (this.currentProfile == null)
           throw StateError(toolText('emptyHint'));
         if (!coreController.isCompleted) {
-          await _connectCore();
-          await _initCore();
+          await operation.wait(_connectCore());
+          await operation.wait(_initCore());
         }
-        await applyProfile(force: true, propagateErrors: true);
+        await _applyCandidate(this.currentProfile, operation: operation);
+        operation.deadline('connecting', const Duration(seconds: 30));
         toolRuntime.phase.value = ConnectionPhase.connecting;
-        await globalState.handleStart([updateRunTime, updateTraffic], () async {
-          if (system.isDesktop &&
-              _ref.read(networkSettingProvider).systemProxy) {
-            final params = _ref.read(proxyStateProvider);
-            if (await proxy?.startProxy(params.port, params.bassDomain) !=
-                true) {
-              await proxy?.stopProxy();
-              throw StateError(toolText('proxyFailed'));
+        await operation.wait(
+          globalState.handleStart([updateRunTime, updateTraffic], () async {
+            operation.check();
+            if (system.isDesktop &&
+                _ref.read(networkSettingProvider).systemProxy) {
+              final params = _ref.read(proxyStateProvider);
+              final started = await operation.wait(
+                proxy!.startProxy(params.port, params.bassDomain),
+              );
+              if (started != true) throw StateError(toolText('proxyFailed'));
             }
-          }
-        });
+          }, operation),
+        );
+        operation.check();
         toolRuntime.phase.value = ConnectionPhase.connected;
       } else {
-        if (system.isDesktop &&
-            _ref.read(networkSettingProvider).systemProxy &&
-            await proxy?.stopProxy() != true)
-          throw StateError(toolText('proxyFailed'));
-        await globalState.handleStop();
-        coreController.resetTraffic();
-        _ref.read(trafficsProvider.notifier).clear();
-        _ref.read(totalTrafficProvider.notifier).value = Traffic();
-        _ref.read(runTimeProvider.notifier).value = null;
+        await operation.wait(_stopConnection());
+        operation.check();
+        _clearConnectionState();
+        toolRuntime.recoveryRequired = false;
         toolRuntime.phase.value = ConnectionPhase.disconnected;
       }
       addCheckIp();
       return true;
     } catch (error, stack) {
-      if (start) {
-        try {
-          await globalState.handleStop();
-        } catch (_) {}
-        _ref.read(runTimeProvider.notifier).value = null;
-      }
-      toolRuntime.phase.value = ConnectionPhase.failed;
-      toolRuntime.failure.value = toolText('startFailed');
-      commonPrint.log('$error\n$stack', logLevel: LogLevel.warning);
-      globalState.showNotifier(toolText('startFailed'));
+      operation.invalidate();
+      final recovered = await _recoverConnection();
+      toolRuntime.recoveryRequired = !recovered;
+      toolRuntime.phase.value = recovered
+          ? ConnectionPhase.disconnected
+          : ConnectionPhase.failed;
+      final message = !recovered
+          ? 'recoveryFailed'
+          : error is TimeoutException
+          ? 'connectionTimeout'
+          : start
+          ? 'startFailed'
+          : 'stopFailed';
+      toolRuntime.failure.value = toolText(message);
+      commonPrint.log(
+        redactDiagnosticText(
+          'Connection #${operation.id} ${operation.stage} '
+          '${operation.elapsed.elapsedMilliseconds}ms: $error\n$stack',
+        ),
+        logLevel: LogLevel.warning,
+      );
+      globalState.showNotifier(toolText(message));
       return false;
     } finally {
+      operation.invalidate();
+      if (identical(toolRuntime.operation, operation))
+        toolRuntime.operation = null;
       _connectionBusy = false;
       toolRuntime.leave();
+    }
+  }
+
+  Future<void> recoverConnectionAfterCrash() async {
+    toolRuntime.operation?.invalidate(StateError('Core disconnected'));
+    if (_connectionBusy) return;
+    toolRuntime.recoveryRequired = true;
+    await updateStatus(false, isInit: true);
+  }
+
+  void _clearConnectionState() {
+    globalState.startTime = null;
+    globalState.stopUpdateTasks();
+    _ref.read(trafficsProvider.notifier).clear();
+    _ref.read(totalTrafficProvider.notifier).value = Traffic();
+    _ref.read(runTimeProvider.notifier).value = null;
+  }
+
+  Future<void> _stopConnection() async {
+    // Always attempt every resource, even when one fails.
+    final results = await Future.wait(
+      [
+        if (system.isDesktop)
+          Future.sync(() async {
+            if (await proxy?.stopProxy() != true)
+              throw StateError('Proxy stop failed');
+          }),
+        globalState.handleStop(),
+      ].map((future) async {
+        try {
+          await future;
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }),
+    );
+    if (results.contains(false)) throw StateError('Connection cleanup failed');
+  }
+
+  Future<bool> _recoverConnection() async {
+    try {
+      await (() async {
+        if (system.isDesktop) {
+          final results = await Future.wait(
+            [
+              coreController.shutdown(false),
+              Future.sync(() async {
+                if (await proxy?.stopProxy() != true)
+                  throw StateError('Proxy stop failed');
+              }),
+            ].map((task) async {
+              try {
+                await task;
+                return true;
+              } catch (_) {
+                return false;
+              }
+            }),
+          );
+          if (results.contains(false)) throw StateError('Recovery incomplete');
+          _ref.read(coreStatusProvider.notifier).value =
+              CoreStatus.disconnected;
+        } else {
+          await _stopConnection();
+          if (await service!.getRunTime() != null)
+            throw StateError('Service still running');
+        }
+      })().timeout(const Duration(seconds: 10));
+      _clearConnectionState();
+      return true;
+    } catch (_) {
+      globalState.stopUpdateTasks();
+      return false;
     }
   }
 
@@ -704,14 +892,44 @@ extension SetupControllerExt on AppController {
     }, args: [silence, force]);
   }
 
-  void changeMode(Mode mode) {
-    _ref
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(mode: mode));
-    if (mode == Mode.global) {
-      updateCurrentGroupName(GroupName.GLOBAL.name);
+  Future<void> changeMode(Mode requested) async {
+    if (_choosingNode || _changingMode || isSwitchingProfile || _connectionBusy)
+      return;
+    _changingMode = true;
+    final mode = userMode(requested);
+    final previous = _ref.read(patchClashConfigProvider).mode;
+    try {
+      final profile = _ref.read(currentProfileProvider);
+      if (mode == Mode.global && profile != null) {
+        final config = await getProfileWithId(profile.id);
+        final actual = buildNodeChoices(
+          groups: groups,
+          mode: previous,
+          preferred: profile.currentGroupName,
+          finalTarget: defaultExit(config['rules'] as List? ?? []),
+          selected: profile.selectedMap,
+        ).actualNode;
+        final choice = globalModeChoice(
+          groups: groups,
+          selected: profile.selectedMap,
+          preferredActual: actual,
+        );
+        if (choice != null)
+          await chooseNode(choice, profileId: profile.id, mode: previous);
+        if (_ref.read(currentProfileIdProvider) != profile.id ||
+            isSwitchingProfile)
+          return;
+      }
+      _ref
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith(mode: mode));
+      if (mode == Mode.global) updateCurrentGroupName(GroupName.GLOBAL.name);
+      addCheckIp();
+    } catch (_) {
+      globalState.showNotifier(toolText('nodeFailed'));
+    } finally {
+      _changingMode = false;
     }
-    addCheckIp();
   }
 
   void autoApplyProfile() {
@@ -827,71 +1045,124 @@ extension SetupControllerExt on AppController {
   Future<void> _applyCandidate(
     Profile? profile, {
     bool changeSelection = false,
+    ConnectionOperation? operation,
   }) async {
-    toolRuntime.enter();
+    Future<T> wait<T>(Future<T> future) => operation?.wait(future) ?? future;
+    await wait(_nodeSelection);
     final oldId = _ref.read(currentProfileIdProvider);
     final oldSetup = globalState.lastSetupState;
     final oldParams = globalState.lastSetupParams;
     final oldVpn = globalState.lastVpnState;
-    final configFile = File(await appPath.configFilePath);
-    final oldBytes = await configFile.exists()
-        ? await configFile.readAsBytes()
+    final configFile = File(await wait(appPath.configFilePath));
+    final oldBytes = await wait(configFile.exists())
+        ? await wait(configFile.readAsBytes())
         : null;
     var replaced = false;
     ProviderSubscription<AsyncValue<SetupState>>? setupSubscription;
+    toolRuntime.enter();
     isSwitchingProfile = true;
     try {
       if (!coreController.isCompleted) {
-        await _connectCore();
-        await _initCore();
+        await wait(_connectCore());
+        await wait(_initCore());
       }
-      final updated = await profile?.checkAndUpdateAndCopy();
-      final candidate = updated ?? profile;
+      final updated = await wait(
+        Future.sync(() => profile?.checkAndUpdateAndCopy()),
+      );
+      var candidate = updated ?? profile;
       final patch = _ref.read(patchClashConfigProvider);
-      await _requestAdmin(patch.tun.enable);
+      await wait(_requestAdmin(patch.tun.enable));
       final realPatch = patch.copyWith.tun(
         enable: _ref.read(realTunEnableProvider),
       );
       final candidateSetup = setupStateProvider(candidate?.id);
       setupSubscription = _ref.listenManual(candidateSetup, (_, _) {});
-      final setup = (await _ref.read(candidateSetup.future)).copyWith(
+      final setup = (await wait(_ref.read(candidateSetup.future))).copyWith(
         profileLastUpdateDate:
             candidate?.lastUpdateDate?.millisecondsSinceEpoch,
       );
-      final config = await getProfile(
-        setupState: setup,
-        patchConfig: realPatch,
+      final config = await wait(
+        getProfile(setupState: setup, patchConfig: realPatch),
       );
-      final yaml = await encodeYamlTask(config);
-      final validation = await coreController.validateConfigWithData(yaml);
+      final yaml = await wait(encodeYamlTask(config));
+      final validation = await wait(
+        coreController.validateConfigWithData(yaml),
+      );
       if (validation.isNotEmpty) throw StateError(validation);
-      final params = setupParams.copyWith(
+      var params = setupParams.copyWith(
         selectedMap: candidate?.selectedMap ?? {},
       );
-      await configFile.safeWriteAsString(yaml);
+      await wait(configFile.safeWriteAsString(yaml));
       replaced = true;
-      final message = await coreController.setupConfig(
-        setupState: setup,
-        params: params,
+      final message = await wait(
+        coreController.setupConfig(setupState: setup, params: params),
       );
       if (message.isNotEmpty) throw StateError(message);
+      if (realPatch.mode == Mode.global && candidate != null) {
+        final fresh = await wait(
+          coreController.getProxiesGroups(
+            sortType: _ref.read(proxiesStyleSettingProvider).sortType,
+            delayMap: _ref.read(delayDataSourceProvider),
+            selectedMap: candidate.selectedMap,
+            defaultTestUrl: _ref.read(appSettingProvider).testUrl,
+          ),
+        );
+        final actual = buildNodeChoices(
+          groups: fresh,
+          mode: Mode.rule,
+          preferred: candidate.currentGroupName,
+          finalTarget: defaultExit(config['rules'] as List? ?? []),
+          selected: candidate.selectedMap,
+        ).actualNode;
+        final choice = globalModeChoice(
+          groups: fresh,
+          selected: candidate.selectedMap,
+          preferredActual: actual,
+        );
+        if (choice != null) {
+          for (final step in choice.path.reversed) {
+            final error = await wait(
+              Future.sync(
+                () => coreController.changeProxy(
+                  ChangeProxyParams(
+                    groupName: step.group,
+                    proxyName: step.target,
+                  ),
+                ),
+              ),
+            );
+            if (error.isNotEmpty)
+              throw StateError('Global proxy could not be selected');
+          }
+          final selected = {
+            ...candidate.selectedMap,
+            for (final step in choice.path) step.group: step.target,
+          };
+          candidate = candidate.copyWith(selectedMap: selected);
+          params = params.copyWith(selectedMap: selected);
+        }
+      }
       if (candidate != null)
         _ref.read(profilesProvider.notifier).put(candidate);
       if (changeSelection)
         _ref.read(currentProfileIdProvider.notifier).value = candidate?.id;
       if (system.isAndroid) {
-        final result = await service?.syncState(this.sharedState);
-        if (result != null && result.isNotEmpty) throw StateError(result);
-        await preferences.saveShareState(this.sharedState);
+        final result = await wait(
+          Future.sync(() => service!.syncState(this.sharedState)),
+        );
+        if (result.isNotEmpty) throw StateError(result);
+        await wait(preferences.saveShareState(this.sharedState));
         globalState.lastVpnState = _ref.read(vpnStateProvider);
       }
       globalState.lastSetupState = setup;
       globalState.lastSetupParams = params;
       _ref.read(delayDataSourceProvider.notifier).value = {};
-      await updateGroups();
-      await updateProviders();
+      await wait(updateGroups(operation: operation));
+      await wait(updateProviders(operation: operation));
+      _ref.read(appliedNodeConfigProvider.notifier).publish(candidate?.id);
       addCheckIp();
     } catch (error, stack) {
+      if (operation != null && !operation.active) rethrow;
       _ref.read(currentProfileIdProvider.notifier).value = oldId;
       globalState.lastSetupState = oldSetup;
       globalState.lastSetupParams = oldParams;
@@ -901,20 +1172,28 @@ extension SetupControllerExt on AppController {
           if (oldBytes != null) {
             await configFile.safeWriteAsBytes(oldBytes);
             if (oldSetup != null && oldParams != null) {
-              final restore = await coreController.setupConfig(
-                setupState: oldSetup,
-                params: oldParams,
+              final restore = await wait(
+                coreController.setupConfig(
+                  setupState: oldSetup,
+                  params: oldParams,
+                ),
               );
               if (restore.isNotEmpty) throw StateError(restore);
-              if (system.isAndroid) await service?.syncState(this.sharedState);
-              await updateGroups();
-              await updateProviders();
+              if (system.isAndroid)
+                await wait(
+                  Future.sync(() => service!.syncState(this.sharedState)),
+                );
+              await wait(updateGroups(operation: operation));
+              await wait(updateProviders(operation: operation));
+              _ref.read(appliedNodeConfigProvider.notifier).publish(oldId);
             }
           } else {
             await configFile.safeDelete();
             await coreController.stopListener();
           }
         } catch (restoreError) {
+          if (operation != null && !operation.active) rethrow;
+          _ref.read(appliedNodeConfigProvider.notifier).publish(null);
           toolRuntime.phase.value = ConnectionPhase.failed;
           commonPrint.log(
             'Configuration restoration failed: $restoreError',
@@ -1089,22 +1368,21 @@ extension SystemControllerExt on AppController {
 
   void initLink() {
     linkManager.initAppLinksListen((url) async {
+      final host = Uri.tryParse(url)?.host ?? '';
+      final parts = toolText('confirmSubscription').split('{host}');
       final res = await globalState.showMessage(
-        title: '${appLocalizations.add}${appLocalizations.profile}',
+        title: toolText('import'),
         message: TextSpan(
           children: [
-            TextSpan(text: appLocalizations.doYouWantToPass),
+            TextSpan(text: parts.first),
             TextSpan(
-              text: ' ${Uri.tryParse(url)?.host ?? toolText('import')} ',
+              text: host,
               style: TextStyle(
                 color: _context.colorScheme.primary,
-                decoration: TextDecoration.underline,
-                decorationColor: _context.colorScheme.primary,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            TextSpan(
-              text: '${appLocalizations.create}${appLocalizations.profile}',
-            ),
+            TextSpan(text: parts.last),
           ],
         ),
       );
@@ -1290,14 +1568,8 @@ extension CommonControllerExt on AppController {
   }
 
   void updateMode() {
-    _ref.read(patchClashConfigProvider.notifier).update((state) {
-      final index = Mode.values.indexWhere((item) => item == state.mode);
-      if (index == -1) {
-        return null;
-      }
-      final nextIndex = index + 1 > Mode.values.length - 1 ? 0 : index + 1;
-      return state.copyWith(mode: Mode.values[nextIndex]);
-    });
+    final current = userMode(_ref.read(patchClashConfigProvider).mode);
+    changeMode(userModes[(userModes.indexOf(current) + 1) % userModes.length]);
   }
 
   void updateRunTime() {
@@ -1312,13 +1584,16 @@ extension CommonControllerExt on AppController {
   }
 
   Future<void> updateTraffic() async {
+    final generation = globalState.updateGeneration;
     final onlyStatisticsProxy = _ref.read(
       appSettingProvider.select((state) => state.onlyStatisticsProxy),
     );
     final traffic = await coreController.getTraffic(onlyStatisticsProxy);
+    if (generation != globalState.updateGeneration) return;
     _ref.read(trafficsProvider.notifier).addTraffic(traffic);
-    _ref.read(totalTrafficProvider.notifier).value = await coreController
-        .getTotalTraffic(onlyStatisticsProxy);
+    final total = await coreController.getTotalTraffic(onlyStatisticsProxy);
+    if (generation != globalState.updateGeneration) return;
+    _ref.read(totalTrafficProvider.notifier).value = total;
   }
 
   Future<T?> loadingRun<T>(

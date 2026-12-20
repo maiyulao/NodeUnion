@@ -1,3 +1,4 @@
+import '../config/rules.dart';
 import 'package:jichanglianmeng/providers/tool.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/enum/enum.dart';
@@ -13,14 +14,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'setting.dart';
 import 'tab.dart';
 
-class ProxiesView extends ConsumerStatefulWidget {
-  const ProxiesView({super.key});
+class AdvancedProxiesView extends ConsumerStatefulWidget {
+  const AdvancedProxiesView({super.key});
 
   @override
-  ConsumerState<ProxiesView> createState() => _ProxiesViewState();
+  ConsumerState<AdvancedProxiesView> createState() => _ProxiesViewState();
 }
 
-class _ProxiesViewState extends ConsumerState<ProxiesView> {
+class _ProxiesViewState extends ConsumerState<AdvancedProxiesView> {
   final GlobalKey<CommonScaffoldState> _scaffoldKey = GlobalKey();
   final GlobalKey<ProxiesTabViewState> _proxiesTabKey = GlobalKey();
   bool _hasProviders = false;
@@ -28,6 +29,11 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
 
   List<Widget> _buildActions() {
     return [
+      IconButton(
+        tooltip: appLocalizations.addedRules,
+        icon: const Icon(Icons.rule_rounded),
+        onPressed: () => BaseNavigator.push(context, const AddedRulesView()),
+      ),
       if (_isTab)
         IconButton(
           onPressed: () {
@@ -145,7 +151,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       resizeToAvoidBottomInset: false,
       floatingActionButton: _buildFAB(),
       actions: _buildActions(),
-      title: toolText('nodes'),
+      title: toolText('proxyRules'),
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

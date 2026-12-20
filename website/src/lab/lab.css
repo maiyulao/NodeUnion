@@ -121,3 +121,11 @@
     margin-top: 24px;
   }
 }
+.upload {
+  padding: 20px;
+  border: 1px dashed var(--blue);
+  border-radius: 18px;
+}
+.lab .bench a {
+  color: var(--blue);
+}

@@ -1,0 +1,124 @@
+---
+import { tag, files } from "../release.json";
+const { l } = Astro.props;
+const state = [
+  "Matches|与发行文件一致|一致|Совпадение",
+  "Hash mismatch. Do not install.|摘要不一致，请勿安装。|不一致。インストールを中止してください。|Хеш отличается. Не устанавливайте файл.",
+  "Unknown file or version|未知文件或版本|不明なファイルまたはバージョン|Неизвестный файл или версия",
+  "Could not read the file. Try the commands below.|无法读取文件，请用下方命令复核。|読み取れません。下のコマンドをお試しください。|Ошибка чтения. Попробуйте команды ниже.",
+  "Cancelled|已取消|中止しました|Отменено",
+].map(l);
+---
+
+<div
+  id="digest"
+  data-labels={JSON.stringify(state)}
+  data-manifest={JSON.stringify(
+    files.map(({ name, hash }) => ({ name, hash })),
+  )}
+>
+  <div hidden class="upload">
+    <label>
+      {l(
+        "Choose a file or drop it here|选择文件或拖放到此处|ファイルを選択またはドロップ|Выберите или перетащите файл",
+      )}
+      <input type="file" />
+    </label>
+    <button type="button" hidden>
+      {l("Cancel|取消|中止|Отмена")}
+    </button>
+  </div>
+  <p role="status"></p>
+  <div hidden class="hex">
+    <strong>SHA-256</strong>
+    <pre></pre>
+  </div>
+  <p>
+    {tag} ·{" "}
+    {l(
+      "A match means the bytes agree with the current release list, not a guarantee of safety. A known filename with a different hash is flagged. Compare older versions with their own release.|与当前发行清单逐字节摘要比对。文件名相同但摘要不同会警告。匹配不能保证文件安全，旧版本请查对应发行记录。|現行版とハッシュを照合。同名で値が違う場合は警告します。一致は安全性を保証しません。旧版は該当リリースで確認します。|Сверка с текущим выпуском. При совпадении имени и разных хешах появится предупреждение. Совпадение не гарантирует безопасность. Для старой версии откройте её выпуск。",
+    )}
+  </p>
+  <a href="https://github.com/maiyulao/NodeUnion/releases">
+    GitHub · SHA256SUMS ↗
+  </a>
+  <h2>
+    {l(
+      "Check offline · replace FILE|离线校验 · 替换 FILE 为文件路径|オフライン照合 · FILE をパスに変更|Локально · замените FILE путём",
+    )}
+  </h2>
+  {[
+    'Get-FileHash -LiteralPath "FILE" -Algorithm SHA256',
+    'shasum -a 256 "FILE"',
+    'sha256sum "FILE"',
+  ].map((v, i) => (
+    <div>
+      <strong>{["PowerShell", "macOS", "Linux"][i]}</strong>
+      <pre>{v}</pre>
+    </div>
+  ))}
+</div>
+<script>
+  import DigestWorker from "./digest.js?worker&inline";
+  const box = document.querySelector("#digest");
+  if (box) {
+    const labels = JSON.parse(box.dataset.labels),
+      list = JSON.parse(box.dataset.manifest);
+    const zone = box.querySelector(".upload"),
+      input = zone.querySelector("input"),
+      cancel = zone.querySelector("button"),
+      status = box.querySelector("[role=status]"),
+      hex = box.querySelector(".hex");
+    let worker;
+    function stop(msg) {
+      worker?.terminate();
+      worker = null;
+      cancel.hidden = true;
+      status.textContent = msg;
+    }
+    function read(file) {
+      if (!file) return;
+      stop("0%");
+      hex.hidden = true;
+      hex.querySelector("pre").textContent = "";
+      input.value = "";
+      try {
+        const current = (worker = new DigestWorker());
+        cancel.hidden = false;
+        current.onerror = () => {
+          if (current === worker) stop(labels[3]);
+        };
+        current.onmessage = ({ data }) => {
+          if (current !== worker) return;
+          if (data.failed) return stop(labels[3]);
+          if (!data.digest) {
+            status.textContent = data.percent + "%";
+            return;
+          }
+          const known = list.find((f) => f.name === file.name),
+            match = list.find((f) => f.hash === data.digest);
+          hex.hidden = false;
+          hex.querySelector("pre").textContent = data.digest;
+          stop(
+            known && known.hash !== data.digest
+              ? labels[1]
+              : match
+                ? labels[0] + " · " + match.name
+                : labels[2],
+          );
+        };
+        current.postMessage(file);
+      } catch {
+        stop(labels[3]);
+      }
+    }
+    cancel.onclick = () => stop(labels[4]);
+    input.onchange = () => read(input.files[0]);
+    zone.ondragover = (e) => e.preventDefault();
+    zone.ondrop = (e) => {
+      e.preventDefault();
+      read(e.dataTransfer.files[0]);
+    };
+    zone.hidden = false;
+  }
+</script>

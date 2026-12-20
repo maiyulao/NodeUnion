@@ -17,6 +17,14 @@ export const toolbox = {
     example: "7890 → http://127.0.0.1:7890",
     guides: ["git", "wsl", "docker", "port", "tun", "lan"],
   },
+  "file-check": {
+    title:
+      "SHA-256 file checker|文件 SHA-256 在线校验|ファイルの SHA-256 照合|Проверка SHA-256 файла",
+    summary:
+      "Hash any local file and compare your APK, ZIP or installer with the official NodeUnion release.|本地计算任意文件的摘要，自动比对 NodeUnion 官方 APK、ZIP 和安装包。|端末上でハッシュを計算し、APK や ZIP を NodeUnion 公式配布版と照合します。|Вычислите хеш локального файла и сравните APK, ZIP или установщик с выпуском NodeUnion.",
+    example: "APK / ZIP / DMG → SHA-256",
+    guides: ["abi", "fuse", "download", "android", "windows", "macos", "linux"],
+  },
 };
 export const toolPaths = [
   "tools",

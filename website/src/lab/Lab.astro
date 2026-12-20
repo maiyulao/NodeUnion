@@ -11,6 +11,7 @@ import {
 } from "@lucide/astro";
 import { hub, toolbox } from "./catalog.js";
 import { topics } from "../help/index.js";
+import Check from "./Check.astro";
 import Command from "./Command.astro";
 import "./lab.css";
 const { l, id, href, book } = Astro.props;
@@ -42,7 +43,10 @@ const guides = id ? item.guides.filter((k) => topics[k]) : [];
   </div>
   {id ? (
     <div class="lesson">
-      <div class="bench">{id === "proxy-command" && <Command {l} />}</div>
+      <div class="bench">
+        {id === "file-check" && <Check {l} />}
+        {id === "proxy-command" && <Command {l} />}
+      </div>
       <aside class="rail">
         <h2>{book.labels[3]}</h2>
         {guides.map((k) => (

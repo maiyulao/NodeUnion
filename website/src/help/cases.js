@@ -37,6 +37,52 @@ export const cases = {
       "uname -m\ncat /etc/os-release\napt-cache policy libfuse2 libfuse2t64",
     ref: "https://docs.appimage.org/user-guide/troubleshooting/fuse.html",
   },
+  abi: {
+    slug: "android-apk-incompatible",
+    platform: "android",
+    next: ["gallery", "permission"],
+    sample:
+      "adb shell getprop ro.product.cpu.abilist\narm64-v8a,armeabi-v7a → arm64-v8a\nx86_64 → x86_64",
+    ref: "https://developer.android.com/ndk/guides/abis",
+  },
+  npm: {
+    slug: "npm-proxy-refused",
+    platform: "desktop",
+    next: ["git", "port"],
+    sample:
+      "npm config get https-proxy\nnpm config get proxy\nnpm config get registry\nnpm ping",
+    ref: "https://docs.npmjs.com/cli/v11/configuring-npm/npmrc/",
+  },
+  pip: {
+    slug: "pip-proxy-error",
+    platform: "desktop",
+    next: ["port", "git"],
+    sample:
+      "python -m pip --version\npython -m pip config debug\npython -m pip index versions pip",
+    ref: "https://pip.pypa.io/en/stable/topics/configuration/",
+  },
+  vscode: {
+    slug: "vscode-extension-proxy",
+    platform: "desktop",
+    next: ["wsl", "git"],
+    sample:
+      "Marketplace → *.vsassets.io\nLocal ↔ Remote SSH / WSL\nHelp → Toggle Developer Tools → Network",
+    ref: "https://code.visualstudio.com/docs/setup/network",
+  },
+  firefox: {
+    slug: "firefox-proxy-settings",
+    platform: "desktop",
+    next: ["tun", "dns"],
+    sample: "System ↔ Manual ↔ PAC\nSOCKS v5 · 127.0.0.1 · 7890",
+    ref: "https://support.mozilla.org/en-US/kb/connection-settings-firefox",
+  },
+  telegram: {
+    slug: "telegram-desktop-socks5",
+    platform: "desktop",
+    next: ["port", "tun"],
+    sample: "SOCKS5\nServer · 127.0.0.1\nPort · 7890",
+    ref: "https://core.telegram.org/proxy",
+  },
 };
 export const lessons = {
   en: {
@@ -110,6 +156,90 @@ export const lessons = {
         "Launch from a terminal. If the library error disappears but a window still does not open, record the next error separately.",
       undo: "Undo file permission changes if needed. Leave shared system libraries in place.",
     },
+    abi: {
+      title: "Which APK fits my Android device? ARM64, ARMv7 or x86_64",
+      summary:
+        "The chip may be 64-bit while Android only runs 32-bit apps. Use the OS ABI list.",
+      menu: "Android → ABI → APK",
+      steps: [
+        "Look for supported ABIs in your device specifications. If you already use authorized ADB, read the list with the example command.",
+        "Pick the first listed ABI with a matching download. For armeabi-v7a alone use ARMv7. If none match, stop.",
+        "Compare the file hash. If updating an existing install, check version and signing source before changing anything.",
+      ],
+      verify:
+        "INSTALL_FAILED_NO_MATCHING_ABIS points to architecture. UPDATE_INCOMPATIBLE calls for checking the installed package and signer.",
+      undo: "Keep the current app and its data. Discard the wrong APK. Never uninstall just to test a guess.",
+    },
+    npm: {
+      title: "npm install fails with ECONNREFUSED 127.0.0.1",
+      summary:
+        "Compare npm inside and outside the project before deleting user settings.",
+      menu: "npm → .npmrc → registry",
+      steps: [
+        "Run the first three checks in both folders. Keep proxy credentials private. Never share .npmrc tokens.",
+        "If only the project points at an old port, inspect its .npmrc. Otherwise check user config, npm_config_proxy and HTTPS_PROXY.",
+        "Back up the affected file. Correct just the stale endpoint, then ping the configured registry without installing packages.",
+      ],
+      verify:
+        "PONG confirms a registry response, not every package download. A 401 points to authentication.",
+      undo: "Restore the saved entry if needed. Keep the project registry and tokens unchanged.",
+    },
+    pip: {
+      title: "pip ProxyError inside a Python virtual environment",
+      summary:
+        "A working system Python does not rule out an old proxy in the active environment.",
+      menu: "Python → venv → pip",
+      steps: [
+        "Activate the environment. Check that the first command points inside it. Use python3 if that is your interpreter.",
+        "Inspect debug output locally for site config, PIP_PROXY and index URLs. Redact credentials. Also check HTTPS_PROXY.",
+        "Correct the stale port at the identified source and query versions on your approved index. Leave TLS verification enabled.",
+      ],
+      verify:
+        "A version list confirms index access. CERTIFICATE_VERIFY_FAILED needs a trust-chain check, not more port changes.",
+      undo: "Restore the previous value or close the temporary shell. Do not overwrite other environments.",
+    },
+    vscode: {
+      title: "VS Code can search extensions but cannot download them",
+      summary:
+        "Search metadata and the extension archive can come from different hosts.",
+      menu: "VS Code → Extensions → Output",
+      steps: [
+        "Note the extension ID and target. Compare the same extension in a local window and the remote workspace.",
+        "Inspect the failed host and status in Network or Output. Keep signed URLs private. A working integrated terminal only tests its own environment.",
+        "Check system proxy for the local window. For a remote-only failure confirm which host downloads the archive before changing its settings.",
+      ],
+      verify:
+        "A working search and a failed asset request narrow the problem to the download path. Check policy for 403.",
+      undo: "Undo temporary workspace settings. Keep certificate checks on and remove only the test extension if installed.",
+    },
+    firefox: {
+      title: "Firefox ignores the system proxy",
+      summary:
+        "Firefox can use a manual proxy, an automatic script or a separate exception list.",
+      menu: "Firefox → Settings → Network Settings",
+      steps: [
+        "Open Settings and search for proxy. Note the selected mode, exceptions and any extension controlling it.",
+        "Compare the same address using system settings and the original mode. Leave managed settings intact.",
+        "For an isolated test use SOCKS v5 on the same machine with the actual mixed port. Check whether the host is excluded.",
+      ],
+      verify:
+        "If only system mode works, inspect the saved manual port or PAC result. A single failing domain may be an exception.",
+      undo: "Restore the original mode and exclusions, then reload the page.",
+    },
+    telegram: {
+      title: "Set up a local SOCKS5 proxy in Telegram Desktop",
+      summary:
+        "Use the mixed port on the same computer. A phone has a different loopback address.",
+      menu: "Telegram Desktop → Advanced → Connection Type",
+      steps: [
+        "Connect NodeUnion first. Note its mixed port and the original Telegram connection type under Settings → Advanced.",
+        "Add SOCKS5, not MTProto. Enter the bare server address and your port separately. Use credentials only if the listener requires them.",
+        "Check the proxy status and refresh a channel. Compare with the matching connection in NodeUnion.",
+      ],
+      verify:
+        "If the listener stops, a fixed local proxy can leave Telegram connecting. Check that both apps are running.",
+      undo: "Restore the previous connection type before closing NodeUnion.",
+    },
   },
   "zh-CN": {
     git: {
@@ -179,6 +309,85 @@ export const lessons = {
       verify: "在终端启动。缺库提示消失却没有窗口时，单独记录下一条错误。",
       undo: "可撤销文件执行权限，保留系统共享库。",
     },
+    abi: {
+      title: "Android 提示 APK 不兼容，arm64-v8a 和 v7a 怎么选",
+      summary:
+        "64 位芯片也可能运行只支持 32 位应用的系统。以 Android 实际支持的 ABI 为准。",
+      menu: "Android → ABI → APK",
+      steps: [
+        "先查设备规格中的系统 ABI。已经使用授权 ADB 时，可用示例命令查看系统列表。",
+        "按列表顺序选第一个有对应下载的架构。只有 armeabi-v7a 时选 ARMv7。没有匹配项就停止。",
+        "校验下载摘要。覆盖安装前先核实版本和签名来源，避免误删已有数据。",
+      ],
+      verify:
+        "NO_MATCHING_ABIS 指向架构问题，UPDATE_INCOMPATIBLE 则应核对已有包和签名。",
+      undo: "保留原应用和数据，删除下载错误的 APK。不要为了试错卸载应用。",
+    },
+    npm: {
+      title: "npm install 报 ECONNREFUSED 127.0.0.1",
+      summary: "先对比项目内外的 npm 设置，定位是项目覆盖还是全局遗留。",
+      menu: "npm → .npmrc → registry",
+      steps: [
+        "在项目目录和空目录分别执行前三条。代理值可能含密码，不要分享 .npmrc 令牌。",
+        "只有项目指向旧端口时检查项目 .npmrc。两处相同再看用户配置、npm_config_proxy 和 HTTPS_PROXY。",
+        "备份后只改过期地址，用 npm ping 测试当前仓库，无需安装依赖。",
+      ],
+      verify: "PONG 表示仓库有回应，不能证明所有包可下载。401 需核对认证。",
+      undo: "必要时恢复备份项，保留原 registry 和令牌。",
+    },
+    pip: {
+      title: "Python 虚拟环境里 pip 报 ProxyError",
+      summary: "系统 Python 正常，虚拟环境可能仍保留旧的代理端口。",
+      menu: "Python → venv → pip",
+      steps: [
+        "激活环境，用第一条确认 pip 路径位于其中。解释器为 python3 时相应替换。",
+        "在本机查看 debug 输出中的 site 配置、PIP_PROXY 和索引地址，再看 HTTPS_PROXY。输出可能含凭据。",
+        "修正找到的旧端口，在获准使用的索引查询可用版本，保持 TLS 验证开启。",
+      ],
+      verify:
+        "列出版本说明索引可达。若是 CERTIFICATE_VERIFY_FAILED，应核查证书信任链。",
+      undo: "恢复原值或关闭临时终端，不要覆盖其他虚拟环境。",
+    },
+    vscode: {
+      title: "VS Code 能搜索扩展却下载失败",
+      summary:
+        "搜索结果和扩展文件可能来自不同主机。先辨认请求来自本机还是远程窗口。",
+      menu: "VS Code → Extensions → Output",
+      steps: [
+        "记录扩展 ID 和安装目标，在本地窗口和远程工作区对比同一个扩展。",
+        "在网络面板或输出中看失败主机和状态码，不要转发带签名的网址。集成终端能联网只说明终端环境正常。",
+        "本地窗口先查系统代理。只有远程失败时，先确认实际下载文件的主机，再查该端设置。",
+      ],
+      verify: "搜索正常但资源请求失败，可缩小到下载链路。403 先确认访问策略。",
+      undo: "撤销临时工作区设置，保留证书校验，仅移除本次测试安装的扩展。",
+    },
+    firefox: {
+      title: "Firefox 为什么没有跟随系统代理",
+      summary: "浏览器可能使用手动代理、自动脚本或独立例外列表。",
+      menu: "Firefox → Settings → Network Settings",
+      steps: [
+        "在设置中搜索代理，记录当前模式、例外和接管配置的扩展。",
+        "用同一网址对比系统代理和原模式。受管理的设置保持不变。",
+        "需要单独测试时，在同机用 SOCKS v5 和实际混合端口，确认目标不在例外列表。",
+      ],
+      verify:
+        "仅系统模式可用时查旧端口或 PAC 返回结果。只有个别域名异常时先看例外。",
+      undo: "恢复原模式与例外列表，再刷新页面。",
+    },
+    telegram: {
+      title: "Telegram Desktop 本地 SOCKS5 代理怎么填",
+      summary:
+        "同一台电脑上的 Telegram 可使用混合端口。手机里的 127.0.0.1 指向手机自己。",
+      menu: "Telegram Desktop → Advanced → Connection Type",
+      steps: [
+        "先连接 NodeUnion，记下实际混合端口，再记下 Telegram 设置 → 高级 → 连接类型的原值。",
+        "添加 SOCKS5，别选 MTProto。服务器栏只填地址，不带协议，端口单独填写。仅在本地监听要求认证时填凭据。",
+        "查看代理状态并刷新频道，对照 NodeUnion 中的新连接。",
+      ],
+      verify:
+        "固定本机代理后，若监听停止，Telegram 可能一直连接中。确认两个程序都在运行。",
+      undo: "退出 NodeUnion 前，先将 Telegram 恢复为原连接类型。",
+    },
   },
   ja: {
     git: {
@@ -247,6 +456,86 @@ export const lessons = {
       verify:
         "端末から起動し、ライブラリのエラーが消えても開かない場合は次のエラーを記録します。",
       undo: "必要なら実行権限を戻し、共有ライブラリは残します。",
+    },
+    abi: {
+      title: "Android の APK は arm64-v8a と v7a のどちらを選ぶ？",
+      summary:
+        "64 ビット CPU でも OS が 32 ビットアプリだけに対応する場合があります。",
+      menu: "Android → ABI → APK",
+      steps: [
+        "端末の仕様で対応 ABI を確認。認証済みの ADB 環境があれば例のコマンドを使えます。",
+        "リストの先頭から配布中の ABI を選びます。armeabi-v7a だけなら ARMv7 です。一致しなければ中止します。",
+        "ハッシュを照合します。上書き時は既存版と署名元も確認します。",
+      ],
+      verify:
+        "NO_MATCHING_ABIS は構成の不一致、UPDATE_INCOMPATIBLE は既存パッケージや署名の確認が必要です。",
+      undo: "既存のアプリとデータを残し、誤って取得した APK だけを削除します。",
+    },
+    npm: {
+      title: "npm install が 127.0.0.1 への接続を拒否される",
+      summary: "ECONNREFUSED が特定のプロジェクトだけで起きるか調べます。",
+      menu: "npm → .npmrc → registry",
+      steps: [
+        "プロジェクトと空のフォルダで最初の 3 行を比較。パスワードや .npmrc のトークンは公開しません。",
+        "一方だけ古いポートならプロジェクトの .npmrc、両方ならユーザー設定、npm_config_proxy、HTTPS_PROXY を確認します。",
+        "保存後に古い値だけ直し、インストールせず npm ping を実行します。",
+      ],
+      verify:
+        "PONG はレジストリの応答です。全パッケージの取得は保証しません。401 なら認証を確認します。",
+      undo: "必要なら保存した値に戻し、元の registry とトークンは維持します。",
+    },
+    pip: {
+      title: "Python 仮想環境だけ pip が ProxyError になる",
+      summary: "システム側で動いても仮想環境に古いポートが残ることがあります。",
+      menu: "Python → venv → pip",
+      steps: [
+        "環境を有効化し、最初のコマンドで pip の場所を確認します。必要なら python3 に替えます。",
+        "debug の site 設定、PIP_PROXY、インデックス、HTTPS_PROXY を手元で確認。認証情報は共有しません。",
+        "古いポートだけ直し、許可されたインデックスでバージョンを照会します。TLS 検証は維持します。",
+      ],
+      verify:
+        "一覧が出れば接続できています。CERTIFICATE_VERIFY_FAILED なら証明書の信頼関係を確認します。",
+      undo: "元の値に戻すか一時シェルを閉じます。他の環境は変えません。",
+    },
+    vscode: {
+      title: "VS Code で拡張機能は検索できるのに取得できない",
+      summary: "検索とファイル配信では接続先が異なることがあります。",
+      menu: "VS Code → Extensions → Output",
+      steps: [
+        "拡張 ID とインストール先を控え、ローカルとリモートで同じ拡張を比較します。",
+        "Network または出力で失敗ホストと状態を確認。署名付き URL は公開しません。統合端末の成功は端末だけの結果です。",
+        "ローカルはシステムプロキシを確認。リモートだけ失敗なら実際の取得元を特定してから設定を調べます。",
+      ],
+      verify:
+        "検索成功で配信だけ失敗なら取得経路を調べ、403 はポリシーを確認します。",
+      undo: "一時設定を戻し、証明書検証を保ち、試した拡張だけを削除します。",
+    },
+    firefox: {
+      title: "Firefox がシステムプロキシを使わないとき",
+      summary: "手動設定、自動スクリプト、例外リストを切り分けます。",
+      menu: "Firefox → Settings → Network Settings",
+      steps: [
+        "設定でプロキシを検索し、モード、例外、制御中の拡張機能を記録します。",
+        "同じ URL でシステム設定と元のモードを比較。管理対象の設定は変更しません。",
+        "個別のテストには同じ PC の SOCKS v5 と実際の混合ポートを使い、例外も確認します。",
+      ],
+      verify:
+        "システム設定だけ動くなら手動ポートや PAC の結果を確認。特定のサイトだけなら例外を調べます。",
+      undo: "元のモードと例外に戻して再読み込みします。",
+    },
+    telegram: {
+      title: "Telegram Desktop にローカル SOCKS5 を設定する",
+      summary:
+        "同じ PC の混合ポートを使います。スマホの 127.0.0.1 はスマホ自身を指します。",
+      menu: "Telegram Desktop → Advanced → Connection Type",
+      steps: [
+        "NodeUnion を接続し混合ポートを控えます。Telegram の設定 → 詳細設定で元の接続方式を記録します。",
+        "MTProto ではなく SOCKS5 を追加。サーバーにはアドレスだけを入れ、ポートは別欄に入力します。認証が必要な場合だけ資格情報を使います。",
+        "接続状態とチャンネルの更新を確認し、NodeUnion の接続と照合します。",
+      ],
+      verify:
+        "待受が止まると接続中のままになることがあります。両方の起動を確認します。",
+      undo: "NodeUnion を閉じる前に接続方式を元に戻します。",
     },
   },
   ru: {
@@ -319,6 +608,89 @@ export const lessons = {
       verify:
         "Запустите из терминала. Если сообщение о библиотеке исчезло, но окна нет, запишите следующую ошибку отдельно.",
       undo: "При необходимости верните исходные права файла. Сохраните общие библиотеки.",
+    },
+    abi: {
+      title: "Как выбрать APK для Android между arm64-v8a, v7a и x86_64",
+      summary:
+        "Даже на 64-битном чипе система может запускать лишь 32-битные приложения.",
+      menu: "Android → ABI → APK",
+      steps: [
+        "Проверьте ABI системы в спецификации. Если уже есть авторизованный ADB, используйте команду выше.",
+        "Выберите первый ABI из списка, для которого есть сборка. Если есть только armeabi-v7a, берите ARMv7. Нет совпадений — остановитесь.",
+        "Сверьте хеш. При обновлении уточните версию и источник подписи установленной копии.",
+      ],
+      verify:
+        "NO_MATCHING_ABIS указывает на архитектуру. При UPDATE_INCOMPATIBLE проверьте пакет и подпись.",
+      undo: "Оставьте приложение и данные на месте. Удалите лишь неподходящий APK.",
+    },
+    npm: {
+      title: "Ошибка ECONNREFUSED 127.0.0.1 при npm install",
+      summary:
+        "Сравните настройки внутри проекта и за его пределами до изменения профиля.",
+      menu: "npm → .npmrc → registry",
+      steps: [
+        "Выполните первые три команды в проекте и пустом каталоге. Не публикуйте пароли и токены .npmrc.",
+        "Старый порт только в проекте указывает на его .npmrc. Иначе проверьте профиль, npm_config_proxy и HTTPS_PROXY.",
+        "Сделайте копию, исправьте только старый адрес. npm ping проверит реестр без установки пакетов.",
+      ],
+      verify:
+        "PONG означает ответ реестра, но не доступ ко всем пакетам. При 401 проверьте авторизацию.",
+      undo: "При необходимости верните запись. Сохраните registry и токены.",
+    },
+    pip: {
+      title: "Ошибка ProxyError у pip в виртуальном окружении Python",
+      summary:
+        "В системном Python всё может работать, а в окружении остаться старый порт.",
+      menu: "Python → venv → pip",
+      steps: [
+        "Активируйте окружение. Проверьте путь pip первой командой. При необходимости используйте python3.",
+        "Локально проверьте site, PIP_PROXY, индекс и HTTPS_PROXY. Вывод debug может содержать секреты.",
+        "Исправьте только старый порт. Запросите версии в разрешённом индексе, сохраняя проверку TLS.",
+      ],
+      verify:
+        "Список версий подтверждает доступ. При CERTIFICATE_VERIFY_FAILED проверьте цепочку доверия.",
+      undo: "Верните прежнее значение или закройте временный терминал. Не меняйте другие окружения.",
+    },
+    vscode: {
+      title: "VS Code находит расширение, но не скачивает его",
+      summary: "Поиск и загрузка архива могут обращаться к разным узлам.",
+      menu: "VS Code → Extensions → Output",
+      steps: [
+        "Запишите ID и место установки. Сравните одно расширение в локальном и удалённом окне.",
+        "В Network или Output найдите узел и код ошибки. Скрывайте подписанные URL. Терминал проверяет лишь свою среду.",
+        "Локально проверьте системный прокси. При удалённой ошибке выясните, какая машина получает архив.",
+      ],
+      verify:
+        "Если поиск работает, а запрос файла нет, проверяйте путь загрузки. При 403 уточните политику доступа.",
+      undo: "Отмените временные настройки проекта. Сохраните проверку сертификатов и удалите лишь тестовое расширение.",
+    },
+    firefox: {
+      title: "Почему Firefox не использует системный прокси",
+      summary:
+        "Проверьте ручной режим, сценарий автонастройки и исключения браузера.",
+      menu: "Firefox → Settings → Network Settings",
+      steps: [
+        "Найдите прокси в настройках. Запишите режим, исключения и управляющее расширение.",
+        "Сравните один адрес в системном и исходном режимах. Не меняйте управляемые параметры.",
+        "Для отдельного теста выберите SOCKS v5 на этом компьютере и фактический смешанный порт. Проверьте исключения.",
+      ],
+      verify:
+        "Если работает только системный режим, проверьте старый порт или PAC. Для одного сайта проверьте исключения.",
+      undo: "Верните режим и исключения, обновите страницу.",
+    },
+    telegram: {
+      title: "Как настроить локальный SOCKS5 в Telegram Desktop",
+      summary:
+        "Используйте смешанный порт на этом компьютере. На телефоне 127.0.0.1 указывает на сам телефон.",
+      menu: "Telegram Desktop → Advanced → Connection Type",
+      steps: [
+        "Подключите NodeUnion и запишите порт. В настройках Telegram откройте продвинутые настройки и запомните тип соединения.",
+        "Добавьте SOCKS5 вместо MTProto. Адрес укажите без схемы, порт отдельно. Вводите логин только при необходимости авторизации.",
+        "Проверьте статус и обновите канал. Сверьте новое соединение в NodeUnion.",
+      ],
+      verify:
+        "Если локальный прокси выключен, Telegram может оставаться в режиме подключения. Проверьте оба приложения.",
+      undo: "Перед выходом из NodeUnion верните прежний тип соединения.",
     },
   },
 };

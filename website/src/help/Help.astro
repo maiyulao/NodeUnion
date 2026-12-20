@@ -1,0 +1,156 @@
+---
+import Flow from "./Flow.astro";
+import {
+  Smartphone,
+  Monitor,
+  Network,
+  ListFilter,
+  RefreshCw,
+  Archive,
+  Globe,
+  Keyboard,
+  Wifi,
+  ArrowUpRight,
+  CircleCheck,
+  Undo2,
+  BookOpen,
+  LifeBuoy,
+  ChevronRight,
+  Download,
+} from "@lucide/astro";
+import { topics } from "./index.js";
+const { book: b, topic, href, t } = Astro.props;
+const icons = {
+  apps: Smartphone,
+  tun: Monitor,
+  routing: Network,
+  rules: ListFilter,
+  updates: RefreshCw,
+  backup: Archive,
+  dns: Globe,
+  startup: Keyboard,
+  lan: Wifi,
+};
+const names = Object.keys(topics);
+const row = b[topic];
+const L = b.labels;
+const platform = (k) =>
+  topics[k].platform === "desktop"
+    ? L[6]
+    : topics[k].platform === "android"
+      ? "Android"
+      : L[7];
+const Icon = icons[topic] || BookOpen;
+const downloads =
+  topics[topic]?.platform === "desktop"
+    ? ["windows", "macos", "linux"]
+    : topic === "apps"
+      ? ["android"]
+      : ["download"];
+---
+
+<div class="knowledge">
+  <div class="crumb">
+    <a href={href("")}>NodeUnion</a>
+    <ChevronRight size={15} />
+    {row ? <a href={href("help")}>{b.hub}</a> : b.hub}
+  </div>
+  {row ? (
+    <article class="lesson">
+      <div>
+        <div class="badge">
+          <Icon size={19} />
+          {platform(topic)} · v0.2.3
+        </div>
+        <h1>{row.title}</h1>
+        <p class="summary">{row.summary}</p>
+        <div class="location">
+          <strong>{L[5]}</strong>
+          <div>
+            {row.menu.split(" → ").map((part, j) => (
+              <>
+                {j > 0 && <ChevronRight size={16} />}
+                <span>{part}</span>
+              </>
+            ))}
+          </div>
+        </div>
+        <Flow lang={t.lang} topic={topic} />
+        <h2>{L[0]}</h2>
+        <ol>
+          {row.steps.map((step) => (
+            <li>{step}</li>
+          ))}
+        </ol>
+        <div class="result">
+          <h2>
+            <CircleCheck size={22} />
+            {L[1]}
+          </h2>
+          <p>{row.verify}</p>
+        </div>
+        <h2>
+          <Undo2 size={20} />
+          {L[2]}
+        </h2>
+        <p>{row.undo}</p>
+      </div>
+      <div class="rail">
+        <h2>{L[3]}</h2>
+        {topics[topic].next.map((key) => (
+          <a href={href("help/" + topics[key].slug)}>
+            {b[key].title} <ChevronRight size={17} />
+          </a>
+        ))}
+        <a href={href(topic === "routing" ? "nodes" : "troubleshooting")}>
+          {t.titles[topic === "routing" ? 9 : 3]} <ChevronRight size={17} />
+        </a>
+        <h2>{t.nav[1]}</h2>
+        {downloads.map((k) => (
+          <a href={href(k)}>
+            {{
+              android: "Android",
+              macos: "macOS",
+              windows: "Windows",
+              linux: "Linux",
+            }[k] || t.nav[5]}
+            <Download size={17} />
+          </a>
+        ))}
+      </div>
+    </article>
+  ) : (
+    <>
+      <h1>{b.hub}</h1>
+      <p class="summary">{b.intro}</p>
+      <div class="starts">
+        {[BookOpen, LifeBuoy].map((Start, i) => (
+          <a href={href(i ? "troubleshooting" : "guide")}>
+            <Start />
+            <div>
+              <small>{L[8 + i]}</small>
+              {t.titles[i + 2]}
+            </div>
+            <ArrowUpRight size={18} />
+          </a>
+        ))}
+      </div>
+      <div class="library">
+        {names.map((key) => {
+          const Mark = icons[key];
+          return (
+            <a href={href("help/" + topics[key].slug)}>
+              <div class="badge">
+                <Mark size={21} />
+                {platform(key)}
+                <ArrowUpRight size={17} />
+              </div>
+              <h2>{b[key].title}</h2>
+              <p>{b[key].summary}</p>
+            </a>
+          );
+        })}
+      </div>
+    </>
+  )}
+</div>

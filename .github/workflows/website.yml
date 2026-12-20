@@ -57,7 +57,7 @@ jobs:
           fetch() {
             curl --retry 4 --retry-all-errors --max-time 15 -fsS "$1" -o response
           }
-          for path in / /zh-cn/ /ru/ /ja/ /android/ /zh-cn/guide/; do
+          for path in / /zh-cn/ /ru/ /ja/ /android/ /zh-cn/guide/ /help/ /zh-cn/help/android-app-proxy/ /ja/help/backup-restore-webdav/ /ru/help/desktop-startup-hotkeys/; do
             fetch "$origin$path"
             grep -Fq "rel=\"canonical\" href=\"$origin$path\"" response
           done

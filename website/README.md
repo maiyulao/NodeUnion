@@ -20,3 +20,21 @@ GitHub Pages publishes only dist from main. The Cloudflare Worker forwards the r
 | /providers/ | provider branding | 服务商品牌配置 | 独自ブランド | настройки провайдера |
 
 These are editorial targets, not measured search volumes. Review non-brand queries and clicks by locale in Search Console after indexing. Keep related variants on the same page. Verify instructions and screenshots on release changes. The node screenshots come from docs/qa/release-0.2.3 and the desktop illustration from simple-mac-wide-light. No visitor subscription data is collected by the website.
+
+## Help center
+
+Each language has a /help/ index and nine guides. The stable keys in src/help/index.js connect localized content, topic URLs and related guides. Keep the version shown in Help.astro aligned with the release actually reviewed, independently of the current download version.
+
+| Topic | English | 简体中文 | 日本語 | Русский |
+|---|---|---|---|---|
+| apps | Android per-app proxy | 安卓只代理指定应用 | アプリごとにプロキシを使う | прокси для отдельных приложений |
+| tun | system proxy vs TUN | 系统代理和 TUN 区别 | システムプロキシと TUN | системный прокси или TUN |
+| routing | smart routing vs all traffic | 智能分流和全部代理 | スマート振り分け | умная маршрутизация |
+| rules | route a single domain | 自定义域名分流 | ドメインの追加ルール | правило для домена |
+| updates | subscription refresh interval | 自动更新订阅间隔 | サブスクリプションの更新間隔 | интервал обновления подписки |
+| backup | move profiles with WebDAV | 换机备份与恢复 | 機種変更と復元 | перенос профилей через WebDAV |
+| dns | Fake-IP filter | DNS 覆写排查 | Fake-IP フィルター | фильтр Fake-IP |
+| startup | launch at login | 静默启动和自动运行 | 自動起動とホットキー | автозапуск и горячие клавиши |
+| lan | phone proxy over LAN | 手机使用电脑代理 | スマホの Wi-Fi プロキシ | прокси по локальной сети |
+
+Verify menu labels against arb and lib/common/tool_strings.dart. Check the actual feature paths in lib/views/tools.dart and lib/views/config. The interval example uses lib/application.dart and lib/controller.dart. The MATCH example follows lib/common/task.dart. Inspect Android VPN selection in android/service before changing the app filtering examples.

@@ -1,0 +1,82 @@
+---
+import {
+  AppWindow,
+  Smartphone,
+  ScreenShare,
+  Network,
+  Router,
+  Waypoints,
+  ArrowRight,
+} from "@lucide/astro";
+const { lang, topic } = Astro.props;
+const [selected, program, system, rule, exit, port] = {
+  "zh-CN": [
+    "白名单中的应用",
+    "桌面应用",
+    "系统代理或 TUN",
+    "配置规则",
+    "直连或代理组",
+    "电脑混合端口",
+  ],
+  en: [
+    "Whitelisted app",
+    "Desktop app",
+    "System proxy or TUN",
+    "Profile rules",
+    "Direct or proxy group",
+    "Desktop mixed port",
+  ],
+  ja: [
+    "許可したアプリ",
+    "デスクトップアプリ",
+    "システムプロキシまたは TUN",
+    "設定のルール",
+    "直接接続またはプロキシグループ",
+    "PC の混合ポート",
+  ],
+  ru: [
+    "Приложение из белого списка",
+    "Программа",
+    "Системный прокси или TUN",
+    "Правила профиля",
+    "Напрямую или через группу",
+    "Смешанный порт ПК",
+  ],
+}[lang];
+const route = {
+  apps: [
+    [AppWindow, selected],
+    [Smartphone, "Android VPN"],
+    [Network, "NodeUnion"],
+  ],
+  tun: [
+    [AppWindow, program],
+    [ScreenShare, system],
+    [Network, "NodeUnion"],
+  ],
+  routing: [
+    [Network, "NodeUnion"],
+    [Waypoints, rule],
+    [Router, exit],
+  ],
+  lan: [
+    [Smartphone, "Wi-Fi · HTTP"],
+    [ScreenShare, port],
+    [Network, "NodeUnion"],
+  ],
+}[topic];
+---
+
+{route && (
+  <div class="flow">
+    {route.map(([Icon, text], i) => (
+      <>
+        {i !== 0 && <ArrowRight size={17} />}
+        <div>
+          <Icon size={24} />
+          {text}
+        </div>
+      </>
+    ))}
+  </div>
+)}

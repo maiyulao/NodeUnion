@@ -1,3 +1,4 @@
+import { helpPaths } from "./help/index.js";
 export const platforms = ["Android", "Windows", "macOS", "Linux"];
 export const paths = [
   "",
@@ -10,6 +11,7 @@ export const paths = [
   "macos",
   "linux",
   "nodes",
+  ...helpPaths,
 ];
 export const locales = [
   {

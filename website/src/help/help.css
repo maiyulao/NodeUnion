@@ -1,0 +1,299 @@
+.knowledge {
+  padding-top: 44px;
+}
+.crumb,
+.badge,
+.starts a,
+.tiplink,
+.rail a,
+.lesson h2,
+.location div,
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.crumb,
+.badge {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.crumb a,
+.badge,
+.lesson h2 svg,
+.starts svg,
+.rail svg,
+.tiplink,
+.flow svg {
+  color: var(--blue);
+}
+.crumb {
+  margin-bottom: 36px;
+}
+.knowledge h1 {
+  font-size: clamp(36px, 4.4vw, 64px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  margin: 16px 0;
+  text-wrap: balance;
+}
+.knowledge .summary {
+  font-size: 18px;
+  max-width: 740px;
+}
+.starts,
+.library,
+.lesson {
+  display: grid;
+  gap: 20px;
+}
+.starts {
+  grid-template-columns: 1fr 1fr;
+  margin: 36px 0 26px;
+}
+.starts a,
+.library a,
+.rail,
+.tiplink,
+.location,
+.flow {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+.starts a,
+.tiplink {
+  padding: 22px 26px;
+  background: linear-gradient(105deg, var(--glow), transparent), var(--card);
+  gap: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.starts small {
+  margin: 0 0 5px;
+  font-weight: 400;
+}
+.knowledge svg,
+.tiplink svg {
+  flex: none;
+}
+.starts svg:last-child,
+.library .badge svg:last-child,
+.tiplink svg:last-child {
+  margin-left: auto;
+}
+.library {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.library a {
+  padding: 26px;
+}
+.library a:hover,
+.starts a:hover,
+.tiplink:hover {
+  border-color: var(--blue);
+  background-color: var(--glow);
+}
+.knowledge h2 {
+  font-size: 23px;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+  margin: 26px 0 12px;
+  text-wrap: pretty;
+}
+.library p {
+  font-size: 15px;
+}
+.lesson {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 29%);
+  gap: 7%;
+  align-items: start;
+}
+.lesson h1 {
+  font-size: clamp(34px, 3.5vw, 50px);
+  line-height: 1.22;
+}
+.lesson p,
+.lesson li {
+  line-height: 1.8;
+  font-size: 17px;
+}
+.location {
+  padding: 20px 23px;
+  margin: 24px 0;
+}
+.location strong {
+  display: block;
+  font-size: 13px;
+  color: var(--blue);
+  margin-bottom: 12px;
+}
+.location div {
+  flex-wrap: wrap;
+  line-height: 1.6;
+  gap: 6px;
+}
+.location svg {
+  color: var(--muted);
+}
+.flow {
+  justify-content: space-around;
+  gap: 5px;
+  background: linear-gradient(120deg, var(--glow), transparent);
+  padding: 20px 12px;
+}
+.flow div {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.5;
+}
+.flow > svg {
+  color: var(--muted);
+}
+.lesson ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: steps;
+}
+.lesson li {
+  position: relative;
+  padding-left: 46px;
+  margin-bottom: 20px;
+  color: var(--muted);
+  counter-increment: steps;
+}
+.lesson li:before {
+  content: counter(steps);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  background: var(--glow);
+  color: var(--blue);
+  border-radius: 50%;
+  width: 30px;
+  line-height: 30px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+.result {
+  border-left: 3px solid var(--blue);
+  padding: 18px 23px;
+  background: var(--glow);
+  border-radius: 0 14px 14px 0;
+  margin-top: 30px;
+}
+.result h2,
+.rail h2:first-child {
+  margin-top: 0;
+}
+.rail {
+  padding: 24px;
+}
+.rail h2 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.rail a {
+  justify-content: space-between;
+  padding: 15px 0;
+  font-size: 15px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--line);
+}
+.rail a:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.tiplink {
+  margin-top: 38px;
+  max-width: 870px;
+}
+@media (max-width: 1000px) {
+  .library {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lesson {
+    gap: 4%;
+  }
+  .library a {
+    padding: 20px;
+  }
+}
+@media (max-width: 800px) {
+  .lesson,
+  .starts {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .lesson .rail {
+    margin-top: 32px;
+  }
+  .knowledge {
+    padding-top: 26px;
+  }
+  .crumb {
+    margin-bottom: 24px;
+  }
+  .starts {
+    margin: 22px 0;
+  }
+  .starts a,
+  .tiplink,
+  .location {
+    padding: 16px;
+    gap: 12px;
+  }
+  .lesson li,
+  .lesson p,
+  .knowledge .summary {
+    font-size: 16px;
+  }
+  .lesson li {
+    padding-left: 38px;
+  }
+  .knowledge h2 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 620px) {
+  .library {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .library h2 {
+    margin-top: 14px;
+  }
+  .lesson h1 {
+    font-size: 30px;
+  }
+  .flow {
+    padding: 14px 6px;
+  }
+  .flow div {
+    font-size: 12px;
+  }
+  .flow:lang(ru),
+  .flow:lang(en) {
+    flex-direction: column;
+  }
+  .flow:lang(ru) > svg,
+  .flow:lang(en) > svg {
+    transform: rotate(90deg);
+  }
+  .flow:lang(ru) div,
+  .flow:lang(en) div {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+  }
+  .flow:lang(ru) div svg,
+  .flow:lang(en) div svg {
+    width: 18px;
+  }
+}

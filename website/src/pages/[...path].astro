@@ -1,4 +1,7 @@
 ---
+import Help from "../help/Help.astro";
+import { library, topics } from "../help/index.js";
+import "../help/help.css";
 import mobile from "../mobile.avif?inline";
 import { locales, paths, platforms } from "../content.js";
 import { tag, files } from "../release.json";
@@ -28,7 +31,28 @@ export function getStaticPaths() {
 }
 const { t, i } = Astro.props;
 const { nav: n, hero: h, features: f } = t;
-const root = "../".repeat(Number(!!t.prefix) + Number(i > 0)) || "./";
+const root =
+  "../".repeat(
+    Number(!!t.prefix) + paths[i].split("/").filter(Boolean).length,
+  ) || "./";
+const book = library[t.lang];
+const topic = Object.keys(topics).find(
+  (key) => "help/" + topics[key].slug === paths[i],
+);
+const isHelp = paths[i] === "help" || !!topic;
+const href = (slug) => root + t.prefix + (slug ? slug + "/" : "");
+const nav = [...n.slice(0, 3), book.hub];
+const relatedTopic = {
+  android: "apps",
+  windows: "startup",
+  macos: "tun",
+  linux: "lan",
+  nodes: "routing",
+  guide: "updates",
+  troubleshooting: "dns",
+  download: "backup",
+}[paths[i]];
+
 const path = (k, l = t) => l.prefix + (paths[k] ? paths[k] + "/" : "");
 const link = (k, l = t) => root + path(k, l);
 const abs = (l = t) => "https://nodeunion.net/" + path(i, l);
@@ -41,18 +65,54 @@ const icons = [
 ];
 const sections = { 2: t.steps, 3: t.help, 4: t.provider, 9: t.nodes }[i];
 const os = platforms[i - 5];
-const title =
-  t.titles[i] + (t.titles[i].includes("NodeUnion") ? "" : " | NodeUnion");
-const desc = os
-  ? t.install[i - 5]
-  : sections
-    ? sections[0][1]
-    : i === 1
-      ? t.choose + " — Android, Windows, macOS, Linux. " + t.lead
-      : h[2] + " " + t.lead;
+const heading = topic ? book[topic].title : isHelp ? book.hub : t.titles[i];
+const title = heading + (heading.includes("NodeUnion") ? "" : " | NodeUnion");
+const desc = topic
+  ? book[topic].summary
+  : isHelp
+    ? book.intro
+    : os
+      ? t.install[i - 5]
+      : sections
+        ? sections[0][1]
+        : i === 1
+          ? t.choose + " — Android, Windows, macOS, Linux. " + t.lead
+          : h[2] + " " + t.lead;
+const breadcrumbs = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    ["NodeUnion", ""],
+    [book.hub, "help"],
+    ...(topic ? [[heading, paths[i]]] : []),
+  ].map(([name, slug], j) => ({
+    "@type": "ListItem",
+    position: j + 1,
+    name,
+    item: "https://nodeunion.net/" + t.prefix + (slug ? slug + "/" : ""),
+  })),
+};
 const schema = {
   "@context": "https://schema.org",
-  "@type": i === 0 ? "SoftwareApplication" : "WebPage",
+  "@type":
+    i === 0
+      ? "SoftwareApplication"
+      : topic
+        ? "TechArticle"
+        : isHelp
+          ? "CollectionPage"
+          : "WebPage",
+  ...(topic
+    ? {
+        headline: heading,
+        author: {
+          "@type": "Organization",
+          name: "NodeUnion",
+          url: "https://nodeunion.net/",
+        },
+        image: "https://nodeunion.net/share.jpg",
+      }
+    : {}),
   name: i ? title : "NodeUnion",
   url: abs(),
   description: desc,
@@ -83,14 +143,14 @@ const schema = {
     <link rel="alternate" hreflang="x-default" href={abs(locales[0])} />
     <link rel="icon" href={root + "icon.png"} />
     <meta property="og:title" content={title} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={topic ? "article" : "website"} />
     <meta property="og:url" content={abs()} />
     <meta property="og:description" content={desc} />
     <meta property="og:image" content="https://nodeunion.net/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <script
       type="application/ld+json"
-      set:html={JSON.stringify(schema)}
+      set:html={JSON.stringify(isHelp ? [schema, breadcrumbs] : schema)}
     ></script>
     <script is:inline>
       try {
@@ -106,8 +166,10 @@ const schema = {
           NodeUnion
         </a>
         <nav>
-          {n.slice(0, 4).map((name, k) => (
-            <a href={link(k) + (k ? "" : "#features")}>{name}</a>
+          {nav.map((name, k) => (
+            <a href={k === 3 ? href("help") : link(k) + (k ? "" : "#features")}>
+              {name}
+            </a>
           ))}
         </nav>
         <div class="tools">
@@ -145,8 +207,14 @@ const schema = {
               <Menu />
             </summary>
             <div>
-              {n.slice(0, 4).map((name, k) => (
-                <a href={link(k) + (k ? "" : "#features")}>{name}</a>
+              {nav.map((name, k) => (
+                <a
+                  href={
+                    k === 3 ? href("help") : link(k) + (k ? "" : "#features")
+                  }
+                >
+                  {name}
+                </a>
               ))}
               <a href={repo}>GitHub</a>
             </div>
@@ -155,7 +223,9 @@ const schema = {
       </div>
     </header>
     <main class="wrap">
-      {i === 0 ? (
+      {isHelp ? (
+        <Help book={book} topic={topic} href={href} t={t} />
+      ) : i === 0 ? (
         <section class="hero">
           <div class="copy">
             <a class="version" href={repo + "/releases/latest"}>
@@ -332,7 +402,13 @@ const schema = {
           )}
         </section>
       )}
-      {i !== 0 && (
+      {relatedTopic && (
+        <a class="tiplink" href={href("help/" + topics[relatedTopic].slug)}>
+          <BookOpen size={21} />
+          {book[relatedTopic].title} <ArrowRight size={18} />
+        </a>
+      )}
+      {i !== 0 && !isHelp && (
         <div class="related">
           {[1, 2, 3]
             .filter((k) => k !== i)
@@ -345,6 +421,7 @@ const schema = {
     <footer>
       <div class="wrap">
         <strong>© NodeUnion</strong>
+        <a href={href("help")}>{book.hub}</a>
         <a href={link(4)}>{n[6]}</a>
         <a href={repo + "/blob/main/docs/privacy.md"}>{n[7]}</a>
         <a href="https://t.me/NodeUnion">{n[10]}</a>

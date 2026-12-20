@@ -49,3 +49,44 @@ for (const { lang, prefix } of locales)
 assert.equal(titles.size, paths.length * locales.length);
 assert(statSync("dist/earth.webp").size < 300000);
 console.log(titles.size + " unique pages checked");
+
+// Crawl each language from its homepage, excluding alternate-language links.
+for (const { prefix } of locales) {
+  const pending = new Set([prefix]);
+  const expected = new Set(paths.map((p) => prefix + (p ? p + "/" : "")));
+  for (const path of pending) {
+    const html = readFileSync("dist/" + path + "index.html", "utf8");
+    for (const [, href] of html.matchAll(/<a\s[^>]*?href="([^"]+)"/g)) {
+      const dest = new URL(href, origin + path);
+      const next = dest.pathname.slice(1);
+      if (dest.origin + "/" === origin && expected.has(next)) pending.add(next);
+    }
+    const relative = path.slice(prefix.length);
+    if (!relative.startsWith("help/")) continue;
+    const data = JSON.parse(
+      html.match(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+      )[1],
+    );
+    const [page, trail] = data;
+    assert.equal(page.url, origin + path);
+    assert.equal(trail.itemListElement.at(-1).item, page.url);
+    assert.equal(trail["@type"], "BreadcrumbList");
+    if (relative === "help/") {
+      assert.equal(page["@type"], "CollectionPage");
+      for (const slug of paths.filter((p) => p.startsWith("help/")))
+        assert(
+          html.includes(
+            'href="' + (prefix ? "../../" : "../") + prefix + slug + '/"',
+          ),
+          slug,
+        );
+    } else {
+      assert.equal(page["@type"], "TechArticle");
+      assert.equal((html.match(/<li>/g) || []).length, 3);
+      assert(page.headline && page.description);
+    }
+  }
+  assert.deepEqual(pending, expected);
+}
+console.log("All localized pages reachable, help schemas and steps verified");

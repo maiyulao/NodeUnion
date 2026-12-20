@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_app_packager/src/api/app_package_maker.dart';
 import 'package:shell_executor/shell_executor.dart';
 
@@ -37,6 +38,8 @@ class AppPackageMakerZip extends AppPackageMaker {
         ['a', config.outputFile.path, './${packagingDirectory.path}/*.app'],
       );
       packagingDirectory.deleteSync(recursive: true);
+    } else if (platform == 'windows') {
+      await zipWindowsBundle(packagingDirectory, config.outputFile.path);
     } else {
       final zipFileEncoder = ZipFileEncoder();
       zipFileEncoder.zipDirectory(
@@ -46,5 +49,21 @@ class AppPackageMakerZip extends AppPackageMaker {
       );
     }
     return resultResolver.resolve(config);
+  }
+}
+
+// archive 3.x writes DEFLATE directory entries without a compressed stream.
+// Include files only so extractors create their parent directories implicitly.
+Future<void> zipWindowsBundle(Directory bundle, String output) async {
+  final encoder = ZipFileEncoder()..create(output);
+  try {
+    await for (final entry in bundle.list(recursive: true)) {
+      if (entry is File) {
+        final relative = p.relative(entry.path, from: bundle.path);
+        await encoder.addFile(entry, p.split(relative).join('/'));
+      }
+    }
+  } finally {
+    encoder.closeSync();
   }
 }

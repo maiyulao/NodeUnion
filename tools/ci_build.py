@@ -84,7 +84,10 @@ def windows():
         package = files[0]
         if ext == "zip":
             with ZipFile(package) as archive:
-                names = {Path(n).name for n in archive.namelist()}
+                if any(i.is_dir() and i.compress_type and not i.compress_size
+                       for i in archive.infolist()) or archive.testzip() is not None:
+                    raise SystemExit("Invalid Windows ZIP entries")
+                names = set(archive.namelist())
                 required = {"NodeUnionCore.exe", "NodeUnionHelperService.exe", "jichanglianmeng.exe"}
                 if not required <= names:
                     raise SystemExit("Portable ZIP missing application or native binaries")

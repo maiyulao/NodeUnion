@@ -23,7 +23,7 @@ These are editorial targets, not measured search volumes. Review non-brand queri
 
 ## Help center
 
-Each language has a /help/ index and nine guides. The stable keys in src/help/index.js connect localized content, topic URLs and related guides. Keep the version shown in Help.astro aligned with the release actually reviewed, independently of the current download version.
+Each language has a /help/ index and 41 guides. The stable keys in src/help/index.js connect localized content, topic URLs and related guides. Keep the version shown in Help.astro aligned with the release actually reviewed, independently of the current download version.
 
 | Topic | English | 简体中文 | 日本語 | Русский |
 |---|---|---|---|---|
@@ -50,3 +50,9 @@ Each language adds six guides per module in src/help.
 When adding a guide, add its route and related topics in index.js, a search group in search.js and localized content in all four languages. Keep error phrases aligned with lib/common/tool_strings.dart. Recheck the eight service outcomes in core/unlock.go when updating the v0.2.3 examples. Service checks do not establish account access or playback rights.
 
 Keep searches and support notes in the browser. The support template copies text only on request. Test the native disclosure paths and static guide links with scripts disabled as well as the interactive controls with scripts enabled.
+
+## Tools and software guides
+
+The four locales share five tools under /tools/ and fourteen platform-specific cases under /help/. Keep primary tasks distinct. Installation problems belong under help, download files on the platform pages, and executable examples on the tools pages. Do not index transient inputs or state. Use the current release manifest as the only digest list. The local file worker can be terminated without uploading the file. The rule simulator only interprets its documented subset, with unknown preceding conditions blocking a definitive result.
+
+Run npm run build for routing, canonical, schema, link and calculation checks. The Windows job uses a temporary service registration to test the path guard without starting the service. Check four browsers' locale variants, mobile layout, file cancellation, offline examples and the network panel for accidental disclosure before release. Use provider calendar dates for traffic calculations. Review non-brand queries and competing landing pages by language after indexing.

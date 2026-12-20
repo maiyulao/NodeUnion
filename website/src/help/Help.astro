@@ -52,6 +52,20 @@ import {
 import { topics } from "./index.js";
 const { book: b, topic, href, t } = Astro.props;
 const icons = {
+  git: Link,
+  wsl: Monitor,
+  docker: Archive,
+  port: Network,
+  fuse: FileWarning,
+  abi: Smartphone,
+  npm: Archive,
+  pip: FileText,
+  vscode: Monitor,
+  firefox: Globe,
+  telegram: Network,
+  sleep: Smartphone,
+  portal: Wifi,
+  helper: Cpu,
   latency: Timer,
   auto: Shuffle,
   exit: MapPin,
@@ -123,7 +137,20 @@ const downloads =
         <p class="summary">{row.summary}</p>
         {topics[topic].sample ? (
           <div class="casebox">
-            <div class="badge">{row.menu}</div>
+            <div class="flow taskflow">
+              {row.menu.split(" → ").map((name, j) => {
+                const Step = [Icon, ListFilter, Waypoints][j];
+                return (
+                  <>
+                    {j > 0 && <ChevronRight size={16} />}
+                    <div>
+                      <Step size={22} />
+                      {name}
+                    </div>
+                  </>
+                );
+              })}
+            </div>
             <pre>{topics[topic].sample}</pre>
             <a href={topics[topic].ref}>
               {new URL(topics[topic].ref).hostname} ↗

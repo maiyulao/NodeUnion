@@ -83,6 +83,28 @@ export const cases = {
     sample: "SOCKS5\nServer · 127.0.0.1\nPort · 7890",
     ref: "https://core.telegram.org/proxy",
   },
+  sleep: {
+    slug: "android-screen-off",
+    platform: "android",
+    next: ["permission", "recovery"],
+    sample: "A · Wi-Fi → 10 min → Wi-Fi\nB · Wi-Fi → 10 min → LTE",
+    ref: "https://developer.android.com/training/monitoring-device-state/doze-standby",
+  },
+  portal: {
+    slug: "captive-portal",
+    platform: "all",
+    next: ["diagnose", "dns"],
+    sample: "Wi-Fi ✓ · Internet ?\nPortal → Internet → NodeUnion",
+    ref: "https://support.google.com/android/answer/9075847",
+  },
+  helper: {
+    slug: "windows-helper-path",
+    platform: "windows",
+    next: ["core", "logs"],
+    sample:
+      "Get-CimInstance Win32_Service -Filter \"Name='NodeUnionHelperService'\" -Property Name,State,PathName\nInstalled A ≠ Portable B",
+    ref: "https://github.com/maiyulao/NodeUnion/blob/v0.2.3/lib/common/helper_migration.dart",
+  },
 };
 export const lessons = {
   en: {
@@ -240,6 +262,48 @@ export const lessons = {
         "If the listener stops, a fixed local proxy can leave Telegram connecting. Check that both apps are running.",
       undo: "Restore the previous connection type before closing NodeUnion.",
     },
+    sleep: {
+      title: "Android VPN disconnects after locking the screen",
+      summary:
+        "Compare idle time with a network handoff before changing battery settings.",
+      menu: "Android → VPN → Wi-Fi",
+      steps: [
+        "Record the time, Android version, network and VPN status. Lock the phone for ten minutes on stable Wi-Fi. Check status before reopening NodeUnion.",
+        "Repeat with a Wi-Fi to mobile handoff only if data charges allow. Compare service status and the first new request. Ten minutes is a sample, not a Doze threshold.",
+        "If the service vanishes on Wi-Fi alone, review background restrictions for NodeUnion only. If it survives but requests fail after handoff, try reconnecting on the new network.",
+      ],
+      verify:
+        "A live VPN and delayed notifications from one app suggest checking that app separately. Record the first failure time for logs.",
+      undo: "Restore the original per-app battery setting and mobile data preference. Avoid disabling battery management globally.",
+    },
+    portal: {
+      title: "Hotel or airport Wi-Fi login page will not open",
+      summary:
+        "Joining the access point and completing network sign-in are separate steps.",
+      menu: "Wi-Fi → Sign in → VPN",
+      steps: [
+        "Confirm the network name with staff. Open the system Wi-Fi sign-in notification. Stop if the certificate is invalid or you are asked to install an unknown profile.",
+        "If policy allows, pause sensitive traffic before briefly disconnecting the proxy for sign-in. Other apps could connect directly. Keep mandatory VPN protections intact.",
+        "Complete only the expected portal steps. Reconnect NodeUnion before resuming private tasks and check a new request.",
+      ],
+      verify:
+        "If the portal keeps looping with no network access, ask staff about a device limit or expired session. Switching nodes will not renew guest access.",
+      undo: "Restore the original network settings and forget the public network after leaving.",
+    },
+    helper: {
+      title: "Windows helper fails after moving NodeUnion",
+      summary:
+        "A portable copy can point to a different helper than the one registered by the installer.",
+      menu: "Windows → NodeUnionHelperService → PathName",
+      steps: [
+        "Close duplicate windows. In PowerShell run the read-only query and inspect PathName locally. Hide user directory names before sharing.",
+        "Compare the executable path with the helper under the intended installation. A different directory can trigger the ownership guard even with the same filename.",
+        "If the original installation is intact, return to it and retry. If the path matches, investigate missing files and health checks separately.",
+      ],
+      verify:
+        "A Windows test service reproduced the directory guard. It did not test a complete VPN session. No service result is different from a path mismatch.",
+      undo: "Keep the original installation. Use its supported repair or ask support with redacted paths. Do not delete another copy’s service.",
+    },
   },
   "zh-CN": {
     git: {
@@ -387,6 +451,48 @@ export const lessons = {
       verify:
         "固定本机代理后，若监听停止，Telegram 可能一直连接中。确认两个程序都在运行。",
       undo: "退出 NodeUnion 前，先将 Telegram 恢复为原连接类型。",
+    },
+    sleep: {
+      title: "Android 锁屏后 VPN 断开，如何区分休眠与换网",
+      summary:
+        "对比同一网络待机和 Wi-Fi 切换移动网络两次结果，再决定是否调整后台设置。",
+      menu: "Android → VPN → Wi-Fi",
+      steps: [
+        "记录系统版本、时间、网络和 VPN 状态。稳定 Wi-Fi 下锁屏十分钟，解锁后先看系统 VPN 状态，再打开 NodeUnion。",
+        "资费允许时再做一次 Wi-Fi 转移动网络测试，对比服务状态和首次请求。十分钟是对照时长，不代表进入 Doze。",
+        "稳定 Wi-Fi 下服务也消失，再检查 NodeUnion 单个应用的后台限制。仅换网后请求失败时，先在新网络重连。",
+      ],
+      verify:
+        "若 VPN 仍在且仅一个应用通知延迟，单独核对该应用。记录首次异常时间便于查日志。",
+      undo: "还原该应用的电池设置和移动数据偏好，避免关闭全局省电管理。",
+    },
+    portal: {
+      title: "酒店或机场 Wi-Fi 连上了却不弹认证页",
+      summary:
+        "接入无线网络和完成访客认证是两个阶段。先确认系统有没有待完成的登录。",
+      menu: "Wi-Fi → Sign in → VPN",
+      steps: [
+        "向工作人员核实网络名称，点开系统 Wi-Fi 登录通知。出现证书异常或要求安装未知描述文件时停止。",
+        "若策略允许，先暂停敏感应用，再短暂断开代理完成认证。其他应用此时可能直连。保留强制 VPN 保护。",
+        "只完成预期的访客认证步骤。恢复 NodeUnion 后再处理私人事务，用新请求验证。",
+      ],
+      verify:
+        "若登录反复跳转且仍不能联网，向场地方核实设备数限制和会话过期。切换节点不能续期访客权限。",
+      undo: "还原原有网络设置，离开后忘记该公共网络。",
+    },
+    helper: {
+      title: "Windows 更换 NodeUnion 目录后辅助服务启动失败",
+      summary:
+        "安装版注册的服务仍指向 A 目录，便携版可能在 B 目录寻找辅助程序。",
+      menu: "Windows → NodeUnionHelperService → PathName",
+      steps: [
+        "关闭重复运行的窗口。在 PowerShell 执行上方只读查询，本机查看 PathName，分享前遮盖用户名。",
+        "对照目标安装目录内的辅助程序完整路径。文件名相同但目录不同时，也可能触发服务归属保护。",
+        "原安装仍完整时从原位置重新启动。路径相同时另查文件缺失和服务健康检查。",
+      ],
+      verify:
+        "已在 Windows 临时测试服务复现目录判断，未验证完整 VPN 会话。查不到服务与路径不一致应分开处理。",
+      undo: "保留原安装，使用对应安装包提供的修复方式或携带脱敏路径求助。不要手动删除另一份安装的服务。",
     },
   },
   ja: {
@@ -536,6 +642,46 @@ export const lessons = {
       verify:
         "待受が止まると接続中のままになることがあります。両方の起動を確認します。",
       undo: "NodeUnion を閉じる前に接続方式を元に戻します。",
+    },
+    sleep: {
+      title: "Android の画面ロック後に VPN が切れる",
+      summary: "待機とネットワーク切り替えを別々に比較します。",
+      menu: "Android → VPN → Wi-Fi",
+      steps: [
+        "OS、時刻、回線、VPN 状態を控え、同じ Wi-Fi で 10 分ロック。アプリを開く前にシステムの VPN 状態を確認します。",
+        "料金に問題がなければモバイル回線への移行も試し、サービスと最初の通信を比較。10 分は Doze の判定基準ではありません。",
+        "Wi-Fi だけでも停止するならこのアプリのバックグラウンド制限を確認。回線変更後だけ失敗するなら再接続します。",
+      ],
+      verify:
+        "VPN が有効で特定の通知だけ遅れるならそのアプリを確認し、異常時刻を控えます。",
+      undo: "個別の電池設定とモバイル通信を元に戻し、端末全体の省電力は維持します。",
+    },
+    portal: {
+      title: "ホテルや空港で Wi-Fi の認証画面が開かない",
+      summary: "無線への接続とゲスト認証は別の段階です。",
+      menu: "Wi-Fi → Sign in → VPN",
+      steps: [
+        "係員にネットワーク名を確認し、OS のログイン通知を開きます。証明書の警告や不明なプロファイルの要求があれば中止します。",
+        "許可される場合のみ機密通信を止め、認証中だけプロキシを切ります。他のアプリも直接接続し得ます。必須 VPN は維持します。",
+        "正規の認証を済ませて NodeUnion に再接続し、新しい通信を確認してから作業を再開します。",
+      ],
+      verify:
+        "認証を繰り返す場合は台数制限や期限を係員に確認します。ノード変更では更新できません。",
+      undo: "ネットワーク設定を戻し、退出後にその Wi-Fi を削除します。",
+    },
+    helper: {
+      title: "Windows で移動後に NodeUnion の補助サービスが起動しない",
+      summary:
+        "登録済みのサービスとポータブル版で補助プログラムの場所が異なる場合があります。",
+      menu: "Windows → NodeUnionHelperService → PathName",
+      steps: [
+        "重複したウィンドウを閉じ、PowerShell の読み取り専用コマンドで PathName を確認。共有前にユーザー名を隠します。",
+        "使うインストール先の実行ファイルとフルパスを比較。同名でも場所が違えば保護判定が働きます。",
+        "元の環境が残っていればそこから再試行。一致する場合はファイルの欠落と正常性を別途調べます。",
+      ],
+      verify:
+        "Windows のテストサービスでパス判定を再現しました。VPN 全体の動作は未確認です。結果なしは不一致と区別します。",
+      undo: "元の環境を残し、正規の修復方法かサポートを利用します。別の環境のサービスは削除しません。",
     },
   },
   ru: {
@@ -691,6 +837,48 @@ export const lessons = {
       verify:
         "Если локальный прокси выключен, Telegram может оставаться в режиме подключения. Проверьте оба приложения.",
       undo: "Перед выходом из NodeUnion верните прежний тип соединения.",
+    },
+    sleep: {
+      title: "VPN на Android отключается после блокировки экрана",
+      summary:
+        "Сравните простой на одной сети с переходом на мобильные данные.",
+      menu: "Android → VPN → Wi-Fi",
+      steps: [
+        "Запишите версию ОС, время, сеть и статус VPN. Заблокируйте экран на 10 минут в стабильной Wi-Fi сети. Проверьте VPN до открытия приложения.",
+        "Если тариф позволяет, повторите со сменой сети. Сравните службу и первый запрос. Десять минут — пример, а не порог Doze.",
+        "Если служба исчезает и на Wi-Fi, проверьте ограничения фона для NodeUnion. При сбое только после перехода переподключитесь.",
+      ],
+      verify:
+        "Если VPN работает, а оповещения задерживает одно приложение, проверьте его отдельно. Отметьте время сбоя.",
+      undo: "Верните настройки батареи приложения и мобильной сети. Не отключайте экономию энергии для всей системы.",
+    },
+    portal: {
+      title: "Не открывается страница входа Wi-Fi в отеле или аэропорту",
+      summary:
+        "Подключение к точке доступа и авторизация гостя происходят отдельно.",
+      menu: "Wi-Fi → Sign in → VPN",
+      steps: [
+        "Уточните имя сети у персонала. Откройте системное уведомление входа. При ошибке сертификата или запросе неизвестного профиля остановитесь.",
+        "Если разрешено, остановите чувствительные операции до краткого отключения прокси. Приложения могут выйти напрямую. Сохраните обязательную защиту VPN.",
+        "Пройдите штатный вход и подключите NodeUnion до возобновления личных задач. Проверьте новый запрос.",
+      ],
+      verify:
+        "При цикле входа спросите о лимите устройств и сроке сессии. Смена узла не продлевает гостевой доступ.",
+      undo: "Восстановите настройки и удалите сеть после ухода.",
+    },
+    helper: {
+      title: "Служба NodeUnion не запускается после переноса в Windows",
+      summary:
+        "Служба установленной версии может ссылаться на каталог, отличный от переносной копии.",
+      menu: "Windows → NodeUnionHelperService → PathName",
+      steps: [
+        "Закройте лишние окна. Выполните запрос только для чтения в PowerShell. Перед отправкой скройте имя пользователя в PathName.",
+        "Сравните полный путь с файлом нужной установки. Даже при одинаковом имени другой каталог может вызвать отказ.",
+        "Если исходная установка цела, запустите её. При совпадении пути отдельно проверьте наличие файлов и состояние службы.",
+      ],
+      verify:
+        "Проверка каталога воспроизведена на тестовой службе Windows без полноценного сеанса VPN. Пустой ответ отличается от несовпадения путей.",
+      undo: "Сохраните исходную установку. Используйте штатное восстановление или обратитесь за помощью. Не удаляйте чужую службу.",
     },
   },
 };

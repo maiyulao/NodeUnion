@@ -1,0 +1,118 @@
+---
+const { l } = Astro.props;
+const labels = [
+  "Days|计入天数|残り日数|Дней",
+  "Daily average|平均每天|1 日平均|В день",
+  "With reserve / day|预留后每天可用|予備を除く 1 日分|В день с резервом",
+  "Reserve|预留量|予備|Резерв",
+  "Estimated depletion (full balance)|预计耗尽日期（全部额度）|全量を使い切る日|Исчерпание всего остатка",
+  "Enough until reset|可用至重置|リセットまで足ります|Хватит до сброса",
+  "Reset today. Check the new balance.|今天重置，请核实新额度。|本日リセット。残量を再確認してください。|Сегодня сброс. Проверьте остаток.",
+  "Check the numbers and reset date.|请检查数值和重置日期。|数値と日付を確認してください。|Проверьте числа и дату.",
+  "Today|今天|今日|Сегодня",
+].map(l);
+---
+
+<div id="budget" data-labels={JSON.stringify(labels)}>
+  <div class="fields" hidden>
+    <label>
+      {l("Balance|剩余额度|残量|Остаток")}
+      <input type="number" min="0" max="1000000000" step="any" value="120" />
+    </label>
+    <label>
+      {l("Unit for both inputs|两项用量的单位|共通の単位|Единица объёма")}
+      <select>
+        <option>GB</option>
+        <option>GiB</option>
+      </select>
+    </label>
+    <label>
+      {l("Expected per day|预计每天使用|1 日の予定量|Расход за день")}
+      <input type="number" min="0" max="1000000000" step="any" value="8" />
+    </label>
+    <label>
+      {l("Reserve %|预留百分比|予備 %|Резерв %")}
+      <input type="number" min="0" max="100" step="any" value="10" />
+    </label>
+    <label>
+      {l("Reset date|重置日期|リセット日|Дата сброса")}
+      <input type="date" />
+    </label>
+    <label>
+      {l(
+        "Provider time zone|服务商时区|事業者の時間帯|Часовой пояс провайдера",
+      )}
+      <select></select>
+    </label>
+  </div>
+  <div role="status"></div>
+  <p>
+    {l(
+      "Today counts as one day. The reset date is excluded. The estimate uses a constant daily rate and the provider’s calendar. Example: 120 GB over 20 days leaves 5.4 GB/day after a 10% reserve.|计入今天，不计重置当天。按服务商时区和固定日用量估算，实际额度以服务商为准。例如剩余 120 GB、20 天，预留 10% 后每天可用 5.4 GB。|今日を含み、リセット当日は除きます。事業者の暦で一定の使用量を仮定します。120 GB を 20 日で使う場合、10% 残すと 1 日 5.4 GB です。|Сегодня учитывается, день сброса нет. Оценка по календарю провайдера при постоянном расходе. При 120 GB на 20 дней с резервом 10% доступно 5,4 GB в день.",
+    )}
+  </p>
+  <code>1 GB = 10⁹ B · 1 GiB = 2³⁰ B</code>
+</div>
+<script>
+  import { dateInZone, budget } from "./model.js";
+  const box = document.querySelector("#budget");
+  if (box) {
+    const [balance, rate, reserve, reset] = box.querySelectorAll("input");
+    const [unit, zone] = box.querySelectorAll("select");
+    const l = JSON.parse(box.dataset.labels),
+      out = box.querySelector("[role=status]");
+    for (const tz of new Set([
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      "UTC",
+      ...(Intl.supportedValuesOf?.("timeZone") || [
+        "Asia/Shanghai",
+        "Asia/Tokyo",
+        "Europe/Moscow",
+      ]),
+    ]))
+      zone.add(new Option(tz, tz));
+    reset.value = dateInZone(zone.value, new Date(Date.now() + 20 * 86400000));
+    function update() {
+      const now = dateInZone(zone.value);
+      const b = budget(
+        now,
+        reset.value,
+        balance.valueAsNumber,
+        rate.valueAsNumber,
+        reserve.valueAsNumber,
+      );
+      if (!b || [balance, rate, reserve].some((el) => !el.validity.valid)) {
+        out.textContent = l[7];
+        return;
+      }
+      if (!b.days) {
+        out.textContent = l[6];
+        return;
+      }
+      const fmt = (n) =>
+        n.toLocaleString(document.documentElement.lang, {
+          maximumFractionDigits: 4,
+        }) +
+        " " +
+        unit.value;
+      out.replaceChildren();
+      for (const [i, value] of [
+        [8, now],
+        [0, b.days],
+        [1, fmt(b.daily)],
+        [2, fmt(b.safe)],
+        [3, fmt(b.buffer)],
+        [4, b.end || l[5]],
+      ]) {
+        const row = document.createElement("div"),
+          v = document.createElement("strong");
+        v.textContent = value;
+        row.append(l[i], v);
+        out.append(row);
+      }
+    }
+    box.querySelector(".fields").hidden = false;
+    box.addEventListener("input", update);
+    update();
+  }
+</script>

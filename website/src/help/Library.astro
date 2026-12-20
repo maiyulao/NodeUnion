@@ -33,7 +33,13 @@ function aliases(key) {
       )
       .map(([, value]) => value),
   );
-  return [...prompts, synonyms[key], b[key].menu, topics[key].slug].join(" ");
+  return [
+    ...prompts,
+    synonyms[key],
+    topics[key].sample,
+    b[key].menu,
+    topics[key].slug,
+  ].join(" ");
 }
 ---
 

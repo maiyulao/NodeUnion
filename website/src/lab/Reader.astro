@@ -1,0 +1,120 @@
+---
+const { l } = Astro.props;
+const fields = [
+  [
+    l("Rule|命中规则|一致ルール|Правило"),
+    {
+      "DOMAIN-SUFFIX": [
+        "The host or its subdomain matched. Check broader suffixes above this rule.|主机名或其子域名命中，检查上方是否还有更宽的后缀。|指定ドメインかサブドメインが一致。上位の広い規則も確認します。|Совпал домен или поддомен. Проверьте более широкие суффиксы выше.",
+      ],
+      MATCH: [
+        "Fallback reached. Check earlier conditions and whether a hostname was available.|到达兜底规则。检查前面的条件和连接是否有可用于匹配的主机名。|最終規則まで到達。先行条件とホスト名の有無を確認します。|Сработало общее правило. Проверьте условия выше и наличие имени узла.",
+      ],
+      "IP-CIDR": [
+        "The destination address matched a range. Compare the recorded destination with DNS results at that time.|目标地址命中网段。请对比记录中的目标 IP 和当时的 DNS 结果。|宛先が範囲内です。その時点の DNS 結果と宛先を比較します。|Адрес входит в диапазон. Сравните его с ответом DNS на момент запроса.",
+      ],
+    },
+  ],
+  [
+    "TCP / UDP",
+    {
+      TCP: [
+        "A TCP record does not prove the page loaded. Compare the timestamp and received bytes.|TCP 记录不代表网页已加载，对照发生时间和下载字节。|TCP 記録だけでは表示成功は不明です。時刻と受信量を確認します。|Запись TCP не доказывает загрузку страницы. Сверьте время и принятые байты.",
+      ],
+      UDP: [
+        "UDP alone cannot identify DNS or QUIC. Check the port and process, then repeat the same action.|仅凭 UDP 不能判断是 DNS 还是 QUIC。核对端口和进程，再重复相同操作。|UDP だけでは DNS か QUIC かは不明。ポートとプロセスを確認し再現します。|UDP не определяет DNS или QUIC. Сверьте порт и процесс, повторите действие.",
+      ],
+    },
+  ],
+  [
+    l("Chain|代理链|チェーン|Цепочка"),
+    {
+      DIRECT: [
+        "The client selected direct routing. An upstream gateway may still change the public address.|客户端选择直连，上游网关仍可能改变公网地址。|アプリは直接接続を選びました。上流で公開 IP が変わる場合があります。|Клиент выбрал прямой маршрут. Шлюз всё ещё может изменить внешний адрес.",
+      ],
+      "Group / Node": [
+        "Group and member names need not be two network hops. Check the active member at request time.|组名和成员名不一定是两次中转。核对请求发生时该组的实际选中项。|グループ名とメンバー名があっても 2 ホップとは限りません。通信時の選択を確認します。|Имена группы и узла не означают два перехода. Сверьте выбор группы на момент запроса.",
+      ],
+      REJECT: [
+        "Policy rejected the request. Inspect the rule before changing nodes.|请求被策略拒绝，换节点前先查规则。|ポリシーで拒否されました。ノード変更前に規則を確認します。|Запрос отклонён правилом. Проверьте его до смены узла.",
+      ],
+    },
+  ],
+];
+const examples = [
+  "api.example.org · DOMAIN-SUFFIX · TCP · Group / Node",
+  "192.0.2.7 · MATCH · UDP · DIRECT",
+  "198.51.100.4 · IP-CIDR · TCP · REJECT",
+];
+---
+
+<div id="reader">
+  <p>
+    {l(
+      "Read one connection at a time. Select a sample or copy only the field choices, without sharing addresses or logs.|一次解读一条连接。选择示例，或照着记录手选字段，无需输入真实地址或日志。|接続を 1 件ずつ確認します。例を選ぶか項目を選択してください。実際のアドレスやログは不要です。|Разбирайте одно соединение. Выберите пример или значения полей без передачи адресов и журналов.",
+    )}
+  </p>
+  <div class="samples" hidden>
+    {examples.map((s) => (
+      <button type="button">{s}</button>
+    ))}
+  </div>
+  {fields.map(([title, options], i) => (
+    <div>
+      <label>
+        {title}
+        <select hidden>
+          {Object.entries(options).map(([k, v]) => (
+            <option data-note={l(v[0])}>{k}</option>
+          ))}
+        </select>
+      </label>
+      <p role="status"></p>
+      <noscript>
+        {Object.entries(options).map(([k, v]) => (
+          <p>
+            {k} · {l(v[0])}
+          </p>
+        ))}
+      </noscript>
+    </div>
+  ))}
+  <noscript>
+    {examples.map((s) => (
+      <code>
+        {s}
+        <br />
+      </code>
+    ))}
+  </noscript>
+</div>
+<script>
+  const box = document.querySelector("#reader");
+  if (box) {
+    const picks = [...box.querySelectorAll("select")];
+    function refresh() {
+      picks.forEach(
+        (select) =>
+          (select.closest("div").querySelector("p").textContent =
+            select.selectedOptions[0].dataset.note),
+      );
+    }
+    box.querySelectorAll("button").forEach(
+      (btn, i) =>
+        (btn.onclick = () => {
+          picks.forEach(
+            (p, j) =>
+              (p.selectedIndex = [
+                [0, 0, 1],
+                [1, 1, 0],
+                [2, 0, 2],
+              ][i][j]),
+          );
+          refresh();
+        }),
+    );
+    box.querySelectorAll("[hidden]").forEach((e) => (e.hidden = false));
+    box.onchange = refresh;
+    box.querySelector("button").click();
+  }
+</script>

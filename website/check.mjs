@@ -115,3 +115,47 @@ for (const { prefix } of locales) {
   assert.deepEqual(pending, expected);
 }
 console.log("All localized pages reachable, help schemas and steps verified");
+
+// Guard the local tools against ambiguous rules and calendar edge cases.
+import { commands } from "./src/lab/command.js";
+import { simulate, budget, dateInZone } from "./src/lab/model.js";
+import { toolbox, local } from "./src/lab/catalog.js";
+for (const [key, tool] of Object.entries(toolbox)) {
+  for (const guide of tool.guides)
+    assert(topics[guide] || paths.includes(guide), guide);
+  for (const { lang, prefix } of locales) {
+    const text = local(lang);
+    assert(text(tool.title) && text(tool.summary));
+    const html = readFileSync(
+      "dist/" + prefix + "tools/" + key + "/index.html",
+      "utf8",
+    );
+    assert(html.includes(text(tool.title)), key);
+  }
+}
+for (const port of ["123", "49152", "7890 && test", "-1234", "2345.5", "07890"])
+  assert.equal(commands(port, "unix"), null);
+for (const sh of ["ps", "cmd", "unix"]) {
+  assert(commands("1024", sh)[3].includes("127.0.0.1:1024"));
+  assert(commands("49151", sh)[3].includes("127.0.0.1:49151"));
+}
+const testRules =
+  "DOMAIN-SUFFIX,example.org,Group\nDOMAIN,api.example.org,DIRECT\nMATCH,Other";
+assert.deepEqual(
+  simulate("API.Example.org.", testRules).map((r) => r.state),
+  ["win", "shadow", "shadow"],
+);
+assert.equal(simulate("badexample.org", testRules)[2].state, "win");
+assert.equal(simulate("example.org", testRules)[0].state, "win");
+assert.equal(simulate("x.test", "RULE-SET,x,A\nMATCH,B")[1].state, "uncertain");
+assert.equal(simulate("https://example.org", testRules), null);
+assert.equal(budget("2028-02-28", "2028-03-01", 12, 6, 10).safe, 5.4);
+assert.equal(budget("2026-12-20", "2027-01-09", 120, 8, 10).end, "2027-01-03");
+assert.equal(budget("2027-01-02", "2027-01-01", 0, 0, 0), null);
+assert.equal(budget("2027-01-01", "2027-01-01", 0, 0, 0).days, 0);
+assert.equal(budget("2027-01-01", "2027-01-10", 120, 0, 0).end, null);
+assert.equal(
+  dateInZone("Asia/Tokyo", new Date("2026-12-31T16:00:00Z")),
+  "2027-01-01",
+);
+console.log("Local tool, rule precedence and calendar checks passed");

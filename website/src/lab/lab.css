@@ -129,3 +129,53 @@
 .lab .bench a {
   color: var(--blue);
 }
+.bench [role="status"] {
+  margin: 18px 0;
+  color: var(--blue);
+  line-height: 1.6;
+}
+.bench [role="status"] > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.bench [role="status"] strong,
+.trace [data-state="win"] {
+  color: var(--blue);
+}
+.samples button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.samples {
+  margin-bottom: 24px;
+}
+.trace p {
+  padding: 12px;
+  border-left: 3px solid var(--line);
+}
+.trace [data-state="win"] {
+  border-color: currentColor;
+  background: var(--glow);
+}
+#rules button {
+  margin: 4px;
+}
+.taskflow div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .flow.taskflow {
+    flex-direction: column;
+  }
+  .flow.taskflow > svg {
+    transform: rotate(90deg);
+  }
+}

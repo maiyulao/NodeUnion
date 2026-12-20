@@ -1,0 +1,124 @@
+---
+const { l } = Astro.props;
+const states = Object.fromEntries(
+  Object.entries({
+    win: "First match|首次命中|最初の一致|Первое совпадение",
+    shadow:
+      "Also matches, hidden by an earlier rule|也匹配，但被前面的规则遮挡|一致するが先行規則で終了|Совпадает, но перекрыто выше",
+    skip: "Not reached|未执行|未評価|Не проверяется",
+    miss: "Does not match|未匹配|不一致|Нет совпадения",
+    unknown:
+      "Unsupported. Result uncertain|不支持该行，无法确定结果|未対応のため判定不可|Условие не поддерживается",
+    uncertain:
+      "Possible match, earlier condition unknown|可能命中，前置条件未知|先行条件が不明なため候補のみ|Возможно, но предыдущее условие неизвестно",
+    invalid:
+      "Enter an ASCII hostname without a URL or port.|请输入纯英文或 Punycode 主机名，不带协议和端口。|URL やポートを除いた ASCII ホスト名を入力してください。|Введите имя узла ASCII без протокола и порта.",
+    none: "No definite match|没有确定命中项|確定した一致なし|Нет однозначного результата",
+    original: "Before edits|修改前|編集前|До правки",
+  }).map(([k, v]) => [k, l(v)]),
+);
+const sample =
+  "DOMAIN-SUFFIX,example.org,PROXY\nDOMAIN,api.example.org,DIRECT\nMATCH,DIRECT";
+---
+
+<div id="rules" data-states={JSON.stringify(states)}>
+  <p>
+    {l(
+      "The suffix applies to example.org and api.example.org but not badexample.org. Move the exact rule above it to let the API go direct.|后缀匹配 example.org 与 api.example.org，不匹配 badexample.org。将精确规则移到首行，比较 API 的出口。|末尾規則は example.org と api.example.org に一致し、badexample.org には一致しません。完全一致を先頭に移して比較できます。|Суффикс подходит для example.org и api.example.org, но не для badexample.org. Переместите точное правило вверх для прямого доступа к API.",
+    )}
+  </p>
+  <div hidden>
+    <label>
+      {l("Hostname|主机名|ホスト名|Имя узла")}
+      <input
+        value="api.example.org"
+        maxlength="254"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </label>
+    <label>
+      {l(
+        "Rule fragment only · never paste a subscription|仅填规则片段，勿粘贴订阅|ルールのみ。購読情報は入力しないでください|Только правила, без подписки",
+      )}
+      <textarea
+        rows="5"
+        maxlength="8000"
+        spellcheck="false"
+        autocomplete="off"
+      >{sample}</textarea>
+    </label>
+    <button type="button">
+      {l(
+        "Swap first two lines|交换前两行|最初の 2 行を交換|Поменять первые две строки",
+      )}
+    </button>
+    <button type="button">{l("Reset|重置|リセット|Сбросить")}</button>
+    <div role="status"></div>
+    <div class="trace"></div>
+  </div>
+  <noscript>
+    <pre>{sample}</pre>api.example.org → PROXY
+  </noscript>
+  <p>
+    {l(
+      "Top to bottom. Only simple DOMAIN, DOMAIN-SUFFIX and MATCH lines are evaluated. Rule sets, DNS, process and group decisions require the actual client.|按行从上到下预览，仅支持简单的 DOMAIN、DOMAIN-SUFFIX、MATCH。规则集、DNS、进程与策略组选择以实际客户端为准。|上から順に単純な DOMAIN・DOMAIN-SUFFIX・MATCH だけを評価します。ルールセット、DNS、プロセス、グループの結果はアプリで確認してください。|Сверху вниз проверяются только простые DOMAIN, DOMAIN-SUFFIX и MATCH. Наборы правил, DNS, процессы и выбор групп проверяйте в клиенте.",
+    )}
+  </p>
+  <a href="https://wiki.metacubex.one/config/rules/">Mihomo · rules ↗</a>
+</div>
+<script>
+  import { simulate } from "./model.js";
+  const box = document.querySelector("#rules");
+  if (box) {
+    const host = box.querySelector("input"),
+      rules = box.querySelector("textarea"),
+      trace = box.querySelector(".trace"),
+      status = box.querySelector("[role=status]"),
+      labels = JSON.parse(box.dataset.states);
+    const [swap, reset] = box.querySelectorAll("button");
+    const initial = rules.value;
+    function update() {
+      trace.replaceChildren();
+      const rows = simulate(host.value, rules.value);
+      if (!rows) {
+        status.textContent = labels.invalid;
+        return;
+      }
+      const winner = (source) =>
+        source.find((row) => row.state === "win")?.rule || labels.none;
+      status.textContent =
+        rules.value === initial
+          ? winner(rows)
+          : labels.original +
+            " · " +
+            winner(simulate(host.value, initial)) +
+            " → " +
+            winner(rows);
+      for (const row of rows) {
+        const p = document.createElement("p"),
+          code = document.createElement("code");
+        code.textContent = row.line + " · " + row.rule;
+        p.append(code, document.createElement("br"), labels[row.state]);
+        p.dataset.state = row.state;
+        trace.append(p);
+      }
+    }
+    box.addEventListener("input", update);
+    swap.onclick = () => {
+      const a = rules.value.split("\n");
+      if (a.length >= 2) {
+        [a[0], a[1]] = [a[1], a[0]];
+        rules.value = a.join("\n");
+        update();
+      }
+    };
+    reset.onclick = () => {
+      rules.value = initial;
+      host.value = host.defaultValue;
+      update();
+    };
+    box.querySelector("[hidden]").hidden = false;
+    update();
+  }
+</script>

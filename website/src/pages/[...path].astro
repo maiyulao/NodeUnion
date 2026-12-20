@@ -132,6 +132,13 @@ const schema = {
         image: "https://nodeunion.net/share.jpg",
       }
     : {}),
+  ...(lab && id
+    ? {
+        applicationCategory: "UtilitiesApplication",
+        operatingSystem: "Any",
+        offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+      }
+    : {}),
   name: i ? title : "NodeUnion",
   url: abs(),
   description: desc,

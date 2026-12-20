@@ -12,6 +12,9 @@ import {
 import { hub, toolbox } from "./catalog.js";
 import { topics } from "../help/index.js";
 import Check from "./Check.astro";
+import Rules from "./Rules.astro";
+import Reader from "./Reader.astro";
+import Budget from "./Budget.astro";
 import Command from "./Command.astro";
 import "./lab.css";
 const { l, id, href, book } = Astro.props;
@@ -44,6 +47,9 @@ const guides = id ? item.guides.filter((k) => topics[k]) : [];
   {id ? (
     <div class="lesson">
       <div class="bench">
+        {id === "traffic-budget" && <Budget {l} />}
+        {id === "connection-reader" && <Reader {l} />}
+        {id === "rule-preview" && <Rules {l} />}
         {id === "file-check" && <Check {l} />}
         {id === "proxy-command" && <Command {l} />}
       </div>

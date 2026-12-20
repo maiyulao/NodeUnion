@@ -1,5 +1,6 @@
 export function commands(port, shell) {
-  if (!/^\d{4,5}$/.test(port) || +port < 1024 || +port > 49151) return null;
+  if (!/^[1-9]\d{3,4}$/.test(port) || +port < 1024 || +port > 49151)
+    return null;
   const http = "http://127.0.0.1:" + port;
   const socks = "socks5h://127.0.0.1:" + port;
   const curl = shell === "unix" ? "curl" : "curl.exe";

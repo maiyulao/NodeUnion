@@ -25,6 +25,11 @@ const cats = [
     "Advanced network cases|网络进阶排障|ネットワーク詳細|Диагностика сети",
   ),
 ];
+cats.push(
+  local(t.lang)(
+    "Development & deployment|开发与部署|開発と配布|Разработка и развёртывание",
+  ),
+);
 const available = groups.map((group) => group.filter((k) => topics[k]));
 function aliases(key) {
   const keys = errors[key] || [];
@@ -40,6 +45,7 @@ function aliases(key) {
   return [
     ...prompts,
     synonyms[key],
+    topics[key].terms,
     topics[key].sample,
     b[key].menu,
     topics[key].slug,

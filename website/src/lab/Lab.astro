@@ -18,6 +18,9 @@ import {
   Network as Net,
   Globe,
   Timer,
+  ChartGantt,
+  MonitorSmartphone,
+  CalendarClock,
 } from "@lucide/astro";
 import Panel from "./Panel.astro";
 import { definitions } from "./definitions.js";
@@ -31,6 +34,9 @@ import "./lab.css";
 const { l, id, href, book } = Astro.props;
 const item = toolbox[id] || hub;
 const icons = {
+  "subscription-info": CalendarClock,
+  "proxy-address": MonitorSmartphone,
+  "curl-timing": ChartGantt,
   "no-proxy-check": ScanSearch,
   "profile-references": Workflow,
   "dns-source": Server,
@@ -51,6 +57,7 @@ const shelves = [
   [
     "Routing & connections|路由与连接|経路と接続|Маршрутизация и соединения",
     [
+      "proxy-address",
       "no-proxy-check",
       "cidr-coverage",
       "ipv6-path",
@@ -60,7 +67,7 @@ const shelves = [
   ],
   [
     "Data & speed|流量与速度|通信量と速度|Трафик и скорость",
-    ["transfer-time", "traffic-budget"],
+    ["transfer-time", "traffic-budget", "subscription-info", "curl-timing"],
   ],
 ];
 const guides = id ? item.guides.filter((k) => topics[k]) : [];

@@ -56,6 +56,7 @@ export const labels = {
     "— найдено",
   ],
 };
+import { workflows } from "./workflows.js";
 import { subjects } from "./phase5.js";
 import { cases } from "./cases.js";
 export const groups = [
@@ -75,6 +76,7 @@ export const groups = [
   ["logs", "tun", "apps", "dns", "lan"],
   Object.keys(cases),
   Object.keys(subjects),
+  Object.keys(workflows),
 ];
 export const errors = {
   formats: ["invalidUrl"],

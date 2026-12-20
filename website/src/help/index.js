@@ -1,3 +1,4 @@
+import { workflows, guides } from "./workflows.js";
 import { subjects, articles } from "./phase5.js";
 import { cases, lessons } from "./cases.js";
 import nodes from "./nodes.js";
@@ -16,10 +17,12 @@ for (const [lang, book] of Object.entries(library))
     nodes[lang],
     lessons[lang],
     articles[lang],
+    guides[lang],
   );
 export const topics = {
   ...cases,
   ...subjects,
+  ...workflows,
   latency: {
     slug: "latency-test-timeout",
     next: ["exit", "diagnose", "stall"],

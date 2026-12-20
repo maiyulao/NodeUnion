@@ -261,3 +261,31 @@
   color: var(--blue);
   line-height: 28px;
 }
+.curlSample {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--glow);
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  user-select: all;
+}
+.panel5[data-id="curl-timing"] [role="status"] div {
+  border-left: 0;
+  border-bottom: 0;
+}
+.panel5[data-id="curl-timing"] [role="status"] i {
+  height: 6px;
+  border-radius: 5px;
+}
+.panel5 [data-result="tls"] i,
+.panel5 [data-result="body"] i {
+  background: #14a593;
+}
+.panel5 [data-result="wait"] i {
+  background: #d99232;
+}
+.panel5 [data-result="duration"] {
+  font-weight: 750;
+}

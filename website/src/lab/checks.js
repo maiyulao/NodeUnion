@@ -114,7 +114,12 @@ function dns([source, override, append, already]) {
     ...(!enabled && already === "1" ? [["repeat"]] : []),
   ];
 }
-export const engines = { "no-proxy-check": bypass, "dns-source": dns };
+import { diagnostics } from "./diagnostics.js";
+export const engines = {
+  ...diagnostics,
+  "no-proxy-check": bypass,
+  "dns-source": dns,
+};
 function coverage([value, mode, list]) {
   const ip = address(value.trim());
   if (!ip) return [["invalid"]];

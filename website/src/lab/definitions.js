@@ -1,6 +1,8 @@
 const on = "On|开|オン|Вкл.",
   off = "Off|关|オフ|Выкл.";
+import { utilities } from "./utilities.js";
 export const definitions = {
+  ...utilities,
   "no-proxy-check": {
     title:
       "NO_PROXY tester for curl and Go|NO_PROXY 代理例外匹配测试器|NO_PROXY 除外設定の比較|Проверка исключений NO_PROXY",

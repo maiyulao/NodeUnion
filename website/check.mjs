@@ -254,6 +254,7 @@ assert.equal(speed(["1", "1", "1", "2", "", ""])[0][1], "00:17:04");
 assert.equal(speed(["0,5", "0", "1", "1", "", ""])[0][1], "00:08:20");
 assert.equal(speed(["1", "1", "0", "2", "", ""])[0][0], "invalid");
 
+import { workflows } from "./src/help/workflows.js";
 import { subjects } from "./src/help/phase5.js";
 for (const { prefix } of locales) {
   const inbound = new Map();
@@ -270,7 +271,9 @@ for (const { prefix } of locales) {
   }
   for (const slug of [
     ...Object.keys(definitions).map((k) => "tools/" + k),
-    ...Object.values(subjects).map((t) => "help/" + t.slug),
+    ...Object.values({ ...subjects, ...workflows }).map(
+      (t) => "help/" + t.slug,
+    ),
   ]) {
     const dest = "/" + prefix + slug + "/";
     assert(
@@ -279,7 +282,7 @@ for (const { prefix } of locales) {
     );
   }
 }
-console.log("Verified phase five internal links and interactive examples");
+console.log("Verified tool and guide internal links and interactive examples");
 
 import { diagram } from "./src/lab/diagram.js";
 assert.deepEqual(
@@ -293,3 +296,49 @@ assert(
     (x) => x.key === "edge" && x.parts.join("") === "#4 → #6",
   ),
 );
+
+const info = engines["subscription-info"],
+  addr = engines["proxy-address"],
+  timer = engines["curl-timing"];
+const sample = (id) => definitions[id].fields.map((f) => f[1]);
+const amount = info(sample("subscription-info"));
+assert.equal(
+  amount.find(([k]) => k === "remaining")[1],
+  "100931731456 B · 94 GiB",
+);
+assert.equal(
+  amount.find(([k]) => k === "expiry")[1],
+  "2030-01-01 00:00:00 UTC",
+);
+assert.equal(
+  info(["total=1000;total=-1"])
+    .find(([k]) => k === "total")[1]
+    .split(" ")[0],
+  "1000",
+);
+assert(info(["expire=1893456000000"]).some(([k]) => k === "millis"));
+assert(info(["upload=0;download=1;total=0"]).some(([k]) => k === "noQuota"));
+assert.equal(info(["https://example.org/"])[0][0], "invalid");
+assert.equal(addr(["1", "0", "7890"])[1][1], "http://10.0.2.2:7890");
+for (const key of ["2", "3", "4", "5"])
+  assert(!addr([key, "0", "7890"]).some(([k]) => k === "candidate"));
+assert.equal(addr(["0", "0", "65536"])[0][0], "invalid");
+const timing = timer(sample("curl-timing"));
+assert.equal(timing.at(-1)[1], "-142 ms");
+assert.equal(timing[4][1], "A · 235 ms");
+assert.equal(timer(["0.2 0.1 0 0.4 1", "", "0"])[0][0], "order");
+assert.equal(timer(["0 0 0 0.4 1", "", "0"])[0][0], "aggregate");
+assert.equal(timer(["0 1 2 3 4", "", "1"])[0][0], "aggregate");
+assert.equal(
+  timer(["0 1 0 3 4", "", "0"]).some(([k]) => k === "tls"),
+  false,
+);
+for (const [id, d] of Object.entries(definitions)) {
+  assert(
+    d.guides.every((k) => topics[k] || paths.includes(k)),
+    id,
+  );
+  for (const [key] of engines[id]?.(sample(id)) || [])
+    assert(d.labels[key], id + " " + key);
+}
+console.log("Checked subscription fields, host addressing and curl timelines");

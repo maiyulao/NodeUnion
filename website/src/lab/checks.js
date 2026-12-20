@@ -1,3 +1,4 @@
+import { listEngines } from "./node-lists.js";
 import ipaddr from "ipaddr.js";
 export function address(s) {
   if (!s || s.includes("%")) return null;
@@ -116,6 +117,7 @@ function dns([source, override, append, already]) {
 }
 import { diagnostics } from "./diagnostics.js";
 export const engines = {
+  ...listEngines,
   ...diagnostics,
   "no-proxy-check": bypass,
   "dns-source": dns,

@@ -103,6 +103,18 @@ export const topics = {
   },
   lan: { slug: "lan-proxy", platform: "desktop", next: ["tun", "dns"] },
 };
+// Connect older entry points to the next diagnostic step.
+for (const [key, related] of Object.entries({
+  docker: ["buildProxy", "serviceEnv"],
+  git: ["brew"],
+  curlError: ["tlsProxy", "brew"],
+  auto: ["switching"],
+  latency: ["switching"],
+  stall: ["hubDownload"],
+  pip: ["hubDownload"],
+  wsl: ["buildProxy"],
+}))
+  topics[key].next = [...topics[key].next, ...related];
 export const helpPaths = [
   "help",
   ...Object.values(topics).map((topic) => "help/" + topic.slug),

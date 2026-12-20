@@ -342,3 +342,22 @@ for (const [id, d] of Object.entries(definitions)) {
     assert(d.labels[key], id + " " + key);
 }
 console.log("Checked subscription fields, host addressing and curl timelines");
+const filter = engines["node-filter"],
+  compare = engines["node-diff"];
+assert.deepEqual(
+  filter(sample("node-filter"))
+    .filter(([k]) => k === "batch")
+    .map((x) => x[1].split("#").length - 1),
+  [8, 1],
+);
+assert.equal(filter(["🇭🇰 Japan 01\nJapan 02", "japan", "1"])[0][1], "1 / 2");
+assert.equal(filter(["Tokyo", "", "3"])[1][0], "inactive");
+assert.equal(filter(["Japan", "", "0"]).at(-1)[0], "pattern");
+assert.equal(filter(["🇯🇵 US 🇭🇰", "", "0"]).at(-1)[1].split(" → ")[1], "🇯🇵");
+assert.equal(compare(["A\nB", "B\nA"]).at(-1)[0], "reordered");
+assert.equal(compare(["A\nA\nB", "A\nB"])[1][1], "+0 / −1");
+assert(compare(["A B", "A  B"]).some(([key]) => key === "space"));
+assert.equal(compare(["https://example.org/", "B"])[0][0], "limit");
+console.log(
+  "Verified filtering, batch size, whitespace, order and duplicate counts",
+);

@@ -92,3 +92,71 @@ guide(
   "Check the exact repository line. Warnings about old indexes mean cached data may still be in use.|核对同一仓库行。若警告沿用旧索引，可能仍在使用缓存。|同じ配布元の行を確認。古い索引の警告があればキャッシュの可能性があります。|Проверьте строку того же репозитория. Предупреждения о старых индексах означают возможное использование кеша.",
   "The -o setting ends with this command. Leave repository verification enabled.|-o 仅本次生效。保留仓库签名校验。|-o は今回限りです。署名検証は維持します。|Опция -o действует один раз. Не отключайте проверку подписей.",
 );
+guide(
+  "switching",
+  "url-test-tolerance",
+  ["auto", "latency", "exit"],
+  "https://wiki.metacubex.one/config/proxy-groups/url-test/",
+  "URLTest → tolerance → interval",
+  "tolerance: 50\n10:00  A 120 ms  B  90 ms   Δ 30 ms\n10:05  A 120 ms  B  55 ms   Δ 65 ms",
+  "mihomo clash url-test lazy tolerance interval 自动切换 延迟最低",
+  "Why a faster node may not win a Mihomo url-test|Mihomo url-test 为什么不切换到最低延迟节点|Mihomo の url-test が最速のノードに切り替わらない理由|Почему url-test в Mihomo не выбирает самый быстрый узел",
+  "Follow two rounds with the same test URL. Compare the improvement with the group’s tolerance in milliseconds.|用同一测试地址观察两轮结果，比较延迟改善幅度与组内毫秒容差。|同じ URL で 2 回測定し、短縮時間とグループの許容値をミリ秒で比較します。|Сравните два замера по одному URL и выигрыш относительно допуска группы в миллисекундах.",
+  "Confirm the active path uses url-test, not fallback. Check for a pinned selection. An available manually selected node can take priority.|先确认当前链路使用 url-test 而非 fallback，并检查是否手动指定了节点。手动选择的可用节点可能优先。|経路が fallback でなく url-test か確認。有効な手動指定が優先されることがあります。|Проверьте, что в цепочке url-test, а не fallback. Доступный узел, выбранный вручную, может иметь приоритет.",
+  "Assume A is the healthy incumbent and tolerance applies. At 10:00 a 30 ms gain is within 50 ms. At 10:05 the 65 ms gain exceeds it. This is a threshold example, not a switch timer.|假设 A 是健康的当前节点且本轮应用容差。10:00 快 30 ms 仍在 50 ms 内，10:05 快 65 ms 才超过阈值。示例解释阈值，不承诺切换时间。|A が正常で許容値が適用される場合、10:00 の差 30 ms は 50 ms 以内、10:05 の 65 ms は超えます。切替時刻を保証する例ではありません。|Пусть A доступен и применяется допуск. В 10:00 разница 30 мс в пределах 50 мс. В 10:05 выигрыш 65 мс превышает порог. Это пример порога, а не расписание.",
+  "Read interval and lazy together. Idle groups can skip a round. Compare fresh values for the group URL rather than unrelated manual tests.|一起看 interval 和 lazy，闲置时可能跳过检查。核对组测速地址的最新结果，不要混用其他地址的手动测速值。|interval と lazy を確認。未使用時は検査を省く場合があります。グループと同じ URL の新しい結果で比較します。|Проверьте interval и lazy. При простое проверка может пропускаться. Берите свежие значения для URL этой группы.",
+  "Open a new request after the next check and inspect its chain. Existing downloads may stay on the old node.|下一轮检查后新建请求并查看链路，原有下载可能继续用旧节点。|次の検査後に新規通信の経路を確認。既存の転送はそのままの場合があります。|После проверки создайте новый запрос и проверьте цепочку. Старые загрузки могут остаться на A.",
+  "Restore your initial selection. Node order, availability and core version can change the outcome.|恢复原来的选择。节点顺序、可用性与内核版本都可能影响结果。|元の選択に戻します。並び順、可用性、コアのバージョンでも変わります。|Верните прежний выбор. Порядок, доступность и версия ядра влияют на результат.",
+);
+workflows.switching.platform = "all";
+guide(
+  "serviceEnv",
+  "systemd-service-proxy",
+  ["aptProxy", "docker", "tlsProxy"],
+  "https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html",
+  "Shell → systemd → Service",
+  'systemctl show demo.service -p FragmentPath -p DropInPaths\n[Service]\nEnvironment="HTTPS_PROXY=http://127.0.0.1:7890"',
+  "systemd proxy environment variables Linux systemctl daemon-reload service EnvironmentFile",
+  "Proxy works in a terminal but not in a systemd service|终端代理正常，systemd 服务为什么连不上|端末で使えるプロキシが systemd サービスに反映されない|Прокси работает в терминале, но не в службе systemd",
+  "Compare the same program in two launch contexts. A shell export does not update an already running service.|对照同一程序的两种启动方式。终端 export 不会更新已运行服务的环境。|同じプログラムを 2 通りで起動した場合を比較。端末の export は起動中のサービスに反映されません。|Сравните одну программу при двух способах запуска. export в оболочке не меняет уже работающий процесс.",
+  "Replace demo.service with your unit. Add --user for a user unit. Locate overrides without dumping the environment. Check whether the program reads HTTPS_PROXY at all.|把 demo.service 换成实际单元，用户服务加 --user。先定位覆盖文件，不输出完整环境。确认程序本身支持 HTTPS_PROXY。|実際のユニット名に置換し、ユーザー用なら --user を追加。環境全体を出さず設定場所と HTTPS_PROXY 対応を確認します。|Подставьте имя службы, для пользовательской добавьте --user. Найдите файлы без вывода среды. Уточните поддержку HTTPS_PROXY.",
+  "In a test unit you control, log only whether the variable exists. Compare with the terminal. Check EnvironmentFile and PrivateNetwork if the service sees a different localhost.|在可控测试单元中只记录变量是否存在，与终端对照。检查 EnvironmentFile，若回环地址不同再核对 PrivateNetwork。|検証用ユニットで変数の有無だけ記録し端末と比較。EnvironmentFile と、localhost が違う場合は PrivateNetwork を確認。|В тестовой службе запишите только наличие переменной. Сверьте EnvironmentFile и PrivateNetwork, если localhost отличается.",
+  "For an isolated test, put the two lines starting with [Service] in a dedicated drop-in. Reload the manager with systemctl daemon-reload and restart the test unit. Do not add passwords.|仅在独立测试服务的专用 drop-in 写入从 [Service] 开始的两行。用 systemctl daemon-reload 重载后重启测试单元。不要写入密码。|検証用の専用ドロップインに [Service] 以下の 2 行だけを追加。systemctl daemon-reload 後にテスト用ユニットを再起動。パスワードは書きません。|В отдельный drop-in тестовой службы внесите две строки с [Service]. Выполните systemctl daemon-reload и перезапустите тестовую службу. Не добавляйте пароли.",
+  "Match one new service request in Connections. A visible variable alone is insufficient.|用连接列表核对一条新服务请求，仅有变量不能证明代理生效。|新しいサービス通信を接続一覧で確認。変数だけでは判断できません。|Найдите новый запрос службы в списке соединений. Одной переменной недостаточно.",
+  "Remove only the test drop-in, reload the same manager and restart the test unit.|仅移除本次测试文件，重载同一管理器并重启测试单元。|検証用ファイルだけ削除し、同じマネージャーを再読込して再起動。|Удалите только тестовый файл, перечитайте конфигурацию и перезапустите тестовую службу.",
+);
+guide(
+  "brew",
+  "homebrew-fetch-proxy",
+  ["git", "tlsProxy", "curlError"],
+  "https://docs.brew.sh/Manpage",
+  "brew → fetch → Cache",
+  "brew --version\nbrew fetch hello\nbrew --cache hello\nhello--2.12.2.tar.gz",
+  "brew install failed download bottle ghcr.io brew update proxy macOS Homebrew",
+  "brew update works but brew install cannot download a package|brew update 成功，brew install 为什么下载失败|brew update 後に brew install の取得だけ失敗する|brew update работает, но brew install не может скачать пакет",
+  "Separate catalog updates from package downloads. Use fetch to check a small package without installing it.|把索引更新和软件包下载分开。用 fetch 测一个小包，无需安装。|一覧更新とパッケージ取得を分けます。fetch でインストールせず小さなパッケージを確認します。|Разделите обновление каталога и загрузку пакета. fetch проверяет загрузку без установки.",
+  "Record the failing host and phase, omitting signed paths. API metadata, a Git tap and a binary bottle can use different hosts.|记录错误主机与阶段，隐去带签名的路径。API 元数据、Git 仓库和预编译 bottle 可能使用不同主机。|署名付きパスを除きホストと工程を記録。API、Git tap、bottle は取得先が異なります。|Запишите этап и хост без подписанных путей. У API, Git tap и готового bottle могут быть разные адреса.",
+  "Run brew fetch hello and note whether it downloads, uses a cached file or fails. In our Homebrew 5.0.16 test with local formula metadata we received hello--2.12.2.tar.gz.|运行 brew fetch hello，区分实际下载、复用缓存与报错。本站使用 Homebrew 5.0.16 和本地配方元数据测试时拿到 hello--2.12.2.tar.gz。|brew fetch hello の取得、キャッシュ、失敗を区別。Homebrew 5.0.16 とローカルの定義での検証では hello--2.12.2.tar.gz を取得しました。|Запустите brew fetch hello. Отличайте скачивание от кеша. В нашем тесте с Homebrew 5.0.16 и локальными формулами получен hello--2.12.2.tar.gz.",
+  "Repeat fetch for the affected formula if its size is acceptable. Compare the actual download hosts in Connections. Do not infer bottle access from a source archive.|确认大小合适后，对失败配方执行 fetch。对比连接列表里的下载主机。源码包成功不能证明 bottle 仓库可用。|容量を確認後、対象でも fetch を実行し接続先を比較。ソースの成功だけでは bottle の可否は分かりません。|Если позволяет размер, повторите fetch для нужной формулы. Сравните хосты. Получение исходников не доказывает доступ к bottle.",
+  "Use the first failed download, not the final install summary. A checksum mismatch needs separate investigation.|以首次下载失败为准，别只看安装结尾。校验不匹配应单独排查。|最初の取得エラーを確認。チェックサム不一致は別に調べます。|Ищите первую ошибку загрузки. Несовпадение контрольной суммы проверяйте отдельно.",
+  "Close the test shell. fetch leaves a cached package, so avoid clearing the whole cache just to retry.|关闭临时终端即可。fetch 会留下缓存，无需为了重试清空所有缓存。|検証用端末を閉じます。取得物は残りますが全キャッシュ削除は不要です。|Закройте тестовую оболочку. Файл останется в кеше, очищать весь кеш не нужно.",
+);
+guide(
+  "hubDownload",
+  "hf-download-xet-timeout",
+  ["stall", "curlError", "serviceEnv"],
+  "https://huggingface.co/docs/huggingface_hub/en/guides/download",
+  "hf → Metadata → Transfer",
+  "hf version\nhf download gpt2 config.json --dry-run\nhf download gpt2 config.json\nhf download gpt2 config.json --dry-run",
+  "hf download Hugging Face xet CAS proxy timeout 模型下载 huggingface_hub",
+  "Hugging Face opens but hf download stalls during transfer|Hugging Face 能打开，hf download 下载模型却超时|Hugging Face は開くのに hf download が途中で止まる|Hugging Face открывается, но hf download зависает",
+  "Compare metadata, local cache and actual transfers with a tiny public file. No model weights are needed for this test.|用一个公开小文件区分元数据、缓存和真实传输。无需下载模型权重。|公開の小さなファイルでメタデータ、キャッシュ、実転送を比較。重みの取得は不要です。|Различите метаданные, кеш и передачу на небольшом открытом файле. Веса модели не нужны.",
+  "Record hf version and check hf download --help for --dry-run. Use the first preview to see which files are missing. A 401 or 403 requires checking access first.|记录 hf version，确认 hf download --help 支持 --dry-run。先看预览缺哪些文件。遇到 401 或 403 优先核对访问权限。|hf version と hf download --help で --dry-run の有無を確認。最初のプレビューで不足分を調べ、401・403 は先に権限を確認します。|Проверьте hf version и поддержку --dry-run в hf download --help. Посмотрите, чего не хватает. При 401 или 403 сначала проверьте доступ.",
+  "Fetch only config.json and repeat the preview. On hf 2.8.0 in a fresh cache our GPT-2 test went from one file (665 bytes) to zero pending files.|仅下载 config.json，再次预览。本站在 hf 2.8.0 的独立空缓存中测试 GPT-2，待下载量从 1 个文件（665 字节）变为 0。|config.json のみ取得して再度確認。hf 2.8.0 の空キャッシュで GPT-2 を試すと 1 件（665 バイト）から 0 件になりました。|Загрузите только config.json и повторите проверку. В нашем тесте GPT-2 с hf 2.8.0 и пустым кешем оставалось сначала 665 байт, затем 0 файлов.",
+  "For a stalled weight file compare the last successful stage and the hostname in the error. If it names Xet or CAS, check that transfer path separately. Never share signed URLs or tokens.|权重卡住时，对比最后成功阶段和报错主机。若出现 Xet 或 CAS，单独核对该传输路径。不要分享签名链接或令牌。|重みの停止時は最後の成功工程とエラーのホストを比較。Xet や CAS ならその経路を確認。署名 URL やトークンは共有しません。|Для весов сравните последний успешный этап и хост ошибки. Если упомянут Xet или CAS, проверьте этот путь отдельно. Не публикуйте подписанные URL и токены.",
+  "A zero-file preview can be a cache hit. Only progress on the affected file confirms that transfer resumed.|预览为零可能只是命中缓存。只有目标文件继续传输才能确认恢复。|0 件はキャッシュの可能性があります。対象ファイルの進行で復旧を確認します。|Ноль файлов может означать попадание в кеш. Проверьте прогресс именно нужного файла.",
+  "Close the test session. Keep existing model caches and restore any temporary cache path.|退出测试会话，保留原有模型缓存，恢复临时修改的缓存目录。|検証を終了し、元のモデルを消さずにキャッシュ先を戻します。|Закройте сеанс и восстановите прежний путь, не удаляя кеш моделей.",
+);
+workflows.serviceEnv.platform = "linux";
+workflows.aptProxy.platform = "linux";
+workflows.brew.platform = "macos";

@@ -7,13 +7,7 @@ export function diagram(rows) {
   return rows.map(([key, text, rate, scale, start]) => ({
     key,
     parts: (text || "").split(/( → | ↔ )/),
-    width:
-      rate && peak
-        ? (
-            (rate / (start === undefined && scale ? scale : peak)) *
-            100
-          ).toFixed(3) + "%"
-        : undefined,
+    width: rate && peak ? ((rate / peak) * 100).toFixed(3) + "%" : undefined,
     left: start && peak ? ((100 * start) / peak).toFixed(3) + "%" : undefined,
   }));
 }

@@ -111,26 +111,30 @@ const ui = labels[t.lang];
 const row = b[topic];
 const L = b.labels;
 const platform = (k) =>
-  topics[k].platform === "linux"
-    ? "Linux"
-    : topics[k].platform === "desktop"
-      ? L[6]
-      : topics[k].platform === "windows"
-        ? "Windows"
-        : topics[k].platform === "android"
-          ? "Android"
-          : L[7];
+  topics[k].platform === "macos"
+    ? "macOS"
+    : topics[k].platform === "linux"
+      ? "Linux"
+      : topics[k].platform === "desktop"
+        ? L[6]
+        : topics[k].platform === "windows"
+          ? "Windows"
+          : topics[k].platform === "android"
+            ? "Android"
+            : L[7];
 const Icon = icons[topic] || BookOpen;
 const downloads =
-  topics[topic]?.platform === "linux"
-    ? ["linux"]
-    : topics[topic]?.platform === "desktop"
-      ? ["windows", "macos", "linux"]
-      : topics[topic]?.platform === "windows"
-        ? ["windows"]
-        : topics[topic]?.platform === "android"
-          ? ["android"]
-          : ["download"];
+  topics[topic]?.platform === "macos"
+    ? ["macos"]
+    : topics[topic]?.platform === "linux"
+      ? ["linux"]
+      : topics[topic]?.platform === "desktop"
+        ? ["windows", "macos", "linux"]
+        : topics[topic]?.platform === "windows"
+          ? ["windows"]
+          : topics[topic]?.platform === "android"
+            ? ["android"]
+            : ["download"];
 ---
 
 <div class="knowledge">

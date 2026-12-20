@@ -63,3 +63,9 @@ Run npm run build for routing, canonical, schema, link and calculation checks. T
 The 12 guides in src/help/phase5.js connect to the existing help index. Each language has six additional interactive pages defined in src/lab/definitions.js. Keep the sample inputs in the same order as the engine signature. Build checks exercise the actual defaults and all 16 DNS combinations. Before shipping a change to proxy matching, compare the root domain, suffix, wildcard and port examples with curl 8.13.0 and Go 1.22.5 net/http. The preview matches an exception list only. It does not discover system settings or resolve hosts.
 
 Keep YAML parsing in the local worker. Never execute scripts or load third-party references. Only line numbers, counts and predefined messages should reach the result panel. Test redacted samples, cancellation, reset, alias rejection, broken references and slow loading. The example in HTML is pre-rendered from the same checker. Verify mobile layouts and old help links for all four languages.
+
+## Phase six
+
+The four translations in each workflow row are English, Simplified Chinese, Japanese and Russian. Keep sample values synthetic. Add new help entries in src/help/workflows.js and link them from an existing topic or tool. src/lab/diagnostics.js handles numeric input and listener assumptions. src/lab/node-lists.js models ordinary visible nodes only. Check the region rules against lib/common/tool_runtime.dart when changing versions.
+
+After the build, the Pages workflow restores the previous module archive from the repository's Actions cache, runs node retain-assets.mjs and saves a new snapshot. Only hashed JS and CSS under dist/_astro are carried forward for 48 hours. HTML is always regenerated. If the cache is evicted, check the previous HTML's script URLs manually during rollout.

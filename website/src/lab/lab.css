@@ -289,3 +289,31 @@
 .panel5 [data-result="duration"] {
   font-weight: 750;
 }
+.panel5[data-id="node-diff"] strong {
+  white-space: pre-wrap;
+}
+.panel5 [role="status"] [data-result="added"] {
+  border-color: #18a887;
+}
+.panel5 [role="status"] [data-result="removed"] {
+  border-color: #d99232;
+}
+
+.panel5 .labActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.panel5 .labActions button {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.panel5[data-id="node-filter"] textarea {
+  min-height: 15rem;
+}
+.panel5[data-id="node-diff"] textarea {
+  min-height: 11rem;
+}
+.panel5[data-id="curl-timing"] .fields label:last-child {
+  grid-column: 1/-1;
+}

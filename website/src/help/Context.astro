@@ -11,6 +11,14 @@ const bypass = [
   "The app list selects packages. Allow bypass lets an app explicitly choose another network. Proxy exclusions are host names for apps honoring the Android system HTTP proxy, applied by NodeUnion on Android 10+ when system proxy is enabled.|应用名单按包名决定范围。允许绕过 VPN 让应用可以主动选择其他网络。系统代理排除项按主机名处理，限遵循系统 HTTP 代理的软件。NodeUnion 在 Android 10 及以上开启系统代理时才设置这份列表。|アプリ一覧はパッケージ単位です。VPN 回避の許可はアプリによる別回線の選択を許します。ホスト名除外はシステム HTTP プロキシに従うアプリ向けで Android 10 以降のシステムプロキシ有効時に設定されます。|Список приложений выбирает пакеты. Разрешение обхода позволяет приложению явно выбрать другую сеть. Исключения по имени хоста относятся к программам, использующим системный HTTP-прокси на Android 10 и новее при его включении.",
 ];
 const extra = {
+  usage: [
+    "total=0 ↔ download=0",
+    "A missing total makes the percentage unknown. With a positive limit and both counters explicitly zero, the reported usage is zero.|缺少 total 时无法算出比例。额度为正且上传和下载明确为零，才表示上报用量为零。|total がない場合は比率不明。上限が正で送受信が明示的に 0 のとき使用量は 0 です。|Без total доля неизвестна. При положительном лимите и двух явных нулях расход равен нулю.",
+  ],
+  curlError: [
+    "socks5:// ↔ socks5h://",
+    "For the same target, a local DNS failure with socks5 but success with socks5h points to different resolvers. If both fail to reach the proxy, check its address first.|同一目标仅 socks5 本地解析失败而 socks5h 成功，先比较两侧解析器。若两者都连不上代理，先查代理地址。|同じ宛先で socks5 のみ名前解決に失敗する場合は DNS を比較。両方ともプロキシに届かない場合は接続先を確認します。|Если имя не разрешается только через socks5, сравните DNS. Если оба варианта не подключаются к прокси, сначала проверьте его адрес.",
+  ],
   exit: timeline,
   apps: bypass,
   tun: bypass,
@@ -27,3 +35,61 @@ const extra = {
     <p>{l(extra[1])}</p>
   </section>
 )}
+
+{topic === "latency" && (
+  <section class="casebox">
+    <h2>
+      {l(
+        "Which test URL wins?|测速地址优先级推演|どのテスト URL が優先されるか|Какой URL проверки будет выбран",
+      )}
+    </h2>
+    <p>
+      {l(
+        "Toggle the two example overrides for a manual test. The global setting is the fallback.|切换两个示例开关，模拟手动测速的地址来源。均关闭时使用全局设置。|手動測定の例です。両方オフの場合は全体設定が使われます。|Переключайте источники для ручного теста. Если оба выключены, используется глобальный адрес.",
+      )}
+    </p>
+    <div class="urlSource">
+      <label>
+        <input type="checkbox" checked />{" "}
+        {l("Selected path|当前选择路径|選択中の経路|Выбранный путь")} · A
+      </label>
+      <label>
+        <input type="checkbox" checked />{" "}
+        {l("Group argument|所在组传入地址|グループ指定|Адрес группы")} · B
+      </label>
+      <output aria-live="polite">
+        <b>A → path.example</b>
+        <b>B → group.example</b>
+        <b>C → global.example</b>
+      </output>
+    </div>
+  </section>
+)}
+<style>
+  .urlSource label,
+  .urlSource output {
+    display: block;
+    padding: 10px 0;
+    cursor: pointer;
+  }
+  .urlSource input {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+  }
+  .urlSource output {
+    color: var(--blue);
+    cursor: default;
+  }
+  .urlSource b {
+    display: none;
+  }
+  .urlSource:has(label:first-child input:checked) b:first-child,
+  .urlSource:has(label:first-child input:not(:checked)):has(
+      label:nth-child(2) input:checked
+    )
+    b:nth-child(2),
+  .urlSource:not(:has(input:checked)) b:last-child {
+    display: inline;
+  }
+</style>

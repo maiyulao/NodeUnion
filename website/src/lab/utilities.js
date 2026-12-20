@@ -142,3 +142,71 @@ export const utilities = {
     ref: "https://curl.se/docs/manpage.html",
   },
 };
+import { regionOptions } from "./node-lists.js";
+const limit =
+  "Use 1–100 redacted names per list, one per line (120 characters each). No URLs or profiles.|每列输入 1 至 100 个脱敏名称，每行不超过 120 字符。不要输入链接或配置。|各欄に匿名化した名前を 1〜100 行、各 120 文字以内で入力。URL・設定は不可。|От 1 до 100 обезличенных имён в списке, до 120 символов в строке. Без URL и профилей.";
+utilities["node-filter"] = {
+  title:
+    "NodeUnion region and batch test preview|节点地区筛选与批量测速预览|地域フィルターと一括テストのプレビュー|Фильтр регионов и группы проверки NodeUnion",
+  summary:
+    "Preview which regular nodes match a region and keyword in the simple list. See why a node is skipped without contacting it.|模拟简洁节点页的地区和关键词筛选，查看哪些普通节点会参与每批测速及漏选原因。|簡易一覧の地域とキーワードを指定し、通信せずに通常ノードのテスト対象と除外理由を確認。|Узнайте, какие обычные узлы попадут в проверку после отбора по региону и названию. Без сетевых запросов.",
+  example: "#1 … #8 → #9",
+  guides: ["auto", "latency", "emptyGroup", "switching"],
+  fields: [
+    [
+      "Regular node names only|仅填普通节点脱敏名称|匿名の通常ノード名のみ|Только обезличенные имена узлов",
+      "🇭🇰 Japan 01\nHK 02\nJapan 01\nJP 02\nUS 01\nTokyo Lite\nSG 01\nTW 01\nLondon UK",
+      "names",
+    ],
+    ["Keyword|关键词|キーワード|Ключевое слово", ""],
+    ["Region preset|地区预设|地域|Регион", "0", regionOptions],
+  ],
+  labels: {
+    limit,
+    visible: "Selected|参与测速|対象|Выбрано",
+    flag: "First flag|首个旗帜|最初の旗|Первый флаг",
+    pattern: "Name match|名称匹配|名前で判定|По имени",
+    other: "Unclassified|未匹配地区|未分類|Без региона",
+    regionMiss: "Region excluded|地区不符|地域外|Другой регион",
+    textMiss: "Keyword excluded|关键词不符|キーワード不一致|Нет совпадения",
+    batch: "Batch|测速批次|バッチ|Группа",
+    inactive:
+      "Preset absent · region filter reset|列表无该地区，按客户端逻辑取消地区限制|地域がないため絞り込み解除|Региона нет, фильтр сброшен",
+  },
+  hint: "Only ordinary nodes, up to 100. A flag wins over name rules. Try Japan and 🇭🇰 together. Presets cover 11 name rules and unclassified nodes. Other flags still appear in results. Labels do not prove exit location.|仅填普通节点，最多 100 行。旗帜优先，试试同时选 🇭🇰 并搜索 Japan。预设含 11 类名称规则和未归类项，其他旗帜仍会显示。标签不代表真实出口。|通常ノード 100 行まで。旗を優先します。🇭🇰 と Japan を併用してください。地域は 11 種と未分類を選択でき、他の旗も結果に表示されます。出口の保証はありません。|До 100 обычных узлов. Флаг важнее имени. Выберите 🇭🇰 и введите Japan. В списке 11 регионов и узлы без региона, прочие флаги видны в результатах. Метка не подтверждает адрес выхода.",
+  ref: "https://github.com/maiyulao/NodeUnion/blob/v0.2.3/lib/views/proxies/simple.dart",
+};
+utilities["node-diff"] = {
+  title:
+    "Compare two proxy node lists|订阅更新前后节点名单对比|更新前後のノード一覧を比較|Сравнение двух списков узлов",
+  summary:
+    "Find missing, added and repeated names after a subscription refresh. Separate reordering from membership changes.|订阅更新后少了哪些节点？逐项对比新增、消失和重名次数，区分顺序变化与空白差异。|購読の更新で消えた名前や重複数を確認。並べ替えや空白の差も判別します。|Сравните добавленные, исчезнувшие и повторные имена после обновления подписки. Проверьте порядок и пробелы.",
+  example: "HK × 2 → HK × 1",
+  guides: ["updates", "rollback", "duplicate", "parse"],
+  fields: [
+    [
+      "Before · names only|更新前 · 仅脱敏名称|更新前・匿名の名前のみ|До · только имена",
+      "HK 01\nHK 01\nJP 02\nUS 01",
+      "names",
+    ],
+    [
+      "After · names only|更新后 · 仅脱敏名称|更新後・匿名の名前のみ|После · только имена",
+      "JP 02\nHK 01\nUS  01\nSG 03",
+      "names",
+    ],
+  ],
+  labels: {
+    limit,
+    kept: "Matched entries|保留条目|共通の行|Совпало",
+    growth: "Added / removed|新增 / 消失|追加 / 削除|Добавлено / убрано",
+    repeat: "Duplicate counts|重名次数|重複数|Повторы",
+    added: "Added|新增|追加|Добавлено",
+    removed: "Removed|消失|削除|Убрано",
+    space: "Check whitespace|检查空白差异|空白の違い|Различия в пробелах",
+    identical:
+      "Identical names and order|名称及顺序一致|名前と順番が一致|Имена и порядок совпадают",
+    reordered:
+      "Order changed only|仅顺序变化|順番のみ変更|Изменён только порядок",
+  },
+  hint: "Paste up to 100 anonymized names per side. Blank lines are skipped. Case, spaces and counts matter. A renamed entry looks like removal plus addition. Names cannot identify servers.|每侧最多 100 个脱敏名称，忽略空行，保留大小写、空格及重复次数。改名会显示为一减一增，名称不能证明服务器身份。|各欄 100 行まで。空行を無視し、大文字小文字、空白、重複数を区別します。改名は削除と追加になり、名前だけでは同じサーバーと判定できません。|До 100 обезличенных имён с каждой стороны. Пустые строки пропускаются. Регистр, пробелы и повторы учитываются. Смена имени выглядит как удаление и добавление. Имя не определяет сервер.",
+};

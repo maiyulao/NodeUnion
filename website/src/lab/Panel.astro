@@ -19,13 +19,23 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
 ---
 
 <section class="panel5" data-id={id} data-labels={JSON.stringify(labels)}>
-  {d.command && <pre class="curlSample"># macOS / Linux · curl -w{"\n"}{d.command}</pre>}
+  {d.command && (
+    <>
+      <strong>macOS / Linux · curl -w</strong>
+      <button type="button" inert data-live>
+        {l("Copy|复制|コピー|Копировать")}
+      </button>
+      <pre class="curlSample">{d.command}</pre>
+    </>
+  )}
   <form autocomplete="off" data-live inert>
     <div class="fields">
       {d.fields.map(([label, value, options, hide]) => (
         <label
           class:list={{
-            wide: typeof options === "string" || label === "NO_PROXY",
+            wide:
+              (typeof options === "string" && id !== "node-diff") ||
+              label === "NO_PROXY",
           }}
           data-hide={hide}
         >
@@ -56,12 +66,14 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
         </label>
       ))}
     </div>
-    <button type="reset">
-      {l("Restore example|恢复示例|例に戻す|Вернуть пример")}
-    </button>
-    <button type="button" class="clear5">
-      {l("Clear|清空|クリア|Очистить")}
-    </button>
+    <div class="labActions">
+      <button type="reset">
+        {l("Restore example|恢复示例|例に戻す|Вернуть пример")}
+      </button>
+      <button type="button" class="clear5">
+        {l("Clear|清空|クリア|Очистить")}
+      </button>
+    </div>
   </form>
   <noscript>
     <pre

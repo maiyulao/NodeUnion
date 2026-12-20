@@ -8,6 +8,8 @@ import {
   Route,
   Network,
   ChartPie,
+  ListFilter,
+  GitCompare,
 } from "@lucide/astro";
 import { hub, toolbox } from "./catalog.js";
 import { topics } from "../help/index.js";
@@ -34,6 +36,8 @@ import "./lab.css";
 const { l, id, href, book } = Astro.props;
 const item = toolbox[id] || hub;
 const icons = {
+  "node-diff": GitCompare,
+  "node-filter": ListFilter,
   "subscription-info": CalendarClock,
   "proxy-address": MonitorSmartphone,
   "curl-timing": ChartGantt,
@@ -51,6 +55,10 @@ const icons = {
 };
 const shelves = [
   [
+    "Nodes & subscriptions|节点与订阅|ノードと購読|Узлы и подписки",
+    ["subscription-info", "node-filter", "node-diff", "traffic-budget"],
+  ],
+  [
     "Configuration & files|配置与文件|設定とファイル|Настройки и файлы",
     ["profile-references", "dns-source", "file-check", "proxy-command"],
   ],
@@ -67,7 +75,7 @@ const shelves = [
   ],
   [
     "Data & speed|流量与速度|通信量と速度|Трафик и скорость",
-    ["transfer-time", "traffic-budget", "subscription-info", "curl-timing"],
+    ["transfer-time", "curl-timing"],
   ],
 ];
 const guides = id ? item.guides.filter((k) => topics[k]) : [];

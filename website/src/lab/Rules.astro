@@ -1,4 +1,5 @@
 ---
+import { simulate } from "./model.js";
 const { l } = Astro.props;
 const states = Object.fromEntries(
   Object.entries({
@@ -27,7 +28,7 @@ const sample =
       "The suffix applies to example.org and api.example.org but not badexample.org. Move the exact rule above it to let the API go direct.|后缀匹配 example.org 与 api.example.org，不匹配 badexample.org。将精确规则移到首行，比较 API 的出口。|末尾規則は example.org と api.example.org に一致し、badexample.org には一致しません。完全一致を先頭に移して比較できます。|Суффикс подходит для example.org и api.example.org, но не для badexample.org. Переместите точное правило вверх для прямого доступа к API.",
     )}
   </p>
-  <div hidden>
+  <div inert data-live>
     <label>
       {l("Hostname|主机名|ホスト名|Имя узла")}
       <input
@@ -54,8 +55,18 @@ const sample =
       )}
     </button>
     <button type="button">{l("Reset|重置|リセット|Сбросить")}</button>
-    <div role="status"></div>
-    <div class="trace"></div>
+    <div role="status">{sample.split("\n")[0]}</div>
+    <div class="trace">
+      {simulate("api.example.org", sample).map((row) => (
+        <p data-state={row.state}>
+          <code>
+            {row.line} · {row.rule}
+          </code>
+          <br />
+          {states[row.state]}
+        </p>
+      ))}
+    </div>
   </div>
   <noscript>
     <pre>{sample}</pre>api.example.org → PROXY
@@ -118,7 +129,7 @@ const sample =
       host.value = host.defaultValue;
       update();
     };
-    box.querySelector("[hidden]").hidden = false;
+    box.querySelector("[data-live]").inert = false;
     update();
   }
 </script>

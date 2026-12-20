@@ -179,3 +179,12 @@
     transform: rotate(90deg);
   }
 }
+/* Preserve the server-rendered control geometry during module loading. */
+.lab [inert] {
+  opacity: 0.8;
+}
+@media (scripting: none) {
+  .lab [data-live] {
+    display: none !important;
+  }
+}

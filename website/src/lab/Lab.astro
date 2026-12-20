@@ -90,7 +90,9 @@ const guides = id ? item.guides.filter((k) => topics[k]) : [];
   const lab = document.querySelector(".lab");
   if (lab) {
     for (const pre of lab.querySelectorAll("pre:not([data-static])")) {
-      const button = document.createElement("button");
+      const button = pre.previousElementSibling;
+      if (!(button instanceof HTMLButtonElement)) continue;
+      button.inert = false;
       button.type = "button";
       button.textContent = lab.dataset.copy;
       button.onclick = async () => {
@@ -102,7 +104,6 @@ const guides = id ? item.guides.filter((k) => topics[k]) : [];
         }
         setTimeout(() => (button.textContent = lab.dataset.copy), 1600);
       };
-      pre.before(button);
     }
   }
 </script>

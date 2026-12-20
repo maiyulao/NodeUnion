@@ -54,7 +54,7 @@ const examples = [
       "Read one connection at a time. Select a sample or copy only the field choices, without sharing addresses or logs.|一次解读一条连接。选择示例，或照着记录手选字段，无需输入真实地址或日志。|接続を 1 件ずつ確認します。例を選ぶか項目を選択してください。実際のアドレスやログは不要です。|Разбирайте одно соединение. Выберите пример или значения полей без передачи адресов и журналов.",
     )}
   </p>
-  <div class="samples" hidden>
+  <div class="samples" data-live inert>
     {examples.map((s) => (
       <button type="button">{s}</button>
     ))}
@@ -63,13 +63,17 @@ const examples = [
     <div>
       <label>
         {title}
-        <select hidden>
-          {Object.entries(options).map(([k, v]) => (
-            <option data-note={l(v[0])}>{k}</option>
+        <select data-live inert>
+          {Object.entries(options).map(([k, v], j) => (
+            <option selected={j === (i === 2 ? 1 : 0)} data-note={l(v[0])}>
+              {k}
+            </option>
           ))}
         </select>
       </label>
-      <p role="status"></p>
+      <p role="status" data-live>
+        {l(Object.values(options)[i === 2 ? 1 : 0][0])}
+      </p>
       <noscript>
         {Object.entries(options).map(([k, v]) => (
           <p>
@@ -113,7 +117,7 @@ const examples = [
           refresh();
         }),
     );
-    box.querySelectorAll("[hidden]").forEach((e) => (e.hidden = false));
+    box.querySelectorAll("[inert]").forEach((e) => (e.inert = false));
     box.onchange = refresh;
     box.querySelector("button").click();
   }

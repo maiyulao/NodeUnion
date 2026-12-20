@@ -14,7 +14,7 @@ const labels = [
 ---
 
 <div id="budget" data-labels={JSON.stringify(labels)}>
-  <div class="fields" hidden>
+  <div class="fields" inert data-live>
     <label>
       {l("Balance|剩余额度|残量|Остаток")}
       <input type="number" min="0" max="1000000000" step="any" value="120" />
@@ -45,7 +45,14 @@ const labels = [
       <select></select>
     </label>
   </div>
-  <div role="status"></div>
+  <div role="status" data-live>
+    {[8, 0, 1, 2, 3, 4].map((i) => (
+      <div>
+        {labels[i]}
+        <strong>…</strong>
+      </div>
+    ))}
+  </div>
   <p>
     {l(
       "Today counts as one day. The reset date is excluded. The estimate uses a constant daily rate and the provider’s calendar. Example: 120 GB over 20 days leaves 5.4 GB/day after a 10% reserve.|计入今天，不计重置当天。按服务商时区和固定日用量估算，实际额度以服务商为准。例如剩余 120 GB、20 天，预留 10% 后每天可用 5.4 GB。|今日を含み、リセット当日は除きます。事業者の暦で一定の使用量を仮定します。120 GB を 20 日で使う場合、10% 残すと 1 日 5.4 GB です。|Сегодня учитывается, день сброса нет. Оценка по календарю провайдера при постоянном расходе. При 120 GB на 20 дней с резервом 10% доступно 5,4 GB в день.",
@@ -111,7 +118,7 @@ const labels = [
         out.append(row);
       }
     }
-    box.querySelector(".fields").hidden = false;
+    box.querySelector(".fields").inert = false;
     box.addEventListener("input", update);
     update();
   }

@@ -17,7 +17,7 @@ const state = [
     files.map(({ name, hash }) => ({ name, hash })),
   )}
 >
-  <div hidden class="upload">
+  <div inert data-live class="upload">
     <label>
       {l(
         "Choose a file or drop it here|选择文件或拖放到此处|ファイルを選択またはドロップ|Выберите или перетащите файл",
@@ -31,6 +31,9 @@ const state = [
   <p role="status"></p>
   <div hidden class="hex">
     <strong>SHA-256</strong>
+    <button data-live inert type="button">
+      {l("Copy|复制|コピー|Копировать")}
+    </button>
     <pre></pre>
   </div>
   <p>
@@ -54,6 +57,9 @@ const state = [
   ].map((v, i) => (
     <div>
       <strong>{["PowerShell", "macOS", "Linux"][i]}</strong>
+      <button data-live inert type="button">
+        {l("Copy|复制|コピー|Копировать")}
+      </button>
       <pre>{v}</pre>
     </div>
   ))}
@@ -119,6 +125,6 @@ const state = [
       e.preventDefault();
       read(e.dataTransfer.files[0]);
     };
-    zone.hidden = false;
+    zone.inert = false;
   }
 </script>

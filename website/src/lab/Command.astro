@@ -18,7 +18,7 @@ const labels = [
     "Enter a port from 1024 to 49151.|请输入 1024 到 49151 之间的端口。|1024～49151 のポートを指定してください。|Введите порт от 1024 до 49151.",
   )}
 >
-  <div class="fields" hidden>
+  <div class="fields" inert data-live>
     <label>
       {l("Terminal|终端|シェル|Терминал")}
       <select>
@@ -42,6 +42,9 @@ const labels = [
     {commands("7890", "unix").map((v, i) => (
       <div>
         <strong>{labels[i]}</strong>
+        <button data-live inert type="button">
+          {l("Copy|复制|コピー|Копировать")}
+        </button>
         <pre>{v}</pre>
       </div>
     ))}
@@ -68,7 +71,7 @@ const labels = [
         .querySelectorAll("pre")
         .forEach((el, i) => (el.textContent = rows?.[i] || ""));
     }
-    box.querySelector(".fields").hidden = false;
+    box.querySelector(".fields").inert = false;
     box.addEventListener("input", update);
     update();
   }

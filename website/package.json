@@ -1,0 +1,18 @@
+{
+  "name": "nodeunion-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node release.mjs && astro build && node check.mjs",
+    "dev": "astro dev"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@lucide/astro": "^1.94.0",
+    "astro": "^7.5.2",
+    "simple-icons": "^16.41.0"
+  },
+  "overrides": {
+    "css-what": "8.1.0"
+  }
+}

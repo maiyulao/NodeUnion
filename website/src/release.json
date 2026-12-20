@@ -1,0 +1,59 @@
+{
+  "tag": "v0.2.3",
+  "files": [
+    {
+      "name": "NodeUnion-0.2.3-android-arm64-v8a.apk",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-android-arm64-v8a.apk",
+      "mb": "102.2",
+      "hash": "e7457820f45b4e3491983ff9124df98bec3574a5dd10313f257d71898ed1eca1"
+    },
+    {
+      "name": "NodeUnion-0.2.3-android-armeabi-v7a.apk",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-android-armeabi-v7a.apk",
+      "mb": "94.0",
+      "hash": "14086d4c9529bb12adc6fd504e43df311dc013a645752f8b0a2afa313d614b3d"
+    },
+    {
+      "name": "NodeUnion-0.2.3-android-x86_64.apk",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-android-x86_64.apk",
+      "mb": "108.6",
+      "hash": "53fcd25540620993debb7685eda00fb6abfbcb24200b5051f54e91aa7b732a4c"
+    },
+    {
+      "name": "NodeUnion-0.2.3-linux-x64.AppImage",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-linux-x64.AppImage",
+      "mb": "42.7",
+      "hash": "e40dd40350004ef87a4b1a8c9f4b00a57a98ccbe6bb0156dda2d598dc97a2c79"
+    },
+    {
+      "name": "NodeUnion-0.2.3-linux-x64.deb",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-linux-x64.deb",
+      "mb": "38.4",
+      "hash": "eddabcf5ea5d68c79d2e022b66d2b9f37a6716256d2829ae82bf7a13dbbda8a6"
+    },
+    {
+      "name": "NodeUnion-0.2.3-linux-x64.rpm",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-linux-x64.rpm",
+      "mb": "47.4",
+      "hash": "55b276fc291ce7903e016f644426d022f4a6bf4a29ed6dfae8d02e88ada4f9cb"
+    },
+    {
+      "name": "NodeUnion-0.2.3-macos-universal-adhoc.dmg",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-macos-universal-adhoc.dmg",
+      "mb": "89.2",
+      "hash": "110c97ad6b50a358f0f6964209c35225cdcaf3cdae6daf14425bb016e474d9e3"
+    },
+    {
+      "name": "NodeUnion-0.2.3-windows-amd64-setup.exe",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-windows-amd64-setup.exe",
+      "mb": "35.3",
+      "hash": "8e3f474df8af9b391e09ee46669c6d99c401695a668e91120159fed957538b9a"
+    },
+    {
+      "name": "NodeUnion-0.2.3-windows-amd64.zip",
+      "url": "https://github.com/maiyulao/NodeUnion/releases/download/v0.2.3/NodeUnion-0.2.3-windows-amd64.zip",
+      "mb": "52.6",
+      "hash": "61118e23ec7a58035164af870f5a401bc0df5611e2d37a5eb8111d6f2f422bb3"
+    }
+  ]
+}

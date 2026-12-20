@@ -1,0 +1,380 @@
+---
+import { locales, paths, platforms } from "../content.js";
+import { tag, files } from "../release.json";
+import { siApple, siAndroid, siLinux, siGithub } from "simple-icons";
+import {
+  Download,
+  ArrowRight,
+  ArrowUpRight,
+  Globe,
+  Sun,
+  Moon,
+  ChevronDown,
+  Layers,
+  Activity,
+  Route,
+  Menu,
+  BookOpen,
+} from "@lucide/astro";
+import "../style.css";
+export function getStaticPaths() {
+  return locales.flatMap((t) =>
+    paths.map((p, i) => ({
+      params: { path: (t.prefix + p).replace(/\/$/, "") || undefined },
+      props: { t, i },
+    })),
+  );
+}
+const { t, i } = Astro.props;
+const { nav: n, hero: h, features: f } = t;
+const root = "../".repeat(Number(!!t.prefix) + Number(i > 0)) || "./";
+const path = (k, l = t) => l.prefix + (paths[k] ? paths[k] + "/" : "");
+const link = (k, l = t) => root + path(k, l);
+const abs = (l = t) => "https://nodeunion.net/" + path(i, l);
+const repo = "https://github.com/maiyulao/NodeUnion";
+const icons = [
+  siAndroid.path,
+  "M0 3.4 9.8 2v9.2H0zm11.2-1.6L24 0v11.2H11.2zM0 12.6h9.8V22L0 20.6zm11.2 0H24V24l-12.8-1.8z",
+  siApple.path,
+  siLinux.path,
+];
+const sections = { 2: t.steps, 3: t.help, 4: t.provider, 9: t.nodes }[i];
+const os = platforms[i - 5];
+const title =
+  t.titles[i] + (t.titles[i].includes("NodeUnion") ? "" : " | NodeUnion");
+const desc = os
+  ? t.install[i - 5]
+  : sections
+    ? sections[0][1]
+    : i === 1
+      ? t.choose + " — Android, Windows, macOS, Linux. " + t.lead
+      : h[2] + " " + t.lead;
+const schema = {
+  "@context": "https://schema.org",
+  "@type": i === 0 ? "SoftwareApplication" : "WebPage",
+  name: i ? title : "NodeUnion",
+  url: abs(),
+  description: desc,
+  inLanguage: t.lang,
+  ...(!i
+    ? {
+        operatingSystem: platforms,
+        applicationCategory: "UtilitiesApplication",
+        softwareVersion: tag,
+        downloadUrl: abs() + "download/",
+        offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+      }
+    : {}),
+};
+---
+
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={abs()} />
+    {locales.map((l) => (
+      <link rel="alternate" hreflang={l.lang} href={abs(l)} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={abs(locales[0])} />
+    <link rel="icon" href={root + "icon.png"} />
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={abs()} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:image" content="https://nodeunion.net/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(schema)}
+    ></script>
+    <script is:inline>
+      try {
+        document.documentElement.dataset.theme = localStorage.nuTheme || "dark";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href={link(0)}>
+          <img src={root + "icon.png"} alt="" width="39" height="39" />
+          NodeUnion
+        </a>
+        <nav>
+          {n.slice(0, 4).map((name, k) => (
+            <a href={link(k) + (k ? "" : "#features")}>{name}</a>
+          ))}
+        </nav>
+        <div class="tools">
+          <a href={repo} aria-label="GitHub">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor">
+              <path d={siGithub.path} />
+            </svg>
+          </a>
+          <button aria-label={n[8]} id="theme">
+            <Sun size={19} />
+            <Moon size={19} />
+          </button>
+          <details>
+            <summary aria-label={n[9]}>
+              <Globe size={18} />
+              {t.lang.slice(0, 2).toUpperCase()}
+              <ChevronDown size={14} />
+            </summary>
+            <div>
+              {locales.map((l) => (
+                <a
+                  href={link(i, l)}
+                  lang={l.lang}
+                  aria-current={l === t ? "page" : undefined}
+                >
+                  {l.name}
+                </a>
+              ))}
+            </div>
+          </details>
+          <details class="mobile">
+            <summary aria-label="Menu">
+              <Menu />
+            </summary>
+            <div>
+              {n.slice(0, 4).map((name, k) => (
+                <a href={link(k) + (k ? "" : "#features")}>{name}</a>
+              ))}
+              <a href={repo}>GitHub</a>
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      {i === 0 ? (
+        <section class="hero">
+          <div class="copy">
+            <a class="version" href={repo + "/releases/latest"}>
+              <b></b> NodeUnion {tag} <ArrowUpRight size={14} />
+            </a>
+            <h1>
+              {h[0]}
+              <span>{h[1]}</span>
+            </h1>
+            <p>{h[2]}</p>
+            <div class="actions">
+              <a class="primary" id="get" href={link(1)} data-base={link(0)}>
+                <Download size={20} />
+                {n[4]}
+                <span></span>
+              </a>
+              <a class="secondary" href={link(2)}>
+                <BookOpen size={19} />
+                {n[2]}
+              </a>
+            </div>
+          </div>
+          <img
+            class="earth"
+            fetchpriority="high"
+            src={root + "earth.webp"}
+            width="1536"
+            height="1024"
+            alt=""
+          />
+        </section>
+      ) : (
+        <div class="intro">
+          <a href={link(os ? 1 : 0)}>← {os ? n[1] : "NodeUnion"}</a>
+          <h1>{t.titles[i]}</h1>
+          {os && <p>{desc}</p>}
+          {i === 1 && <p>{t.lead}</p>}
+        </div>
+      )}
+      {i < 2 && (
+        <section class="systems" aria-label={t.choose}>
+          {platforms.map((p, j) => (
+            <a href={link(j + 5)}>
+              <svg
+                viewBox="0 0 24 24"
+                width="30"
+                height="30"
+                fill="currentColor"
+              >
+                <path d={icons[j]} />
+              </svg>
+              <div>
+                <strong>{p}</strong>
+                <small>
+                  {["APK", "EXE · ZIP", "DMG", "AppImage · DEB · RPM"][j]}
+                </small>
+              </div>
+              <ArrowUpRight size={18} />
+            </a>
+          ))}
+        </section>
+      )}
+      {!i && (
+        <section id="features">
+          <label>{h[3]}</label>
+          <h2>{f[0]}</h2>
+          <div class="cards">
+            {[Layers, Activity, Route].map((Icon, j) => (
+              <a href={link([2, 9, 3][j])}>
+                <Icon size={27} />
+                <h3>
+                  {f[j * 2 + 1]} <ArrowRight size={17} />
+                </h3>
+                <p>{f[j * 2 + 2]}</p>
+              </a>
+            ))}
+          </div>
+          <div class="preview">
+            <div>
+              <label>NodeUnion · macOS</label>
+              <h2>{t.titles[2]}</h2>
+              <p>{t.lead}</p>
+              <a class="more" href={link(2)}>
+                {n[2]} →
+              </a>
+            </div>
+            <img
+              loading="lazy"
+              src={root + "mac.webp"}
+              alt={t.screen + " · macOS"}
+              width="1200"
+              height="840"
+            />
+          </div>
+        </section>
+      )}
+      {os && (
+        <section class="files">
+          <label>
+            {t.latest} · {tag}
+          </label>
+          {files
+            .filter((file) => file.name.includes("-" + os.toLowerCase() + "-"))
+            .map((file) => (
+              <article>
+                <a href={file.url}>
+                  <Download size={20} />
+                  {file.name} <small>{file.mb} MiB</small>
+                </a>
+                <details>
+                  <summary>
+                    SHA-256 <ChevronDown size={15} />
+                  </summary>
+                  <code>{file.hash}</code>
+                </details>
+              </article>
+            ))}
+          <p>{t.verified}</p>
+          <a
+            class="more"
+            href={repo + "/releases/download/" + tag + "/SHA256SUMS"}
+          >
+            SHA256SUMS ↗
+          </a>
+        </section>
+      )}
+      {sections && (
+        <section class="guide">
+          <div>
+            {i === 2 && <p>{t.lead}</p>}
+            {sections.map(([a, b], k) => (
+              <article>
+                <h2>
+                  {k + 1}. {a}
+                </h2>
+                <p>{b}</p>
+              </article>
+            ))}
+            {i === 4 ? (
+              <a class="more" href={repo + "#quick-start"}>
+                {t.source} ↗
+              </a>
+            ) : (
+              <a class="more" href={link(i === 9 ? 3 : 9)}>
+                {t.titles[i === 9 ? 3 : 9]} →
+              </a>
+            )}
+          </div>
+          {i !== 4 && (
+            <aside>
+              {(i === 9 ? ["nodes", "unlock"] : ["nodes"]).map((x) => (
+                <img
+                  src={root + x + ".webp"}
+                  alt={
+                    t.screen +
+                    " · Android · " +
+                    (x === "nodes" ? f[3] : t.titles[9])
+                  }
+                />
+              ))}
+              <small>Android · v0.2.3</small>
+            </aside>
+          )}
+        </section>
+      )}
+      {i !== 0 && (
+        <div class="related">
+          {[1, 2, 3]
+            .filter((k) => k !== i)
+            .map((k) => (
+              <a href={link(k)}>{n[k]} →</a>
+            ))}
+        </div>
+      )}
+    </main>
+    <footer>
+      <div class="wrap">
+        <strong>© NodeUnion</strong>
+        <a href={link(4)}>{n[6]}</a>
+        <a href={repo + "/blob/main/docs/privacy.md"}>{n[7]}</a>
+        <a href="https://t.me/NodeUnion">{n[10]}</a>
+        <a href={repo + "/releases"}>{n[11]}</a>
+        <a href={repo}>{t.source} ↗</a>
+      </div>
+    </footer>
+    <script is:inline>
+      const theme = document.documentElement;
+      document.querySelector("#theme").onclick = () => {
+        theme.dataset.theme =
+          theme.dataset.theme === "light" ? "dark" : "light";
+        try {
+          localStorage.nuTheme = theme.dataset.theme;
+        } catch {}
+      };
+      document.addEventListener("click", (e) =>
+        document.querySelectorAll("header details").forEach((d) => {
+          if (!d.querySelector("summary").contains(e.target)) d.open = false;
+        }),
+      );
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape")
+          document
+            .querySelectorAll("details[open]")
+            .forEach((d) => (d.open = false));
+      });
+      const get = document.getElementById("get");
+      if (get) {
+        const ua = navigator.userAgent;
+        const os = /Android/.test(ua)
+          ? "Android"
+          : /Windows NT/.test(ua)
+            ? "Windows"
+            : /Macintosh/.test(ua) && navigator.maxTouchPoints < 2
+              ? "macOS"
+              : /Linux x86_64/.test(ua)
+                ? "Linux"
+                : "";
+        if (os) {
+          get.href = get.dataset.base + os.toLowerCase() + "/";
+          get.querySelector("span").textContent = os;
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -13,7 +13,7 @@ from zipfile import ZipFile
 RUNNERS = {
     "android": "ubuntu-24.04",
     "windows": "windows-2025",
-    "macos": "macos-15",
+    "macos": "macos-26",
     "linux": "ubuntu-24.04",
 }
 OUTPUT = Path("artifacts")

@@ -64,7 +64,7 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
   <noscript>
     <pre
       data-static
-    >{v.map((x,i)=>Array.isArray(d.fields[i][2])?l(d.fields[i][0])+' · '+l(d.fields[i][2][+x]):x).join('\n')}</pre>
+    >{v.map((x,i)=>Array.isArray(d.fields[i][2])?l(d.fields[i][0])+' · '+(d.fields[i][2][+x].includes("|")?l(d.fields[i][2][+x]):d.fields[i][2][+x]):x).join('\n')}</pre>
   </noscript>
   <div role="status" aria-live="polite">
     {initial.map(([key, text]) => (
@@ -152,6 +152,8 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
         if (el.tagName === "SELECT") el.selectedIndex = 0;
         else el.value = "";
       });
+      for (const label of box.querySelectorAll("[data-hide]"))
+        label.hidden = false;
       out.replaceChildren();
       fields[0].focus();
     };

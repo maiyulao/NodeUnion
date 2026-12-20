@@ -106,3 +106,101 @@ export const definitions = {
     ref: "https://github.com/maiyulao/NodeUnion/blob/v0.2.3/lib/common/task.dart#L185-L211",
   },
 };
+Object.assign(definitions, {
+  "cidr-coverage": {
+    title:
+      "Check an IP against multiple CIDR ranges|IP 与 CIDR 网段归属检查器|複数の CIDR に IP が含まれるか判定|Проверка IP в нескольких подсетях CIDR",
+    summary:
+      "Compare IPv4 or IPv6 ranges, see both boundaries and spot duplicates or nested subnets.|同时检查多个 IPv4 或 IPv6 网段，列出范围边界、重复网段和包含关系。|IPv4・IPv6 の範囲、重複、包含関係と境界アドレスを一覧表示します。|Сравните диапазоны IPv4 и IPv6, их границы, повторы и вложенные сети.",
+    example: "192.168.10.42 → /16 + /24",
+    guides: ["localDevices", "tun", "lan", "apps"],
+    fields: [
+      ["IP", "192.168.10.42"],
+      [
+        "Context|使用场景|用途|Контекст",
+        "0",
+        [
+          "CIDR",
+          "Android · Custom|Android · 自定义|Android · 手動|Android · Вручную",
+          "Android · Bypass private|Android · 绕过私有地址|Android · プライベート除外|Android · Обход частных сетей",
+        ],
+      ],
+      [
+        "One CIDR per line · up to 64|每行一个网段，最多 64 行|1 行 1 件、64 行まで|Одна сеть в строке, до 64",
+        "192.168.0.0/16\n192.168.10.0/24\n192.168.11.0/24",
+        "cidr",
+      ],
+    ],
+    labels: {
+      limit: "Maximum 64 lines|最多 64 行|64 行まで|До 64 строк",
+      inside: "Included|属于该网段|範囲内|Входит",
+      outside: "Outside|不属于该网段|範囲外|Не входит",
+      other:
+        "Other address family|地址族不同|アドレス種別が異なります|Другое семейство",
+      normalized: "Network boundary|规范网络地址|ネットワーク境界|Адрес сети",
+      same: "Duplicate of|与以下行重复|重複先|Дубликат",
+      parent: "Subset of|被以下行包含|次の範囲内|Входит в",
+      child: "Contains|包含以下行|次を含む|Содержит",
+      privateMode:
+        "Private bypass hides the custom route list.|绕过私有地址时，自定义路由列表隐藏。|プライベート除外時は手動一覧が非表示です。|При обходе частных сетей ручной список скрыт.",
+      emptyRoute:
+        "No routes of this family. Android can fall back to a default route when enabled.|此地址族无路由，Android 启用该地址族时可能回退到默认路由。|対象の経路なし。有効な場合は既定経路に戻ることがあります。|Нет маршрутов этого семейства. Возможен возврат к маршруту по умолчанию.",
+    },
+    hint: "Try 192.168.11.1 or 2001:db8::1 with 2001:db8::/32. Boundaries include all addresses. Coverage alone does not determine a device route. NodeUnion v0.2.3 can fall back to a default route on route installation errors.|试试 192.168.11.1，或用 2001:db8::1 对照 2001:db8::/32。范围包括两端。数学归属不能证明实际出口。v0.2.3 添加路由异常可能回退到默认路由。|192.168.11.1 や 2001:db8::1 と 2001:db8::/32 で比較。両端を含みます。実経路は端末で確認。v0.2.3 は経路追加失敗時に既定経路に戻る場合があります。|Попробуйте 192.168.11.1 или 2001:db8::1 с 2001:db8::/32. Границы включены. Результат не определяет фактический маршрут. При ошибке добавления v0.2.3 может выбрать маршрут по умолчанию.",
+    ref: "https://github.com/maiyulao/NodeUnion/blob/v0.2.3/android/service/src/main/java/com/jichanglianmeng/app/service/VpnService.kt#L136-L181",
+  },
+  "ipv6-path": {
+    title:
+      "IPv6 and AAAA-only site troubleshooting|IPv6 三层设置自查工具|IPv6 専用サイトが開かないときの設定確認|Проверка настроек для сайтов только с IPv6",
+    summary:
+      "Check core IPv6, effective DNS and Android VPN ingress independently. Find what to verify next.|分别检查内核、实际使用的 DNS 配置和 Android VPN 入站，定位纯 IPv6 网站打不开时的下一步。|コア、適用中の DNS、Android VPN の入口を分けて確認します。|Отдельно проверьте ядро, действующую настройку DNS и входящий трафик Android VPN.",
+    fields: [
+      [
+        "Platform|平台|端末|Платформа",
+        "0",
+        ["Android", "Desktop|桌面端|デスクトップ|Компьютер"],
+      ],
+      [
+        "Original dns.enable|原配置 dns.enable|元の dns.enable|Исходный dns.enable",
+        "1",
+        [off, on],
+      ],
+      ["Override DNS|覆写 DNS|DNS 上書き|Переопределение DNS", "0", [off, on]],
+      ["Core IPv6|内核 IPv6|コア IPv6|IPv6 ядра", "1", [off, on]],
+      [
+        "Active dns.ipv6|生效来源的 dns.ipv6|適用元の dns.ipv6|Активный dns.ipv6",
+        "0",
+        [off, on, "Unknown|不确定|不明|Неизвестно"],
+      ],
+      [
+        "VPN IPv6 ingress|VPN IPv6 入站|VPN IPv6 受信|Вход IPv6 VPN",
+        "1",
+        [off, on],
+        "1",
+      ],
+    ],
+    labels: {
+      client:
+        "Read client DNS values|请读取客户端 DNS 配置|アプリの DNS 設定を参照|Смотрите DNS клиента",
+      profile:
+        "Read profile DNS values|请读取订阅 DNS 配置|購読の DNS 設定を参照|Смотрите DNS профиля",
+      kernelOn: "Core enabled|内核已启用|コア有効|Ядро включено",
+      kernelOff:
+        "Check core IPv6 first|先检查内核 IPv6|コア IPv6 を確認|Проверьте IPv6 ядра",
+      dnsOff:
+        "Check AAAA handling in the active DNS block|检查生效 DNS 段对 AAAA 的处理|有効な DNS の AAAA 処理を確認|Проверьте выдачу AAAA в активном DNS",
+      dnsOn:
+        "Check actual AAAA answers|确认实际 AAAA 应答|実際の AAAA 応答を確認|Проверьте ответы AAAA",
+      vpnOn:
+        "Inspect IPv6 routes after reconnect|重连后核对 IPv6 路由|再接続後に IPv6 経路を確認|Проверьте маршруты после переподключения",
+      vpnOff:
+        "IPv6 ingress disabled|IPv6 入站关闭|IPv6 受信が無効|Вход IPv6 отключён",
+      checkPath:
+        "Compare dual stack with IPv6 only|对照双栈与仅 IPv6|デュアルスタックと IPv6 専用を比較|Сравните двойной стек и только IPv6",
+    },
+    hint: "After changing the DNS source, recheck its IPv6 field. Dual stack may work over IPv4. Confirm the network and node support IPv6. No requests or leak tests are performed.|改变来源后重新核对该来源的 IPv6 值。双栈网站可能靠 IPv4 访问，请另查网络与节点是否支持 IPv6。工具不发起网络探测，也不判断泄漏。|DNS の参照元変更後は IPv6 値も再確認。IPv4 で成功する場合があります。回線とノードを確認。通信や漏えいテストは行いません。|После смены источника проверьте его IPv6. Двойной стек может работать по IPv4. Уточните поддержку сети и узла. Без сетевых запросов и тестов утечки.",
+    example: "IPv6 → AAAA → VPN",
+    guides: ["nodeDns", "exit", "dns"],
+    ref: "https://github.com/maiyulao/NodeUnion/blob/v0.2.3/lib/views/config/network.dart#L129-L145",
+  },
+});

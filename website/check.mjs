@@ -210,3 +210,40 @@ for (const [id, d] of Object.entries(definitions)) {
       assert(t(key), id);
   }
 }
+
+const coverage = engines["cidr-coverage"];
+assert.equal(
+  coverage(["192.168.10.42", "0", "192.168.0.0/16\n192.168.10.0/24"]).filter(
+    (x) => x[0] === "inside",
+  ).length,
+  2,
+);
+assert.equal(
+  coverage(["192.168.10.255", "0", "192.168.10.0/24"])[0][0],
+  "inside",
+);
+assert.equal(
+  coverage(["192.168.11.0", "0", "192.168.10.0/24"])[0][0],
+  "outside",
+);
+assert.equal(coverage(["::1", "0", "::/0"])[0][0], "inside");
+assert.equal(coverage(["::1", "0", "::/128"])[0][0], "outside");
+assert.equal(coverage(["::1", "0", "::/129"])[0][0], "invalid");
+assert.equal(coverage(["::1", "1", "192.0.2.1/32"]).at(-1)[0], "emptyRoute");
+assert.equal(
+  engines["ipv6-path"](["1", "1", "0", "1", "1", "0"]).some(
+    ([r]) => r === "vpnOff",
+  ),
+  false,
+);
+
+for (const [id, d] of Object.entries(definitions)) {
+  const input = d.fields.map((f) => f[1]);
+  const rows = engines[id]?.(input) ?? inspectProfile(input[0]);
+  assert(
+    rows.every(([key]) => d.labels[key]),
+    id,
+  );
+  if (id === "cidr-coverage")
+    assert.equal(rows.filter(([key]) => key === "inside").length, 2);
+}

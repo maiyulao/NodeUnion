@@ -115,3 +115,78 @@ function dns([source, override, append, already]) {
   ];
 }
 export const engines = { "no-proxy-check": bypass, "dns-source": dns };
+function coverage([value, mode, list]) {
+  const ip = address(value.trim());
+  if (!ip) return [["invalid"]];
+  const rows = [],
+    nets = [],
+    lines = list.split("\n");
+  if (lines.length > 64) return [["limit"]];
+  for (const [idx, line] of lines.entries()) {
+    if (!line.trim()) continue;
+    const [base, str, ...extra] = line.trim().split("/"),
+      net = address(base),
+      n = Number(str),
+      num = "#" + (idx + 1);
+    if (
+      !net ||
+      !/^\d{1,3}$/.test(str) ||
+      extra.length ||
+      n > net.toByteArray().length * 8
+    ) {
+      rows.push(["invalid", num]);
+      continue;
+    }
+    const bytes = net.toByteArray(),
+      bounds = [0, 255].map((fill) =>
+        ipaddr.fromByteArray(
+          bytes.map((b, i) => {
+            const mask = 255 << (8 - Math.max(0, Math.min(8, n - i * 8)));
+            return (b & mask) | (fill & ~mask);
+          }),
+        ),
+      );
+    const range = bounds[0].toString() + " – " + bounds[1].toString();
+    rows.push([
+      net.kind() !== ip.kind()
+        ? "other"
+        : ip.match(net, n)
+          ? "inside"
+          : "outside",
+      num + " · " + range,
+    ]);
+    if (net.toString() !== bounds[0].toString())
+      rows.push(["normalized", num + " → " + bounds[0].toString() + "/" + n]);
+    const covered = nets.filter(
+      (p) => p.net.kind() === net.kind() && p.net.match(net, Math.min(n, p.n)),
+    );
+    for (const [key, subset] of [
+      ["same", covered.filter((p) => p.n === n)],
+      ["parent", covered.filter((p) => p.n < n)],
+      ["child", covered.filter((p) => p.n > n)],
+    ])
+      if (subset.length)
+        rows.push([key, num + " → " + subset.map((p) => p.num).join(", ")]);
+    nets.push({ net, n, num });
+  }
+  if (mode === "2") rows.push(["privateMode"]);
+  else if (mode === "1" && !nets.some((p) => p.net.kind() === ip.kind()))
+    rows.push(["emptyRoute"]);
+  return rows.length ? rows : [["invalid"]];
+}
+function ipv6([device, enabled, override, kernel, dnsFlag, vpn]) {
+  const src = dnsOrigin(enabled === "1", override === "1");
+  return [
+    [kernel === "1" ? "kernelOn" : "kernelOff", "IPv6"],
+    [src, "DNS"],
+    [
+      dnsFlag === "1" ? "dnsOn" : dnsFlag === "0" ? "dnsOff" : "unknown",
+      "AAAA",
+    ],
+    ...(device === "0"
+      ? [[vpn === "1" ? "vpnOn" : "vpnOff", "Android VPN"]]
+      : []),
+    ["checkPath", "A + AAAA ↔ AAAA"],
+  ];
+}
+Object.assign(engines, { "cidr-coverage": coverage, "ipv6-path": ipv6 });

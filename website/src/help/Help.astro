@@ -1,4 +1,13 @@
 ---
+import Wizard from "./Wizard.astro";
+import {
+  Waypoints,
+  ShieldCheck,
+  RotateCcw,
+  Cpu,
+  WifiOff,
+  PanelsTopLeft,
+} from "@lucide/astro";
 import Example from "./Example.astro";
 import Library from "./Library.astro";
 import messages from "./messages.js";
@@ -33,6 +42,12 @@ import {
 import { topics } from "./index.js";
 const { book: b, topic, href, t } = Astro.props;
 const icons = {
+  diagnose: Waypoints,
+  permission: ShieldCheck,
+  recovery: RotateCcw,
+  core: Cpu,
+  offline: WifiOff,
+  uwp: PanelsTopLeft,
   formats: FileText,
   gallery: Image,
   links: Link,
@@ -86,17 +101,21 @@ const downloads =
         </div>
         <h1>{row.title}</h1>
         <p class="summary">{row.summary}</p>
-        <div class="location">
-          <strong>{L[5]}</strong>
-          <div>
-            {row.menu.split(" → ").map((part, j) => (
-              <>
-                {j > 0 && <ChevronRight size={16} />}
-                <span>{part}</span>
-              </>
-            ))}
+        {topic === "diagnose" ? (
+          <Wizard {b} {href} lang={t.lang} />
+        ) : (
+          <div class="location">
+            <strong>{L[5]}</strong>
+            <div>
+              {row.menu.split(" → ").map((part, j) => (
+                <>
+                  {j > 0 && <ChevronRight size={16} />}
+                  <span>{part}</span>
+                </>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         {errors[topic] && (
           <div class="prompt">
             <small>{ui[9]}</small>

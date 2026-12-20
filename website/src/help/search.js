@@ -77,7 +77,7 @@ export const errors = {
   duplicate: ["duplicate"],
   rollback: ["switchFailed"],
   tun: ["tunFailed", "proxyFailed"],
-  permission: ["startFailed"],
+  permission: ["permission", "startFailed"],
   recovery: [
     "connectionTimeout",
     "stopFailed",

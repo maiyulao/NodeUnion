@@ -407,3 +407,74 @@
     font-size: 19px;
   }
 }
+.wizard {
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 22px;
+  border-radius: 18px;
+  margin: 24px 0;
+}
+.wizard h2 {
+  margin: 0 0 14px;
+}
+.wizard details {
+  border-top: 1px solid var(--line);
+}
+.wizard summary {
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 50px;
+  padding: 11px 0;
+  font-weight: 550;
+}
+.wizard details[open] > summary,
+.wizard button,
+.wizard a {
+  color: var(--blue);
+}
+.wizard details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.wizard details details {
+  margin-left: 16px;
+}
+.wizard .advice {
+  padding: 15px;
+  background: var(--glow);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.wizard p {
+  font-size: 16px;
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+.wizard a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.5;
+}
+.wizard button {
+  min-height: 42px;
+  font-size: 14px;
+}
+.quickcheck {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  padding: 16px 22px;
+  border-radius: 16px;
+  background: var(--glow);
+  color: var(--blue);
+  font-weight: 600;
+  line-height: 1.55;
+}
+.quickcheck svg:last-child {
+  margin-left: auto;
+}

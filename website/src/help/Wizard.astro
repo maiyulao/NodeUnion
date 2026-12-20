@@ -1,0 +1,198 @@
+---
+import { Waypoints, ChevronDown, ArrowRight } from "@lucide/astro";
+import { topics } from "./index.js";
+const { lang, href, b } = Astro.props;
+const [question, reset, ...branches] = {
+  "zh-CN": [
+    "哪里无法访问？",
+    "重新选择",
+    [
+      "所有网站",
+      "同一网站换另一个已知可用的节点，结果如何？",
+      "换节点就恢复",
+      "保留可用节点，检查原节点是否真的切换成功。",
+      "多个节点都不行",
+      "先确认底层网络可用，再查看核心是否处于连接状态。",
+      "断开后也无法访问",
+      "Windows 用户先检查系统代理是否仍指向本机。其他平台先确认网络本身可用。",
+    ],
+    [
+      "只有部分网站",
+      "同一节点上对比智能分流和全部代理。",
+      "只有全部代理可用",
+      "检查目标域名命中的规则及所在代理组。",
+      "同一域名两种模式都失败",
+      "检查域名解析，记录是解析错误还是服务器拒绝。",
+      "网页可达，账号功能失败",
+      "检查账号提示和服务状态。公开页面响应不能证明账号权限。",
+    ],
+    [
+      "只有某个应用",
+      "用浏览器打开相同网站正常时，选择有问题的应用类型。",
+      "Android 应用",
+      "核对访问控制模式和勾选名单。",
+      "Windows 商店应用",
+      "确认它是否为受隔离的 UWP 应用。",
+      "其他桌面程序",
+      "检查程序是否遵循系统代理以及有无独立代理。",
+    ],
+  ],
+  en: [
+    "What fails to load?",
+    "Start over",
+    [
+      "Every website",
+      "Keep the site fixed and try another known working node.",
+      "Another node works",
+      "Stay on the working node. Verify that the previous selection took effect.",
+      "Several nodes fail",
+      "Check the underlying network first, then inspect the core status.",
+      "Still offline after disconnecting",
+      "On Windows check for a remaining local proxy. Elsewhere check the network independently.",
+    ],
+    [
+      "Only some sites",
+      "Compare Smart routing with All traffic on one node.",
+      "Only All traffic works",
+      "Review the domain rule and the group it selects.",
+      "Same domain fails in both",
+      "Check name resolution and distinguish a DNS error from a server refusal.",
+      "The page loads but account features fail",
+      "Read the account message and service status. A public page response cannot verify account access.",
+    ],
+    [
+      "Just one app",
+      "If a browser opens the same site, choose the affected app type.",
+      "Android app",
+      "Check the access mode and selected applications.",
+      "Windows Store app",
+      "Check whether the app is an isolated UWP package.",
+      "Other desktop program",
+      "Check system proxy support and the program’s own preferences.",
+    ],
+  ],
+  ja: [
+    "どこで失敗しますか？",
+    "選び直す",
+    [
+      "すべてのサイト",
+      "同じサイトで動作実績のある別のノードを試します。",
+      "別のノードなら成功",
+      "動くノードを残し、元の選択が適用されたか確認します。",
+      "複数のノードで失敗",
+      "回線の状態を確かめ、コアの接続状態を確認します。",
+      "切断後も通信できない",
+      "Windows ではローカルプロキシの残りを確認します。他の端末では回線を確認します。",
+    ],
+    [
+      "一部のサイト",
+      "同じノードで二つのモードを比較します。",
+      "すべてプロキシだけ成功",
+      "対象ドメインに一致するルールとグループを確認します。",
+      "両方で同じドメインが失敗",
+      "名前解決のエラーかサーバーの拒否かを区別します。",
+      "ページは開くが機能が使えない",
+      "アカウントの表示とサービス状態を確認します。公開ページだけでは利用権限を判定できません。",
+    ],
+    [
+      "一つのアプリ",
+      "ブラウザーで同じサイトが開く場合、アプリを選びます。",
+      "Android アプリ",
+      "アクセス制御と選択中の一覧を調べます。",
+      "Windows ストアアプリ",
+      "分離された UWP か確認します。",
+      "その他の PC アプリ",
+      "システムプロキシ対応と独自設定を調べます。",
+    ],
+  ],
+  ru: [
+    "Что не открывается?",
+    "Сначала",
+    [
+      "Все сайты",
+      "Откройте тот же сайт через другой рабочий узел.",
+      "Другой узел работает",
+      "Оставьте рабочий узел и проверьте, применился ли прежний выбор.",
+      "Не работают несколько узлов",
+      "Проверьте исходную сеть и состояние ядра.",
+      "Нет сети даже после отключения",
+      "В Windows проверьте оставшийся локальный прокси. В других системах проверьте саму сеть.",
+    ],
+    [
+      "Часть сайтов",
+      "Сравните два режима на одном узле.",
+      "Помогает только «Весь трафик»",
+      "Проверьте правило домена и целевую группу.",
+      "Домен недоступен в обоих режимах",
+      "Отличите сбой DNS от отказа сервера.",
+      "Страница видна, функции аккаунта недоступны",
+      "Проверьте сообщение аккаунта и статус сервиса. Открытие страницы не гарантирует доступ.",
+    ],
+    [
+      "Одна программа",
+      "Если сайт доступен в браузере, выберите тип программы.",
+      "Приложение Android",
+      "Проверьте режим и список приложений.",
+      "Приложение Windows Store",
+      "Проверьте, работает ли пакет в изоляции UWP.",
+      "Другая программа на ПК",
+      "Проверьте поддержку системного прокси и параметры программы.",
+    ],
+  ],
+}[lang];
+const targets = [
+  ["routing", "core", "offline"],
+  ["rules", "dns", "routing"],
+  ["apps", "uwp", "tun"],
+];
+---
+
+<section class="wizard">
+  <h2>
+    <Waypoints size={23} />
+    {question}
+  </h2>
+  {branches.map(([label, prompt, ...answers], i) => (
+    <details name="symptom">
+      <summary>
+        {label}
+        <ChevronDown size={18} />
+      </summary>
+      <p>{prompt}</p>
+      {targets[i].map((key, j) => (
+        <details name="observation">
+          <summary>
+            {answers[2 * j]}
+            <ChevronDown size={16} />
+          </summary>
+          <div class="advice">
+            <p>{answers[2 * j + 1]}</p>
+            <a href={href("help/" + topics[key].slug)}>
+              {b[key].title} <ArrowRight size={16} />
+            </a>
+          </div>
+        </details>
+      ))}
+    </details>
+  ))}
+  <button type="button" hidden>
+    {reset}
+  </button>
+</section>
+<script is:inline>
+  (() => {
+    const wizard = document.querySelector(".wizard");
+    const reset = wizard.querySelector("button");
+    wizard.addEventListener(
+      "toggle",
+      () => {
+        reset.hidden = !wizard.querySelector("details[open]");
+      },
+      true,
+    );
+    reset.onclick = () => {
+      wizard.querySelectorAll("details").forEach((d) => (d.open = false));
+      wizard.querySelector("summary").focus();
+    };
+  })();
+</script>

@@ -1,3 +1,4 @@
+import connection from "./connection.js";
 import imports from "./imports.js";
 import en from "./en.js";
 import zh from "./zh.js";
@@ -5,8 +6,26 @@ import ja from "./ja.js";
 import ru from "./ru.js";
 export const library = { en, "zh-CN": zh, ja, ru };
 for (const [lang, book] of Object.entries(library))
-  Object.assign(book, imports[lang]);
+  Object.assign(book, imports[lang], connection[lang]);
 export const topics = {
+  diagnose: { slug: "connected-no-internet", next: ["routing", "dns"] },
+  permission: {
+    slug: "android-vpn-permission",
+    platform: "android",
+    next: ["recovery", "apps"],
+  },
+  recovery: { slug: "retry-recovery", next: ["core", "permission"] },
+  core: { slug: "restart-core", next: ["recovery", "diagnose"] },
+  offline: {
+    slug: "windows-offline-after-exit",
+    platform: "windows",
+    next: ["recovery", "tun"],
+  },
+  uwp: {
+    slug: "windows-store-loopback",
+    platform: "windows",
+    next: ["tun", "offline"],
+  },
   formats: { slug: "subscription-url-or-yaml", next: ["gallery", "parse"] },
   gallery: {
     slug: "android-qr-from-gallery",

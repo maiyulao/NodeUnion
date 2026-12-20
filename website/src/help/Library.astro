@@ -1,6 +1,7 @@
 ---
 import {
   Search,
+  Waypoints,
   ArrowUpRight,
   BookOpen,
   LifeBuoy,
@@ -39,6 +40,11 @@ function aliases(key) {
     </a>
   ))}
 </div>
+<a class="quickcheck" href={href("help/" + topics.diagnose.slug)}>
+  <Waypoints size={22} />
+  {b.diagnose.title}
+  <ArrowUpRight size={18} />
+</a>
 <section class="finder" hidden>
   <div class="query">
     <Search size={22} />

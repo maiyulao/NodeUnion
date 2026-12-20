@@ -19,6 +19,7 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
 ---
 
 <section class="panel5" data-id={id} data-labels={JSON.stringify(labels)}>
+  {d.intro && <p>{l(d.intro)}</p>}
   {d.command && (
     <>
       <strong>macOS / Linux · curl -w</strong>
@@ -34,10 +35,13 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
         <label
           class:list={{
             wide:
-              (typeof options === "string" && id !== "node-diff") ||
+              (typeof options === "string" &&
+                id !== "node-diff" &&
+                id !== "ping-stability") ||
               label === "NO_PROXY",
           }}
           data-hide={hide}
+          hidden={hide === v[0]}
         >
           {label.includes("|") ? l(label) : label}
           {Array.isArray(options) ? (
@@ -78,10 +82,10 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
   <noscript>
     <pre
       data-static
-    >{v.map((x,i)=>Array.isArray(d.fields[i][2])?l(d.fields[i][0])+' · '+(d.fields[i][2][+x].includes("|")?l(d.fields[i][2][+x]):d.fields[i][2][+x]):x).join('\n')}</pre>
+    >{v.map((x,i)=>d.fields[i][3]===v[0]?"":Array.isArray(d.fields[i][2])?l(d.fields[i][0])+' · '+(d.fields[i][2][+x].includes("|")?l(d.fields[i][2][+x]):d.fields[i][2][+x]):x).join('\n')}</pre>
   </noscript>
   <div role="status" aria-live="polite">
-    {diagram(initial).map(({ key, parts, width, left }) => (
+    {diagram(initial).map(({ key, parts, width, left, plot }) => (
       <div data-result={key}>
         {labels[key]}
         <strong>
@@ -89,10 +93,27 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
             <span>{part}</span>
           ))}
         </strong>
+        {plot && (
+          <svg
+            aria-hidden="true"
+            class="pingPlot"
+            viewBox="0 0 400 90"
+            preserveAspectRatio="none"
+          >
+            <path d={plot.loss} />
+            <path d={plot.line} />
+            <path d={plot.points} />
+          </svg>
+        )}
         {width && <i aria-hidden="true" style={{ width, left }}></i>}
       </div>
     ))}
   </div>
+  {id === "ping-stability" && (
+    <button class="copySeries" data-live inert type="button">
+      {l("Copy summary|复制统计摘要|集計結果をコピー|Скопировать сводку")}
+    </button>
+  )}
   <p>{l(d.hint)}</p>
   {[d.ref, d.other].filter(Boolean).map((link) => (
     <a href={link} target="_blank" rel="noopener noreferrer">
@@ -115,7 +136,7 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
       timer;
     function render(rows) {
       out.replaceChildren(
-        ...diagram(rows).map(({ key, parts, width, left }) => {
+        ...diagram(rows).map(({ key, parts, width, left, plot }) => {
           const row = document.createElement("div"),
             v = document.createElement("strong");
           row.dataset.result = key;
@@ -125,6 +146,20 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
             v.append(span);
           }
           row.append(labels[key] || labels.invalid, v);
+          if (plot) {
+            const ns = "http://www.w3.org/2000/svg",
+              svg = document.createElementNS(ns, "svg");
+            svg.setAttribute("class", "pingPlot");
+            svg.setAttribute("viewBox", "0 0 400 90");
+            svg.setAttribute("preserveAspectRatio", "none");
+            svg.setAttribute("aria-hidden", "true");
+            for (const d of [plot.loss, plot.line, plot.points]) {
+              const path = document.createElementNS(ns, "path");
+              path.setAttribute("d", d);
+              svg.append(path);
+            }
+            row.append(svg);
+          }
           if (width) {
             const bar = document.createElement("i");
             bar.setAttribute("aria-hidden", "true");
@@ -184,10 +219,26 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
         else el.value = "";
       });
       for (const label of box.querySelectorAll("[data-hide]"))
-        label.hidden = false;
+        label.hidden = fields[0].value === label.dataset.hide;
       out.replaceChildren();
       fields[0].focus();
     };
+    const copy = box.querySelector(".copySeries");
+    if (copy) {
+      copy.inert = false;
+      const title = copy.textContent,
+        lab = box.closest(".lab");
+      copy.onclick = async () => {
+        if (!out.childElementCount) return;
+        try {
+          await navigator.clipboard.writeText(out.innerText);
+          copy.textContent = lab.dataset.ok;
+        } catch {
+          copy.textContent = lab.dataset.manual;
+        }
+        setTimeout(() => (copy.textContent = title), 1700);
+      };
+    }
     form.inert = false;
     if (id === "subscription-info") update();
     window.addEventListener("pagehide", () => {

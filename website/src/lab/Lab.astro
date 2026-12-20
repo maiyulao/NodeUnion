@@ -1,5 +1,8 @@
 ---
 import {
+  Activity,
+  Radio,
+  Video,
   Terminal,
   ArrowUpRight,
   ShieldCheck,
@@ -36,6 +39,9 @@ import "./lab.css";
 const { l, id, href, book } = Astro.props;
 const item = toolbox[id] || hub;
 const icons = {
+  "ping-stability": Activity,
+  "mtr-loss": Radio,
+  "stream-data": Video,
   "node-diff": GitCompare,
   "node-filter": ListFilter,
   "subscription-info": CalendarClock,
@@ -55,8 +61,12 @@ const icons = {
 };
 const shelves = [
   [
+    "Network quality & streaming|网络质量与直播|回線品質と配信|Качество сети и стриминг",
+    ["ping-stability", "mtr-loss", "stream-data", "curl-timing"],
+  ],
+  [
     "Nodes & subscriptions|节点与订阅|ノードと購読|Узлы и подписки",
-    ["subscription-info", "node-filter", "node-diff", "traffic-budget"],
+    ["subscription-info", "node-filter", "node-diff"],
   ],
   [
     "Configuration & files|配置与文件|設定とファイル|Настройки и файлы",
@@ -75,7 +85,7 @@ const shelves = [
   ],
   [
     "Data & speed|流量与速度|通信量と速度|Трафик и скорость",
-    ["transfer-time", "curl-timing"],
+    ["transfer-time", "traffic-budget"],
   ],
 ];
 const guides = id ? item.guides.filter((k) => topics[k]) : [];

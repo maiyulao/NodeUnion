@@ -1,7 +1,9 @@
 const on = "On|开|オン|Вкл.",
   off = "Off|关|オフ|Выкл.";
 import { utilities } from "./utilities.js";
+import { qualityTools } from "./quality-content.js";
 export const definitions = {
+  ...qualityTools,
   ...utilities,
   "no-proxy-check": {
     title:

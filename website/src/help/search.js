@@ -76,7 +76,8 @@ export const groups = [
   ["logs", "tun", "apps", "dns", "lan"],
   Object.keys(cases),
   Object.keys(subjects),
-  Object.keys(workflows),
+  Object.keys(workflows).filter((k) => !workflows[k].quality),
+  Object.keys(workflows).filter((k) => workflows[k].quality),
 ];
 export const errors = {
   formats: ["invalidUrl"],

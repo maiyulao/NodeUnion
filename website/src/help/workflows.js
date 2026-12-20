@@ -160,3 +160,76 @@ guide(
 workflows.serviceEnv.platform = "linux";
 workflows.aptProxy.platform = "linux";
 workflows.brew.platform = "macos";
+
+function qualityGuide(platform, key, ...args) {
+  guide(key, ...args);
+  Object.assign(workflows[key], { platform, quality: true });
+}
+qualityGuide(
+  "all",
+  "load",
+  "latency-under-load",
+  ["latency", "obs", "stall"],
+  "https://developer.apple.com/videos/play/wwdc2022/10078/",
+  "A → B → A′",
+  "A   20 ms   ↑ 0 Mbps\nB  380 ms   ↑ 9.8 Mbps\nA′  23 ms   ↑ 0 Mbps\nΔ +360 ms",
+  "Bufferbloat ping spikes gaming 上传跑满 游戏卡 网络抖动 loaded latency networkQuality RPM",
+  "Why ping spikes during uploads and games start lagging|上传跑满后游戏延迟飙升，怎么判断排队延迟|アップロード中だけゲームの Ping が跳ね上がるとき|Почему при отдаче файлов растёт пинг в игре",
+  "Compare idle, upload and recovery. A fast speed test can coexist with long waits when small packets queue behind transfers.|对照空闲、上传和恢复三个阶段。即使测速很快，小数据包排在上传流量后面时仍可能长时间等待。|待機、アップロード、停止後を比較。速度が出ても小さなパケットが送信待ちになることがあります。|Сравните простой, отдачу и восстановление. Даже при высокой скорости маленькие пакеты могут ждать в очереди.",
+  "Keep the same server, route, device and sample interval. Pause cloud backup and record a minute of in-game latency. Use the same metric throughout.|固定服务器、线路、设备和采样间隔。暂停云备份，记录一分钟游戏内延迟，三轮都用同一指标。|サーバー、経路、端末、間隔を固定し、バックアップを一時停止。ゲーム内の遅延を 1 分記録し、同じ指標を使います。|Зафиксируйте сервер, маршрут, устройство и интервал. Приостановите резервное копирование и запишите минуту задержек в игре. Не меняйте метрику.",
+  "Resume just one upload for a minute, then pause it for another minute. Compare medians and P95. In the example the rise is 380 − 20 = 360 ms and almost disappears after stopping.|仅恢复一项上传一分钟，再暂停一分钟。比较中位数和 P95。示例中延迟增加 380 − 20 = 360 ms，暂停后接近原值。|送信を 1 件だけ 1 分再開し、再度 1 分停止。中央値と P95 を比較します。例では 360 ms 増え、停止後はほぼ元通りです。|Возобновите одну передачу на минуту и снова остановите на минуту. Сравните медиану и P95. В примере прирост 360 мс почти исчезает после остановки.",
+  "Repeat with a lower upload limit in that app. Then compare wired and Wi-Fi separately. On macOS, networkQuality RPM measures responsiveness under load. Keep RPM separate from ping in ms.|在该应用中临时降低上传上限再测，随后单独对比有线与 Wi-Fi。macOS 的 networkQuality 可观察负载下的响应性，RPM 不能当成毫秒填进 Ping 图。|アプリの送信上限を一時的に下げて再測定。次に有線と Wi-Fi を比較します。macOS の networkQuality の RPM はミリ秒と別の指標です。|Повторите с меньшим лимитом отдачи в приложении. Отдельно сравните кабель и Wi-Fi. RPM в networkQuality на macOS — показатель отзывчивости, не пинг в мс.",
+  "If limiting uploads repeatedly reduces spikes, investigate queueing. If only Wi-Fi suffers, check radio conditions first. A single run cannot locate the queue.|多次限速后尖峰都减小，值得排查排队问题。仅 Wi-Fi 异常时先查无线环境。单次结果无法确定队列位置。|送信制限で繰り返し改善すれば待ち行列を調査。Wi-Fi のみなら電波環境を確認します。1 回では場所を特定できません。|Если ограничение стабильно помогает, проверьте очереди. Если сбой лишь по Wi-Fi, сначала проверьте радиоканал. Один тест не локализует очередь.",
+  "Restore the previous limit and resume paused backups. Avoid changing router settings during the comparison.|恢复原限速和备份任务。对照期间避免同时改路由器配置。|上限とバックアップを戻します。比較中はルーター設定を変えません。|Верните лимит и резервное копирование. Не меняйте настройки роутера во время сравнения.",
+);
+qualityGuide(
+  "desktop",
+  "obs",
+  "obs-dropped-frames",
+  ["load", "discord", "stall"],
+  "https://obsproject.com/kb/stream-connection-troubleshooting",
+  "OBS → Stats → Δ",
+  "60 s          A      B      Δ\nNetwork       3     39    +36\nRendering     1      1      0\nEncoding      0      0      0",
+  "OBS dropped frames skipped frames encoding lag rendering lag 网络丢帧 配信 コマ落ち",
+  "OBS dropped frames: network, rendering or encoding?|OBS 直播掉帧，如何区分网络、渲染和编码问题|OBS 配信のコマ落ちを回線・描画・エンコードに切り分ける|OBS теряет кадры из-за сети, отрисовки или кодирования?",
+  "Read the changes in three OBS Stats counters during the same minute. A high historic total may describe an earlier scene.|看 OBS 统计窗口同一分钟内三个计数的增量。累计数可能来自之前的场景。|OBS の統計で同じ 1 分間の 3 項目の増分を確認。累計には前のシーンも含まれます。|Смотрите прирост трёх счётчиков статистики OBS за одну минуту. Накопленное число может относиться к прошлой сцене.",
+  "Use a private test stream with a non-sensitive scene. Note the ingest server, bitrate and counters at the start and after 60 seconds. Subtract the start values.|使用不含私人内容的场景做非公开测试。记录推流服务器、码率和起始计数，60 秒后用新值减去原值。|個人情報を含まない非公開テストで配信先とレートを記録。60 秒後の値から開始値を引きます。|Используйте закрытый тест с нейтральной сценой. Запишите сервер, битрейт и счётчики. Через 60 секунд вычтите исходные значения.",
+  "If only network drops rise, keep the scene and server fixed. Reduce video bitrate one step and repeat. Include audio and overhead when checking upload capacity.|若只有网络丢帧增长，保持场景与服务器不变，视频码率下调一档再测。估计上行需求时计入音频和额外开销。|回線のドロップのみ増加ならシーンと配信先を固定し映像レートを一段下げます。音声と追加分も考慮します。|Если растут только сетевые потери, снизьте видеобитрейт на шаг без смены сцены и сервера. Учтите звук и накладные расходы.",
+  "For rendering lag, simplify one scene source. For encoding lag, try a lighter encoder preset. Change one variable per run and note the affected counter.|渲染延迟增长时简化一个场景源。编码延迟增长时试用负担更低的编码预设。每次只改一项，记录对应增量。|描画遅延ならソースを一つ簡素化。エンコード遅延なら軽いプリセットを試します。一度に変えるのは 1 項目です。|При задержке отрисовки упростите один источник. При задержке кодирования выберите более лёгкий пресет. Меняйте один параметр за раз.",
+  "The sample has 36 new network drops. If all three stay flat but viewers buffer, compare playback devices and platform status.|示例只有网络新增 36 帧。若三项都没增长但观众仍缓冲，再对比播放设备与平台状态。|例では回線のみ 36 増加。全項目が一定でも視聴が止まるなら再生機器と配信側の状態を確認します。|В примере сеть потеряла ещё 36 кадров. Если счётчики не растут, а у зрителей паузы, проверьте устройства воспроизведения и платформу.",
+  "Restore the saved profile. Keep stream keys and full server URLs out of screenshots.|恢复原配置，截图不要包含推流密钥和完整服务器链接。|元の設定に戻し、キーや配信 URL は画像から除きます。|Верните прежние настройки. Скройте ключ и полный URL трансляции.",
+);
+qualityGuide(
+  "android",
+  "hotspot",
+  "android-hotspot-vpn",
+  ["lan", "exit", "apps"],
+  "https://developer.android.com/reference/android/net/VpnService",
+  "Android → Hotspot → Laptop",
+  "A  App → VPN? → Internet\nB  Laptop → Hotspot → Uplink?",
+  "Android hotspot VPN not shared 热点 不走 VPN tethering テザリング раздача",
+  "Why a laptop on an Android hotspot can have a different VPN exit|安卓手机已连 VPN，热点下的电脑为什么出口不同|Android の VPN がテザリング先に反映されない理由|Почему у ноутбука через точку доступа Android другой выход в сеть",
+  "Check the phone app and the tethered device separately. A VPN icon on the phone does not establish the route of forwarded traffic.|分别核对手机应用和热点下游设备。手机的 VPN 图标无法说明转发流量经过哪条路径。|スマホのアプリと接続端末を分けて確認。スマホの VPN 表示だけでは転送先の経路は分かりません。|Проверьте приложение телефона и подключённое устройство отдельно. Значок VPN не показывает путь пересылаемого трафика.",
+  "Confirm the laptop uses that hotspot. Record phone model, Android version, uplink and any separate laptop proxy. Avoid posting your public IP.|确认电脑正在用这个热点，记录手机型号、Android 版本、上游网络以及电脑是否另设代理。无需公开 IP。|接続先が対象のテザリングかを確認。機種、Android 版、上流回線、PC の独自プロキシを記録。IP は公開しません。|Проверьте подключение к нужной точке. Запишите модель, версию Android, канал и отдельный прокси ноутбука. Не публикуйте IP.",
+  "Open a new request to the same trusted IP display service on each device, a few seconds apart. Compare the same address family and note the times.|两端相隔几秒向同一可信出口查询服务发起新请求，记录时间，只比较同一地址族。|同じ信頼できる IP 確認先へ数秒ずらして新規接続し、同じアドレス種別で時刻を記録します。|С интервалом в несколько секунд создайте новые запросы к одному доверенному сервису проверки адреса. Сравните адреса одного семейства и время.",
+  "Check NodeUnion Connections by time. Look for the phone request first, then the laptop request. Check whether the phone OS explicitly supports sharing its VPN with tethered clients.|按时间查看 NodeUnion 连接记录，先找手机请求，再找电脑请求。核实手机系统是否明确支持把 VPN 共享给下游设备。|NodeUnion の接続時刻からスマホと PC の順に探します。端末の OS が VPN 共有を明示的にサポートするか確認します。|В соединениях NodeUnion найдите по времени оба запроса. Уточните поддержку передачи VPN клиентам точки доступа в ОС телефона.",
+  "Different exits suggest different paths. Identical exits can also result from shared NAT. Missing log entries alone do not prove a route.|出口不同提示路径可能不同。相同也可能只是共享 NAT。仅凭缺少一条日志无法确定路由。|異なる出口は経路差の手掛かりです。同じでも NAT 共有の可能性があり、ログの欠落だけでは判定できません。|Разные адреса указывают на возможную разницу маршрутов. Одинаковые возможны при общем NAT. Отсутствия записи недостаточно.",
+  "Reconnect to your original network. If you need a managed connection on the laptop, use its own authorized client.|恢复原网络。电脑需要独立管理连接时，使用该设备上经授权的客户端。|元の回線に戻し、PC 側で管理が必要なら許可されたクライアントを使います。|Вернитесь к исходной сети. Для отдельного управления используйте разрешённый клиент ноутбука.",
+);
+qualityGuide(
+  "windows",
+  "winUpdate",
+  "windows-update-proxy",
+  ["uwp", "offline", "auth"],
+  "https://learn.microsoft.com/en-us/troubleshoot/windows-server/installing-updates-features-roles/windows-update-client-determines-proxy-server-connect",
+  "Windows Update → WinHTTP → Download",
+  "netsh winhttp show proxy\nWinHTTP · Direct access\nBrowser · 127.0.0.1:7890",
+  "WinHTTP Windows Update proxy scan WPAD BITS 更新失败 プロキシ обновления",
+  "Browser online but Windows Update cannot connect|浏览器正常，Windows Update 却连不上|ブラウザは使えるのに Windows Update が接続できない|Браузер работает, а Windows Update не подключается",
+  "Separate update discovery from downloading a package. The browser’s user settings do not describe every Windows service.|分开检查更新扫描与包下载。浏览器的用户设置不能代表所有 Windows 服务。|更新の検出とパッケージの取得を分けます。ブラウザの設定はすべてのサービスを表しません。|Разделите поиск обновлений и загрузку пакета. Настройки браузера не описывают все службы Windows.",
+  "Record the Windows version, error code and time. Did Check for updates fail, or did an identified package stop downloading? Check whether updates are managed.|记录 Windows 版本、错误码和时间。区分检查更新失败与已列出更新包但下载中止，核对是否由组织管理。|Windows の版、エラー、時刻を記録。更新の確認で失敗したか、表示済みの更新の取得で止まったか、組織管理かを確認します。|Запишите версию Windows, код и время. Сбой при поиске или при скачивании найденного пакета? Уточните, управляет ли обновлениями организация.",
+  "Run the read-only command shown above. Compare WinHTTP with Settings, Network & Internet, Proxy. Direct access here does not exclude automatic discovery or policy.|运行上面的只读命令，对照“设置 → 网络和 Internet → 代理”。显示直接访问也不能排除自动发现和策略影响。|上の参照コマンドと設定のネットワークとインターネットのプロキシを比較。直接接続と表示されても自動検出やポリシーは別です。|Сравните вывод команды с разделом «Сеть и Интернет → Прокси». Прямой доступ не исключает автообнаружение и политики.",
+  "Correlate the time with WindowsUpdateClient events. For a scan failure inspect WinHTTP and discovery first. For a stalled download check transfer events and disk space separately.|对照 WindowsUpdateClient 事件时间。扫描失败先看 WinHTTP 和自动发现。下载停滞另查传输事件及磁盘空间。|WindowsUpdateClient の時刻と照合。検出失敗では WinHTTP と自動検出、取得停止では転送イベントと空き容量を確認します。|Сверьте время событий WindowsUpdateClient. Для поиска проверьте WinHTTP и обнаружение, для загрузки — события передачи и место на диске.",
+  "Confirm the same stage succeeds. A successful browser visit does not verify the update service.|以原失败阶段能否通过为准。浏览器打开网站不能验证更新服务。|失敗した工程が通るか確認します。ブラウザだけでは判定できません。|Проверьте именно проблемный этап. Открытая страница не проверяет службу обновления.",
+  "No change is required for these checks. Do not replace managed proxy settings with browser settings.|上述检查无需改配置。不要用浏览器设置覆盖受管设备的代理策略。|設定変更は不要です。管理下の設定をブラウザの値で上書きしません。|Проверки не меняют систему. Не заменяйте управляемые настройки параметрами браузера.",
+);

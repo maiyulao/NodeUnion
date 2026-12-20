@@ -361,3 +361,42 @@ assert.equal(compare(["https://example.org/", "B"])[0][0], "limit");
 console.log(
   "Verified filtering, batch size, whitespace, order and duplicate counts",
 );
+
+const ping = engines["ping-stability"],
+  mtr = engines["mtr-loss"],
+  stream = engines["stream-data"];
+const stats = (values) => Object.fromEntries(ping([values, "", "0"]));
+assert.equal(stats("5 5 5 5 80").variation, "18.75 ms");
+assert.equal(stats("0 * 30 34 * *").variation, "4 ms");
+assert.equal(stats("0 * 30 34 * *").longest, "2");
+assert.equal(stats("0 * 30 34 * *").loss, "50%");
+assert.equal(stats("1 * 3").variation, "—");
+assert.equal(
+  stats(Array.from({ length: 20 }, (_, i) => i + 1).join(" ")).p95,
+  "19 ms",
+);
+assert("noReply" in stats("* timeout *"));
+assert("invalid" in stats("10.0.0.1"));
+assert("invalid" in stats("1 ".repeat(301)));
+assert.equal(mtr(["1 100 0\n2 100 100\n3 100 0", "1"])[0][0], "middle");
+assert.equal(mtr(["1 100 8\n2 100 8", "1"])[0][0], "persistent");
+assert.equal(mtr(["1 100 100", "1"])[0][0], "uncertain");
+assert.equal(mtr(["1 100 0", "0"])[0][0], "uncertain");
+assert.equal(mtr(["2 100 5\n1 100 0", "1"])[0][0], "invalid");
+const original = sample("stream-data");
+assert.equal(Object.fromEntries(stream(original)).hour, "2.772 GB");
+assert.equal(Object.fromEntries(stream(original)).need, "166.32 GB");
+assert.equal(stream(["1", ...original.slice(1)])[0][1], "36.075 h");
+assert.equal(
+  stream(["2", "", "160", "3", "20", "166.32", "0", "0", ""])[0][1],
+  "6000 kbps",
+);
+assert.equal(
+  stream(["2", "", "160", "3", "20", "1", "0", "0", ""])[0][0],
+  "audioOnly",
+);
+assert.equal(
+  stream(["0", "6000", "160", "3", "20", "", "0", "0", "8000"])[1][1],
+  "2.772 – 3.672 GB",
+);
+console.log("Verified gaps, loss patterns, percentiles and stream conversions");

@@ -116,7 +116,9 @@ function dns([source, override, append, already]) {
   ];
 }
 import { diagnostics } from "./diagnostics.js";
+import { qualityChecks } from "./quality.js";
 export const engines = {
+  ...qualityChecks,
   ...listEngines,
   ...diagnostics,
   "no-proxy-check": bypass,

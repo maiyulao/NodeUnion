@@ -30,6 +30,11 @@ cats.push(
     "Development & deployment|开发与部署|開発と配布|Разработка и развёртывание",
   ),
 );
+cats.push(
+  local(t.lang)(
+    "Network quality & system proxy|网络质量与系统代理|回線品質とシステムプロキシ|Качество сети и системный прокси",
+  ),
+);
 const available = groups.map((group) => group.filter((k) => topics[k]));
 function aliases(key) {
   const keys = errors[key] || [];

@@ -43,3 +43,24 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Check public HTTPS pages, canonical URLs and sitemap
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin=https://nodeunion.net
+          fetch() {
+            curl --retry 4 --retry-all-errors --max-time 15 -fsS "$1" -o response
+          }
+          for path in / /zh-cn/ /ru/ /ja/ /android/ /zh-cn/guide/; do
+            fetch "$origin$path"
+            grep -Fq "rel=\"canonical\" href=\"$origin$path\"" response
+          done
+          fetch "$origin/sitemap-index.xml"
+          grep -Fq "$origin/sitemap-0.xml" response
+          test "$(curl -fsS -o /dev/null -w '%{redirect_url}' https://www.nodeunion.net/ja/)" = "$origin/ja/"

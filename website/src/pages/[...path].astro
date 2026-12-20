@@ -1,4 +1,5 @@
 ---
+import mobile from "../mobile.avif?inline";
 import { locales, paths, platforms } from "../content.js";
 import { tag, files } from "../release.json";
 import { siApple, siAndroid, siLinux, siGithub } from "simple-icons";
@@ -177,18 +178,25 @@ const schema = {
               </a>
             </div>
           </div>
-          <img
-            class="earth"
-            fetchpriority="high"
-            src={root + "earth.webp"}
-            srcset={
-              root + "earth-small.webp 900w, " + root + "earth.webp 1536w"
-            }
-            sizes="(max-width: 760px) min(122vw, 595px), min(67vw, 897px)"
-            width="1536"
-            height="1024"
-            alt=""
-          />
+          <picture style="display:contents">
+            <source
+              type="image/avif"
+              media="(max-width: 760px)"
+              srcset={mobile}
+            />
+            <img
+              class="earth"
+              fetchpriority="high"
+              src={root + "earth.webp"}
+              srcset={
+                root + "earth-small.webp 900w, " + root + "earth.webp 1536w"
+              }
+              sizes="(max-width: 760px) min(122vw, 595px), min(67vw, 897px)"
+              width="1536"
+              height="1024"
+              alt=""
+            />
+          </picture>
         </section>
       ) : (
         <div class="intro">

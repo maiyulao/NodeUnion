@@ -227,3 +227,37 @@
 .lab .toolgrid code {
   padding-top: 16px;
 }
+.panel5 [role="status"] > div {
+  position: relative;
+}
+.panel5 [role="status"] i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--blue);
+}
+.panel5 [role="status"] strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel5 [role="status"] span:nth-child(odd):not(:only-child) {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.panel5[data-id="dns-source"] [role="status"] div + div {
+  margin-top: 28px;
+}
+.panel5[data-id="dns-source"] [role="status"] div + div::before {
+  content: "↓";
+  position: absolute;
+  left: 14px;
+  top: -28px;
+  color: var(--blue);
+  line-height: 28px;
+}

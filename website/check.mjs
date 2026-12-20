@@ -280,3 +280,16 @@ for (const { prefix } of locales) {
   }
 }
 console.log("Verified phase five internal links and interactive examples");
+
+import { diagram } from "./src/lab/diagram.js";
+assert.deepEqual(
+  diagram(speed(["10", "0", "100", "0", "1600", "800"]))
+    .filter((x) => x.width)
+    .map((x) => x.width),
+  ["100.000%", "50.000%", "100.000%"],
+);
+assert(
+  diagram(inspectProfile(fixture)).some(
+    (x) => x.key === "edge" && x.parts.join("") === "#4 → #6",
+  ),
+);

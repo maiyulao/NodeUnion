@@ -219,7 +219,11 @@ export function transfer([size, unit, rate, speedUnit, secondsA, secondsB]) {
   }
   const results = [
     ["ideal", time(duration)],
-    ["speed", fmt(speed / 1e6) + " MB/s · " + fmt(speed / 2 ** 20) + " MiB/s"],
+    [
+      "speed",
+      fmt(speed / 1e6) + " MB/s · " + fmt(speed / 2 ** 20) + " MiB/s",
+      speed,
+    ],
   ];
   for (const [label, t] of [
     ["runA", a],
@@ -232,6 +236,7 @@ export function transfer([size, unit, rate, speedUnit, secondsA, secondsB]) {
           " Mbps · " +
           fmt(bytes / t / 1e6) +
           " MB/s",
+        bytes / t,
       ]);
   }
   if (a > 0 && b > 0) results.push(["ratio", fmt(a / b) + " ×"]);

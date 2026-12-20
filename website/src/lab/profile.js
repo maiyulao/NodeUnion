@@ -32,6 +32,7 @@ export function inspectProfile(text) {
   });
   const at = (n) => "#" + counter.linePos(n.range[0]).line;
   const issues = [],
+    links = [],
     defs = new Map(),
     providers = new Map(),
     groups = [];
@@ -95,7 +96,10 @@ export function inspectProfile(text) {
         }
         const target = defs.get(k);
         if (!target && !builtin.has(k)) issues.push(["missing", where]);
-        else if (target?.group) g.edges.push(target.group);
+        else if (target) {
+          links.push(["edge", at(g.n) + " → " + at(target.n)]);
+          if (target.group) g.edges.push(target.group);
+        }
       }
     }
     if (
@@ -123,9 +127,10 @@ export function inspectProfile(text) {
     done.add(g);
   }
   groups.forEach(walk);
-  return issues.length
-    ? issues.slice(0, 40)
+  const rows = issues.length
+    ? issues
     : groups.length
       ? [["clean", String(groups.length)]]
       : [["empty"]];
+  return rows.concat(links).slice(0, 40);
 }

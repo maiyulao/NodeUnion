@@ -1,5 +1,6 @@
 ---
 import { definitions } from "./definitions.js";
+import { diagram } from "./diagram.js";
 import { engines } from "./checks.js";
 import { inspectProfile } from "./profile.js";
 const { id, l } = Astro.props;
@@ -67,10 +68,15 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
     >{v.map((x,i)=>Array.isArray(d.fields[i][2])?l(d.fields[i][0])+' · '+(d.fields[i][2][+x].includes("|")?l(d.fields[i][2][+x]):d.fields[i][2][+x]):x).join('\n')}</pre>
   </noscript>
   <div role="status" aria-live="polite">
-    {initial.map(([key, text]) => (
+    {diagram(initial).map(({ key, parts, width }) => (
       <div data-result={key}>
         {labels[key]}
-        <strong>{text || ""}</strong>
+        <strong>
+          {parts.map((part) => (
+            <span>{part}</span>
+          ))}
+        </strong>
+        {width && <i aria-hidden="true" style={{ width }}></i>}
       </div>
     ))}
   </div>
@@ -82,6 +88,7 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
   ))}
 </section>
 <script>
+  import { diagram } from "./diagram.js";
   import { engines } from "./checks.js";
   const box = document.querySelector(".panel5");
   if (box) {
@@ -95,12 +102,22 @@ const initial = engines[id]?.(v) ?? inspectProfile(v[0]);
       timer;
     function render(rows) {
       out.replaceChildren(
-        ...rows.map(([key, text]) => {
+        ...diagram(rows).map(({ key, parts, width }) => {
           const row = document.createElement("div"),
             v = document.createElement("strong");
           row.dataset.result = key;
-          v.textContent = text || "";
+          for (const part of parts) {
+            const span = document.createElement("span");
+            span.textContent = part;
+            v.append(span);
+          }
           row.append(labels[key] || labels.invalid, v);
+          if (width) {
+            const bar = document.createElement("i");
+            bar.setAttribute("aria-hidden", "true");
+            bar.style.width = width;
+            row.append(bar);
+          }
           return row;
         }),
       );

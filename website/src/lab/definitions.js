@@ -59,6 +59,7 @@ export const definitions = {
       dynamic:
         "Dynamic contents unknown|动态内容未知|動的な内容は未確認|Содержимое неизвестно",
       duplicate: "Duplicate name|名称重复|名前が重複|Повтор имени",
+      edge: "Group → definition|策略组 → 目标定义行|グループ → 定義行|Группа → строка определения",
       cycle: "Cycle|循环引用|循環参照|Цикл",
       clean:
         "No static reference errors · groups|静态引用未发现异常 · 组数|静的参照に問題なし・グループ数|Статические ссылки без ошибок · групп",

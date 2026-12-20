@@ -1,6 +1,15 @@
 import { readFileSync, existsSync, statSync } from "node:fs";
 import assert from "node:assert/strict";
 import { locales, paths } from "./src/content.js";
+import { topics, library } from "./src/help/index.js";
+import { groups } from "./src/help/search.js";
+assert.deepEqual(groups.flat().sort(), Object.keys(topics).sort());
+for (const [key, topic] of Object.entries(topics)) {
+  assert(paths.includes("help/" + topic.slug), key);
+  for (const next of topic.next) assert(topics[next], next);
+  for (const { lang } of locales)
+    assert(library[lang][key]?.title, lang + " " + key);
+}
 const origin = "https://nodeunion.net/";
 const sitemap = readFileSync("dist/sitemap-0.xml", "utf8");
 const titles = new Set();
@@ -74,6 +83,10 @@ for (const { prefix } of locales) {
     assert.equal(trail["@type"], "BreadcrumbList");
     if (relative === "help/") {
       assert.equal(page["@type"], "CollectionPage");
+      assert.equal(
+        (html.match(/data-terms=/g) || []).length,
+        Object.keys(topics).length,
+      );
       for (const slug of paths.filter((p) => p.startsWith("help/")))
         assert(
           html.includes(
@@ -85,6 +98,12 @@ for (const { prefix } of locales) {
       assert.equal(page["@type"], "TechArticle");
       assert.equal((html.match(/<li>/g) || []).length, 3);
       assert(page.headline && page.description);
+      if (relative === "help/" + topics.diagnose.slug + "/")
+        assert.equal((html.match(/class="advice"/g) || []).length, 9);
+      if (relative === "help/" + topics.unlock.slug + "/")
+        assert.equal((html.match(/<th scope="row"/g) || []).length, 8);
+      if (relative === "help/" + topics.logs.slug + "/")
+        assert(html.includes("data-device="));
     }
   }
   assert.deepEqual(pending, expected);

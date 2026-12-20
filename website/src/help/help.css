@@ -478,3 +478,98 @@
 .quickcheck svg:last-child {
   margin-left: auto;
 }
+.signals {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.65;
+  margin: 30px 0;
+  table-layout: fixed;
+}
+.signals caption {
+  text-align: left;
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.signals th,
+.signals td {
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.signals th {
+  color: var(--blue);
+  width: 31%;
+  background: var(--glow);
+}
+.signals td {
+  color: var(--muted);
+}
+.report {
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 16px;
+  margin: 28px 0;
+  min-width: 0;
+}
+.report h2 {
+  margin-top: 0;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+}
+.choices label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.choices select {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 16px;
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+.report pre {
+  font: inherit;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.copy-note,
+.copy-note button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.copy-note button {
+  color: var(--blue);
+  min-height: 44px;
+}
+@media (max-width: 620px) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .report {
+    padding: 14px;
+  }
+  .signals th,
+  .signals td {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+  .signals th {
+    width: 36%;
+  }
+}

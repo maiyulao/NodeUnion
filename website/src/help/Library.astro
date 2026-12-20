@@ -8,7 +8,7 @@ import {
   ChevronRight,
 } from "@lucide/astro";
 import { topics } from "./index.js";
-import { labels, groups, errors } from "./search.js";
+import { labels, groups, errors, synonyms } from "./search.js";
 import messages from "./messages.js";
 const { b, href, t, icons, platform } = Astro.props;
 const l = labels[t.lang];
@@ -24,7 +24,7 @@ function aliases(key) {
       )
       .map(([, value]) => value),
   );
-  return [...prompts, b[key].menu, topics[key].slug].join(" ");
+  return [...prompts, synonyms[key], b[key].menu, topics[key].slug].join(" ");
 }
 ---
 

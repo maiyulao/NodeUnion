@@ -1,3 +1,4 @@
+import nodes from "./nodes.js";
 import connection from "./connection.js";
 import imports from "./imports.js";
 import en from "./en.js";
@@ -6,16 +7,25 @@ import ja from "./ja.js";
 import ru from "./ru.js";
 export const library = { en, "zh-CN": zh, ja, ru };
 for (const [lang, book] of Object.entries(library))
-  Object.assign(book, imports[lang], connection[lang]);
+  Object.assign(book, imports[lang], connection[lang], nodes[lang]);
 export const topics = {
+  latency: { slug: "latency-test-timeout", next: ["exit", "diagnose"] },
+  auto: { slug: "automatic-node-selection", next: ["exit", "routing"] },
+  exit: { slug: "exit-ip-unchanged", next: ["routing", "auto"] },
+  unlock: { slug: "media-ai-check-results", next: ["exit", "latency"] },
+  usage: {
+    slug: "subscription-vs-device-traffic",
+    next: ["updates", "duplicate"],
+  },
+  logs: { slug: "export-redact-logs", next: ["diagnose", "recovery"] },
   diagnose: { slug: "connected-no-internet", next: ["routing", "dns"] },
   permission: {
     slug: "android-vpn-permission",
     platform: "android",
     next: ["recovery", "apps"],
   },
-  recovery: { slug: "retry-recovery", next: ["core", "permission"] },
-  core: { slug: "restart-core", next: ["recovery", "diagnose"] },
+  recovery: { slug: "retry-recovery", next: ["core", "permission", "logs"] },
+  core: { slug: "restart-core", next: ["recovery", "diagnose", "logs"] },
   offline: {
     slug: "windows-offline-after-exit",
     platform: "windows",

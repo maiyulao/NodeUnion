@@ -38,3 +38,15 @@ Each language has a /help/ index and nine guides. The stable keys in src/help/in
 | lan | phone proxy over LAN | 手机使用电脑代理 | スマホの Wi-Fi プロキシ | прокси по локальной сети |
 
 Verify menu labels against arb and lib/common/tool_strings.dart. Check the actual feature paths in lib/views/tools.dart and lib/views/config. The interval example uses lib/application.dart and lib/controller.dart. The MATCH example follows lib/common/task.dart. Inspect Android VPN selection in android/service before changing the app filtering examples.
+
+## Phase 3 help guides
+
+Each language adds six guides per module in src/help.
+
+- imports.js covers URL vs YAML, QR images, app links, duplicate subscriptions, parse errors and rollback.
+- connection.js covers no internet, VPN permission, recovery, core restart, Windows proxy cleanup and UWP loopback.
+- nodes.js covers latency, automatic selection, exit IP, service checks, traffic counters and redacting exported logs.
+
+When adding a guide, add its route and related topics in index.js, a search group in search.js and localized content in all four languages. Keep error phrases aligned with lib/common/tool_strings.dart. Recheck the eight service outcomes in core/unlock.go when updating the v0.2.3 examples. Service checks do not establish account access or playback rights.
+
+Keep searches and support notes in the browser. The support template copies text only on request. Test the native disclosure paths and static guide links with scripts disabled as well as the interactive controls with scripts enabled.

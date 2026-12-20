@@ -1,0 +1,117 @@
+---
+import { Copy } from "@lucide/astro";
+const { lang, b } = Astro.props;
+const [title, device, issue, copy, copied, fallback, template] = {
+  "zh-CN": [
+    "生成求助模板",
+    "设备",
+    "问题",
+    "复制模板",
+    "已复制",
+    "请选中文本手动复制",
+    "系统与应用版本：___\n发生时间和时区：___\n操作步骤：___\n预期结果：___\n实际提示（已脱敏）：___\n已做的对照测试：___",
+  ],
+  en: [
+    "Build a support note",
+    "Device",
+    "Issue",
+    "Copy template",
+    "Copied",
+    "Select the text to copy manually",
+    "OS and app version — ___\nTime and time zone — ___\nSteps — ___\nExpected — ___\nActual message (redacted) — ___\nComparisons tried — ___",
+  ],
+  ja: [
+    "問い合わせ用テンプレート",
+    "端末",
+    "症状",
+    "コピー",
+    "コピーしました",
+    "テキストを選択してコピーしてください",
+    "OS とバージョン・アプリ版　___\n時刻とタイムゾーン　___\n操作手順　___\n期待した結果　___\n個人情報を除いた表示　___\n試した比較　___",
+  ],
+  ru: [
+    "Шаблон обращения",
+    "Устройство",
+    "Проблема",
+    "Копировать",
+    "Скопировано",
+    "Выделите и скопируйте текст вручную",
+    "Версии ОС и клиента — ___\nВремя и часовой пояс — ___\nШаги — ___\nОжидалось — ___\nСообщение без личных данных — ___\nРезультаты сравнения — ___",
+  ],
+}[lang];
+---
+
+<section class="report">
+  <h2>{title}</h2>
+  <div hidden class="choices">
+    <label>
+      {device}
+      <select>
+        {["Android", "Windows", "macOS", "Linux"].map((name) => (
+          <option>{name}</option>
+        ))}
+      </select>
+    </label>
+    <label>
+      {issue}
+      <select>
+        {[
+          "diagnose",
+          "parse",
+          "rollback",
+          "recovery",
+          "core",
+          "latency",
+          "exit",
+          "usage",
+        ].map((key) => (
+          <option>{b[key].title}</option>
+        ))}
+      </select>
+    </label>
+  </div>
+  <pre
+    data-device={device}
+    data-issue={issue}
+  >{device} — ___{'\n'}{issue} — ___{'\n'}{template}</pre>
+  <div class="copy-note" hidden>
+    <button type="button">
+      <Copy size={17} />
+      {copy}
+    </button>
+    <span role="status" data-ok={copied} data-manual={fallback}></span>
+  </div>
+</section>
+<script is:inline>
+  (() => {
+    const report = document.querySelector(".report"),
+      out = report.querySelector("pre"),
+      status = report.querySelector("[role=status]");
+    const [device, issue] = report.querySelectorAll("select");
+    const template = out.textContent.split("\n").slice(2).join("\n");
+    function update() {
+      out.textContent = [
+        out.dataset.device + " — " + device.value,
+        out.dataset.issue + " — " + issue.value,
+        template,
+      ].join("\n");
+      status.textContent = "";
+    }
+    report.onchange = update;
+    report.querySelector("button").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(out.textContent);
+        status.textContent = status.dataset.ok;
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(out);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = status.dataset.manual;
+      }
+    };
+    report.querySelectorAll("[hidden]").forEach((el) => (el.hidden = false));
+    update();
+  })();
+</script>

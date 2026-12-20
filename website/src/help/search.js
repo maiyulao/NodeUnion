@@ -91,3 +91,16 @@ export const errors = {
   unlock: ["unlockFailed"],
   usage: ["subscriptionUsage", "sessionUsage"],
 };
+export const synonyms = {
+  gallery: "二维码截图 相册扫码 QR screenshot QR画像 скриншот QR",
+  links: "一键导入 deep link ディープリンク диплинк",
+  formats: "Clash YAML 配置文件格式",
+  diagnose: "无法上网 连上没网 no internet ネットに繋がらない нет интернета",
+  parse: "订阅解析失败 invalid YAML 構文エラー ошибка разбора",
+  latency: "测速超时 延迟超时 ping timeout タイムアウト тайм-аут",
+  unlock:
+    "流媒体解锁 AI 可用性 Netflix Disney+ YouTube Premium ChatGPT Claude Gemini",
+  logs: "日志脱敏 导出日志 redact logs ログ出力 экспорт логов",
+  offline: "退出后断网 残留代理 Windows proxy reset",
+  uwp: "UWP Microsoft Store 回环豁免 loopback",
+};

@@ -1,4 +1,14 @@
 ---
+import Report from "./Report.astro";
+import Signals from "./Signals.astro";
+import {
+  Timer,
+  Shuffle,
+  MapPin,
+  Lock,
+  ChartColumn,
+  FileLock,
+} from "@lucide/astro";
 import Wizard from "./Wizard.astro";
 import {
   Waypoints,
@@ -42,6 +52,12 @@ import {
 import { topics } from "./index.js";
 const { book: b, topic, href, t } = Astro.props;
 const icons = {
+  latency: Timer,
+  auto: Shuffle,
+  exit: MapPin,
+  unlock: Lock,
+  usage: ChartColumn,
+  logs: FileLock,
   diagnose: Waypoints,
   permission: ShieldCheck,
   recovery: RotateCcw,
@@ -124,6 +140,7 @@ const downloads =
         )}
         <Flow lang={t.lang} topic={topic} />
         <Example lang={t.lang} topic={topic} />
+        {topic === "unlock" && <Signals lang={t.lang} />}
         <h2>{L[0]}</h2>
         <ol>
           {row.steps.map((step) => (
@@ -142,6 +159,7 @@ const downloads =
           {row.nextStep ? ui[10] : L[2]}
         </h2>
         <p>{row.nextStep || row.undo}</p>
+        {topic === "logs" && <Report lang={t.lang} {b} />}
       </div>
       <div class="rail">
         <h2>{L[3]}</h2>

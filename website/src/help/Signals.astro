@@ -1,0 +1,72 @@
+---
+import messages from "./messages.js";
+const { lang } = Astro.props;
+const [caption, ...notes] = {
+  "zh-CN": [
+    "v0.2.3 检测结果对照",
+    "识别到服务特有的页面元素，尚未确认付费、播放或对话权限。",
+    "页面标题符合预期，未识别出更强的可用信号。",
+    "响应包含地区限制提示或特定不可用跳转，核对服务公布的支持地区。",
+    "例如 HTTP 403。请求被拒绝，不能据此断定地区受限。",
+    "例如 HTTP 429 或人机验证。暂停请求，遵循服务提示。",
+    "未成功建立或读取连接，先确认同一节点能否访问其他页面。",
+    "在检测时限内未完成。整组探测共用约 10 秒的时间预算。",
+    "例如未识别的跳转或页面变化。结果不足以判断可用性。",
+  ],
+  en: [
+    "Reading results in v0.2.3",
+    "Service-specific elements were detected. Payment, playback and chat permissions remain untested.",
+    "The title matched but stronger availability signals were absent.",
+    "A location notice or known unavailable redirect matched. Check the service’s supported regions.",
+    "For example, HTTP 403. Refusal alone cannot establish a regional restriction.",
+    "For example, HTTP 429 or a verification page. Pause and follow the service’s instructions.",
+    "The request or response failed. Test another destination through this node.",
+    "The probes share a deadline of about ten seconds. This check did not finish in time.",
+    "An unfamiliar redirect or changed page gave too little evidence to classify.",
+  ],
+  ja: [
+    "v0.2.3 の判定結果",
+    "サービス固有の表示を確認しました。課金や再生、チャットの権限は未確認です。",
+    "タイトルは一致しましたが、より強い利用の手掛かりがありません。",
+    "地域の案内や特定の転送先に一致しました。公式の対象地域を確認します。",
+    "例は HTTP 403 です。拒否だけでは地域制限と断定できません。",
+    "HTTP 429 や本人確認の表示です。再試行を控え、案内に従います。",
+    "通信または応答の取得に失敗しました。同じノードで別の宛先も確認します。",
+    "一連の検査で約 10 秒の制限時間を共有します。時間内に完了しませんでした。",
+    "未知の転送や画面変更などで判断材料が足りません。",
+  ],
+  ru: [
+    "Результаты в версии 0.2.3",
+    "Найдены характерные элементы страницы. Оплата, просмотр и чат не проверялись.",
+    "Заголовок совпал, но более точных признаков нет.",
+    "Получено сообщение о регионе или известное перенаправление. Сверьте список регионов сервиса.",
+    "Например, HTTP 403. Отказ сам по себе не доказывает блокировку по региону.",
+    "Например, HTTP 429 или страница проверки. Сделайте паузу и следуйте указаниям сервиса.",
+    "Ошибка запроса или чтения ответа. Проверьте другой адрес через тот же узел.",
+    "Общий лимит группы проверок около десяти секунд. Запрос не завершился вовремя.",
+    "Неизвестное перенаправление или изменение страницы не позволило сделать вывод.",
+  ],
+}[lang];
+const keys = [
+  "likely",
+  "reachable",
+  "restricted",
+  "denied",
+  "challenge",
+  "network",
+  "timeout",
+  "unknown",
+];
+---
+
+<table class="signals">
+  <caption>{caption}</caption>
+  <tbody>
+    {keys.map((key, i) => (
+      <tr>
+        <th scope="row">{messages[lang]["unlock_" + key]}</th>
+        <td>{notes[i]}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

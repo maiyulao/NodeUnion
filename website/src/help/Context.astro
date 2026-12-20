@@ -1,4 +1,5 @@
 ---
+import FieldNotes from "./FieldNotes.astro";
 import { local } from "../lab/catalog.js";
 const { topic, lang } = Astro.props;
 const l = local(lang);
@@ -11,6 +12,19 @@ const bypass = [
   "The app list selects packages. Allow bypass lets an app explicitly choose another network. Proxy exclusions are host names for apps honoring the Android system HTTP proxy, applied by NodeUnion on Android 10+ when system proxy is enabled.|应用名单按包名决定范围。允许绕过 VPN 让应用可以主动选择其他网络。系统代理排除项按主机名处理，限遵循系统 HTTP 代理的软件。NodeUnion 在 Android 10 及以上开启系统代理时才设置这份列表。|アプリ一覧はパッケージ単位です。VPN 回避の許可はアプリによる別回線の選択を許します。ホスト名除外はシステム HTTP プロキシに従うアプリ向けで Android 10 以降のシステムプロキシ有効時に設定されます。|Список приложений выбирает пакеты. Разрешение обхода позволяет приложению явно выбрать другую сеть. Исключения по имени хоста относятся к программам, использующим системный HTTP-прокси на Android 10 и новее при его включении.",
 ];
 const extra = {
+  latency: [
+    "20 20 20 20 20 ↔ 5 5 5 5 80",
+    "Same mean, different peaks. A single node check cannot show a burst. Compare several samples at a fixed interval.|两组平均都是 20 ms，尖峰却不同。单次节点测速看不到连续波动，请固定间隔记录多次。|平均は両方 20 ms ですがピークが異なります。単発ではなく一定間隔で記録します。|Среднее одинаково, но пики различаются. Одиночный тест не показывает скачки, сравните серию с равными интервалами.",
+  ],
+  lan: [
+    "A → B / B → A",
+    "Phone using a computer proxy? Continue here. Laptop using a phone hotspot? See the hotspot guide below. The device hosting the network has changed.|手机使用电脑代理，按本文操作。电脑连接手机热点，请看相关指南中的热点排查。两种情况下提供网络的设备不同。|スマホから PC のプロキシを使う場合は本ページ、PC からスマホ経由なら関連するテザリングの説明を確認します。|Для телефона с прокси компьютера используйте эту инструкцию. Для ноутбука через телефон откройте связанную статью о точке доступа.",
+  ],
+  tlsProxy: [
+    "Chrome · CONNECT → TLS",
+    "A tunnel failure in Chrome can precede TLS with the site. Check whether CONNECT succeeded before comparing it with curl 35.|Chrome 的隧道失败可能早于目标站 TLS。先确认 CONNECT 是否成功，再与 curl 35 对照。|Chrome のトンネルエラーは宛先 TLS より前の場合があります。CONNECT 成功を確認して curl 35 と比較します。|Сбой туннеля Chrome может возникнуть до TLS сайта. Проверьте CONNECT перед сравнением с curl 35.",
+  ],
+
   usage: [
     "total=0 ↔ download=0",
     "A missing total makes the percentage unknown. With a positive limit and both counters explicitly zero, the reported usage is zero.|缺少 total 时无法算出比例。额度为正且上传和下载明确为零，才表示上报用量为零。|total がない場合は比率不明。上限が正で送受信が明示的に 0 のとき使用量は 0 です。|Без total доля неизвестна. При положительном лимите и двух явных нулях расход равен нулю.",
@@ -21,7 +35,10 @@ const extra = {
   ],
   exit: timeline,
   apps: bypass,
-  tun: bypass,
+  tun: [
+    "App → OS → NodeUnion",
+    "System exceptions are checked by apps using those settings. Only traffic reaching the core can match its rules. A TUN route may still carry a request excluded from the HTTP proxy.|使用系统设置的应用先处理例外，进入内核的请求才参与内核分流。被 HTTP 代理排除的请求仍可能由 TUN 路由接管。|システム設定を使うアプリが除外を判定し、コアに届いた通信だけにルールが適用されます。HTTP 除外後も TUN の対象となる場合があります。|Приложение учитывает системные исключения, а правила ядра применяются к дошедшему трафику. Исключение HTTP не исключает маршрут через TUN.",
+  ],
   auto: [
     "URLTest ↔ Fallback",
     "A responds in 120 ms and B in 60 ms. URLTest can prefer B depending on tolerance and the last test. Fallback with A first can keep A while healthy. Compare a fresh connection after a test cycle.|A 延迟 120 毫秒，B 为 60 毫秒。URLTest 可能根据容差和最近一次探测选择 B。若 Fallback 把 A 放在首位，A 健康时仍可继续用 A。等一轮探测后用新连接验证。|A が 120 ms、B が 60 ms の例。URLTest は許容差と直近結果により B を選び得ます。Fallback では先頭の A が正常なら維持されます。次の測定後に新規接続で比較します。|A отвечает за 120 мс, B за 60 мс. URLTest может выбрать B с учётом допуска и замера. Fallback может оставить первый исправный A. Проверьте новое соединение после цикла проверки.",
@@ -29,6 +46,13 @@ const extra = {
 }[topic];
 ---
 
+<FieldNotes {topic} {l} />
+{topic === "tun" && (
+  <section class="casebox">
+    <h2>{l(bypass[0])}</h2>
+    <p>{l(bypass[1])}</p>
+  </section>
+)}
 {extra && (
   <section class="casebox">
     <h2>{extra[0].includes("|") ? l(extra[0]) : extra[0]}</h2>

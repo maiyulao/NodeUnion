@@ -149,3 +149,63 @@ export const qualityTools = {
     ref: "https://obsproject.com/kb/stream-connection-troubleshooting",
   },
 };
+
+qualityTools["system-proxy-exceptions"] = {
+  title:
+    "System proxy exception checker for hostnames|系统代理例外与域名通配符检查器|システムプロキシの除外ドメインを確認|Проверка исключений системного прокси",
+  summary:
+    "Compare manual proxy exclusions in Chromium, macOS CFNetwork and GLib. See which entries could explain a missing connection.|对比 Chromium、macOS CFNetwork 和 GLib 对例外域名的处理，定位可能让网站绕过系统代理的条目。|Chromium、macOS CFNetwork、GLib の除外リストを比較し、一致する項目を確認します。|Сравните правила исключений Chromium, macOS CFNetwork и GLib и найдите совпадающие записи.",
+  guides: ["macService", "tun", "firefox", "winUpdate", "chromeTunnel"],
+  example: "*.example.org ↔ example.org",
+  fields: [
+    [
+      "Proxy mode|代理方式|プロキシ方式|Режим",
+      "0",
+      [
+        "Manual|手动代理|手動|Вручную",
+        "PAC / WPAD",
+        "App-specific / unknown|应用独立配置或未知|アプリ独自・不明|Приложение или неизвестно",
+        "Off|关闭|オフ|Выключен",
+      ],
+    ],
+    [
+      "Platform and resolver|平台与匹配方式|環境と判定方式|Система и обработчик",
+      "0",
+      [
+        "Windows / Chromium · manual list|Windows 等 / Chromium 手动列表|Windows 等 / Chromium 手動|Windows и др. / Chromium вручную",
+        "macOS · CFNetwork",
+        "Linux · GLib GSimpleProxyResolver",
+        "WinHTTP / KDE / other|WinHTTP、KDE 或其他|WinHTTP・KDE など|WinHTTP, KDE и прочие",
+      ],
+    ],
+    [
+      "Host without scheme or port|纯域名，不填协议和端口|ホスト名のみ|Только домен",
+      "api.example.org",
+    ],
+    [
+      "Exceptions · one per line|例外列表 · 每行一项|除外項目・1 行 1 件|По одному исключению в строке",
+      "*.example.org\nfiles.example.net",
+      "text",
+    ],
+  ],
+  intro:
+    "Try example.org without api. Our local test matched *.example.org at the root only in GLib. Compare the resolver used by your app.|删掉 api. 再试。我们的本地样例中，只有 GLib 用 *.example.org 匹配了根域 example.org。请选应用实际使用的匹配方式。|api. を外して比較。検証では *.example.org で親ドメインに一致したのは GLib のみ。アプリの方式を選んでください。|Уберите api. В нашем тесте только GLib сопоставил *.example.org с самим example.org. Выберите обработчик приложения.",
+  labels: {
+    match:
+      "Possible exception · entry number|可能命中的例外序号|一致候補の番号|Номера совпадений",
+    miss: "No match in the supplied list|所填列表未命中|入力リストに一致なし|В списке совпадений нет",
+    unsupported:
+      "Entries outside this model|不能推演的条目|対象外の項目|Неподдерживаемые записи",
+    domainOnly:
+      "Use an ASCII domain with a dot. IPs and local aliases are out of scope.|请输入带点的 ASCII 域名。IP 与本机别名不在范围内。|ドット付き ASCII ドメインのみ。IP やローカル別名は対象外です。|Введите домен ASCII с точкой, без IP и локальных псевдонимов.",
+    scope:
+      "Only a supported manual list can be evaluated. No PAC runs here.|仅推演支持的手动列表。不会执行 PAC 脚本。|対応する手動設定だけ判定します。PAC は実行しません。|Доступны только указанные ручные списки. PAC не запускается.",
+    chrome:
+      "Chromium manual rules · *example.org can include badexample.org. This is not a WinHTTP test.|Chromium 手动规则中 *example.org 也能匹配 badexample.org。结果不适用于 WinHTTP。|Chromium の *example.org は badexample.org も含みます。WinHTTP の判定ではありません。|В Chromium *example.org охватывает и badexample.org. Результат не относится к WinHTTP.",
+    mac: "CFNetwork · plain names match exactly. *.example.org covers subdomains.|CFNetwork 中普通名称精确匹配，*.example.org 覆盖子域。|CFNetwork では通常名は完全一致、*.example.org はサブドメイン用です。|CFNetwork сравнивает обычные имена точно. *.example.org задаёт поддомены.",
+    glib: "GLib · example.org and *.example.org both include the root and subdomains.|GLib 中 example.org 与 *.example.org 都包含根域及子域。|GLib は example.org と *.example.org の両方で親と子に一致します。|GLib включает сам домен и поддомены для обеих форм example.org и *.example.org.",
+  },
+  hint: "Offline examples: Chrome 159 manual rules on macOS, CFNetwork on macOS 27.3 and GLib 2.82.4. Up to 80 entries. Test a new connection separately. The OS, application and TUN can apply different rules.|离线样例基于 macOS 上的 Chrome 159 手动规则、macOS 27.3 CFNetwork 与 GLib 2.82.4。最多 80 项。实际路径请用新连接确认，系统、应用和 TUN 可各自处理流量。|macOS 上の Chrome 159 手動設定、macOS 27.3 CFNetwork、GLib 2.82.4 で確認した例です。80 件まで。OS、アプリ、TUN の経路は新しい接続で確認します。|Примеры проверены с Chrome 159 на macOS, CFNetwork macOS 27.3 и GLib 2.82.4. До 80 записей. Проверьте реальный путь новым соединением с учётом ОС, приложения и TUN.",
+  ref: "https://chromium.googlesource.com/chromium/src/+/HEAD/net/docs/proxy.md",
+  other: "https://docs.gtk.org/gio/class.SimpleProxyResolver.html",
+};

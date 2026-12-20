@@ -370,7 +370,7 @@
     & > [data-result="timeline"] ~ [data-result="timeline"] ~ div {
       grid-column: 2;
     }
-    & > [data-result="compare"]:last-child {
+    & > div[data-result="compare"]:last-child {
       grid-column: 1/-1;
     }
   }

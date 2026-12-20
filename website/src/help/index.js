@@ -107,6 +107,10 @@ export const topics = {
 for (const [key, related] of Object.entries({
   docker: ["buildProxy", "serviceEnv"],
   git: ["brew"],
+  tun: ["macService", "stackChoice"],
+  dns: ["resolvedTun"],
+  tlsProxy: ["chromeTunnel"],
+  http3: ["chromeTunnel"],
   curlError: ["tlsProxy", "brew"],
   auto: ["switching"],
   latency: ["switching", "load"],

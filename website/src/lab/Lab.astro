@@ -4,6 +4,7 @@ import {
   Radio,
   Video,
   Terminal,
+  ListChecks,
   ArrowUpRight,
   ShieldCheck,
   ChevronRight,
@@ -39,6 +40,7 @@ import "./lab.css";
 const { l, id, href, book } = Astro.props;
 const item = toolbox[id] || hub;
 const icons = {
+  "system-proxy-exceptions": ListChecks,
   "ping-stability": Activity,
   "mtr-loss": Radio,
   "stream-data": Video,
@@ -76,6 +78,7 @@ const shelves = [
     "Routing & connections|路由与连接|経路と接続|Маршрутизация и соединения",
     [
       "proxy-address",
+      "system-proxy-exceptions",
       "no-proxy-check",
       "cidr-coverage",
       "ipv6-path",
@@ -116,7 +119,14 @@ const guides = id ? item.guides.filter((k) => topics[k]) : [];
     <div class="lesson">
       <div class="bench">
         {definitions[id] && <Panel {id} {l} />}
-        {id === "traffic-budget" && <Budget {l} />}
+        {id === "traffic-budget" && (
+          <>
+            <Budget {l} />
+            <a class="tiplink" href={href("tools/stream-data")}>
+              {l(toolbox["stream-data"].title)} <ArrowUpRight />
+            </a>
+          </>
+        )}
         {id === "connection-reader" && (
           <>
             <Reader {l} />

@@ -1,0 +1,178 @@
+---
+const { topic, l } = Astro.props;
+const mac = topic === "macService";
+const rows = mac
+  ? ["HTTP", "HTTPS", "SOCKS", "PAC", l("Exceptions|例外列表|除外|Исключения")]
+  : [
+      "TCP",
+      "UDP",
+      l("Sustained transfer|持续传输|連続転送|Передача"),
+      l("Voice|语音|通話|Звонок"),
+      l("Battery|耗电|電池|Батарея"),
+    ];
+const headings = mac
+  ? [
+      l("Before|连接前|接続前|До"),
+      l("During|连接时|接続中|Во время"),
+      l("After|断开后|切断後|После"),
+    ]
+  : ["system", "gvisor", "mixed"];
+const choices = mac
+  ? [
+      "—",
+      l("On|开启|オン|Вкл."),
+      l("Off|关闭|オフ|Выкл."),
+      l("Changed|有变化|変更あり|Изменено"),
+      l("Unchanged|无变化|変更なし|Без изменений"),
+    ]
+  : [
+      "—",
+      l("Good|正常|良好|Норма"),
+      l("Unstable|不稳|不安定|Нестабильно"),
+      l("Failed|异常|問題あり|Сбой"),
+    ];
+---
+
+{(mac || topic === "stackChoice") && (
+  <section class="casebox notes">
+    <h2>
+      {mac
+        ? l(
+            "Proxy settings by service|分服务记录代理设置|サービス別のプロキシ記録|Настройки по службам",
+          )
+        : l(
+            "Stack comparison worksheet|堆栈对照记录表|スタック比較メモ|Сравнение стеков",
+          )}
+    </h2>
+    <p>
+      {l(
+        "Mark your own observations. Nothing is saved or sent. Reset before leaving a shared device.|请选择自己观察到的状态。记录不保存、不上传，共用设备用后请重置。|実際の状態を選択。保存・送信しません。共用端末ではリセットしてください。|Отметьте наблюдения. Они не сохраняются и не отправляются. На общем устройстве сбросьте выбор.",
+      )}
+    </p>
+    <form autocomplete="off">
+      {(mac ? ["Wi-Fi", "Ethernet"] : ["TUN"]).map((service) => (
+        <div class="matrix">
+          <h3>{service}</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>{l("Item|项目|項目|Пункт")}</th>
+                {headings.map((h) => (
+                  <th scope="col">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((name) => (
+                <tr>
+                  <th scope="row">{name}</th>
+                  {headings.map((h) => (
+                    <td>
+                      <select aria-label={[service, name, h].join(" · ")}>
+                        {choices.map((c) => (
+                          <option>{c}</option>
+                        ))}
+                      </select>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <button type="reset">
+        {l("Reset sheet|重置表格|リセット|Сбросить")}
+      </button>
+    </form>
+  </section>
+)}
+{topic === "logs" && (
+  <section class="casebox masks">
+    <h2>
+      {l(
+        "What still identifies you?|脱敏后还留下什么？|匿名化後に残る情報|Что ещё видно в отчёте?",
+      )}
+    </h2>
+    <p>
+      {l(
+        "Fictional example. Toggle each field to mask it before sharing. Review the full report manually.|虚构样例。逐项勾选遮盖信息，分享前仍须手动审阅全文。|架空の例です。各項目を選択して隠します。共有前には全文を確認してください。|Вымышленный пример. Отметьте поля для скрытия. Перед отправкой проверьте весь отчёт вручную.",
+      )}
+    </p>
+    <label>
+      <input type="checkbox" /> {l("Host|主机名|ホスト名|Имя хоста")}
+    </label>
+    <label>
+      <input type="checkbox" /> IP
+    </label>
+    <label>
+      <input type="checkbox" />{" "}
+      {l("Local path|本地路径|ローカルパス|Локальный путь")}
+    </label>
+    <pre>https://<mark>office.example.org</mark><b>[HOST]</b>/…{"\n"}<mark>192.0.2.27</mark><b>[IP]</b>{"\n"}<mark>/Users/demo/Work/</mark><b>[PATH]/</b>app.log</pre>
+  </section>
+)}
+<style>
+  .notes,
+  .matrix {
+    min-width: 0;
+  }
+  .matrix {
+    overflow-x: auto;
+    margin: 16px 0;
+  }
+  .matrix table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .matrix td,
+  .matrix th {
+    text-align: left;
+    padding: 8px 3px;
+    border-bottom: 1px solid var(--line);
+  }
+  .matrix select,
+  .notes button {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    background: var(--bg);
+    min-height: 38px;
+    cursor: pointer;
+    padding: 6px;
+  }
+  .matrix select {
+    width: 100%;
+    min-width: 0;
+  }
+  .notes button {
+    padding: 8px 16px;
+    color: var(--blue);
+  }
+  .masks label {
+    display: inline-block;
+    padding: 8px 14px 8px 0;
+    cursor: pointer;
+  }
+  .masks mark {
+    background: #e6a63f44;
+    color: inherit;
+  }
+  .masks b {
+    display: none;
+    color: var(--blue);
+  }
+  .masks:has(label:nth-of-type(1) input:checked) mark:first-of-type,
+  .masks:has(label:nth-of-type(2) input:checked) mark:nth-of-type(2),
+  .masks:has(label:nth-of-type(3) input:checked) mark:nth-of-type(3) {
+    display: none;
+  }
+  .masks:has(label:nth-of-type(1) input:checked) b:first-of-type,
+  .masks:has(label:nth-of-type(2) input:checked) b:nth-of-type(2),
+  .masks:has(label:nth-of-type(3) input:checked) b:nth-of-type(3) {
+    display: inline;
+  }
+</style>

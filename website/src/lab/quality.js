@@ -192,3 +192,58 @@ export const qualityChecks = {
   "mtr-loss": mtr,
   "stream-data": stream,
 };
+
+// Match only the domain forms covered by the offline resolver fixtures.
+// A manual Chromium rule is not equivalent to a native WinHTTP rule.
+function domain(host) {
+  return (
+    host.length <= 253 &&
+    host.includes(".") &&
+    !host.endsWith(".localhost") &&
+    /^[a-z]/.test(host.split(".").at(-1)) &&
+    host
+      .split(".")
+      .every((s) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s))
+  );
+}
+qualityChecks["system-proxy-exceptions"] = ([mode, engine, raw, rules]) => {
+  if (mode !== "0" || !["0", "1", "2"].includes(engine))
+    return [["unknown"], ["scope"]];
+  const host = raw.trim().toLowerCase();
+  if (!domain(host)) return [["domainOnly"]];
+  const lines = rules
+    .toLowerCase()
+    .split(/[\n,;]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (lines.length > 80 || !lines.length) return bad();
+  const hits = [],
+    unsupported = [];
+  for (const [index, rule] of lines.entries()) {
+    const suffix = rule.replace(/^(?:\*\.|\.|\*)/, "");
+    const mark = "#" + (index + 1);
+    const loose = rule.startsWith("*") && !rule.startsWith("*.");
+    if (!domain(suffix) || (loose && engine !== "0")) {
+      unsupported.push(mark);
+      continue;
+    }
+    const child = host.endsWith("." + suffix),
+      same = host === suffix;
+    const matches = loose
+      ? host.endsWith(suffix)
+      : engine === "2"
+        ? same || child
+        : rule === suffix
+          ? same
+          : child;
+    if (matches) hits.push(mark);
+  }
+  const rows = hits.length
+    ? [["match", hits.join(", ")]]
+    : unsupported.length
+      ? [["unknown"]]
+      : [["miss"]];
+  if (unsupported.length) rows.push(["unsupported", unsupported.join(", ")]);
+  rows.push([engine === "0" ? "chrome" : engine === "1" ? "mac" : "glib"]);
+  return rows;
+};

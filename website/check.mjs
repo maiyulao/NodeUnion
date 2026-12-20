@@ -400,3 +400,43 @@ assert.equal(
   "2.772 – 3.672 GB",
 );
 console.log("Verified gaps, loss patterns, percentiles and stream conversions");
+
+// Same four hosts tested against local Chromium 159, macOS CFNetwork and GLib 2.82.4.
+const exceptions = engines["system-proxy-exceptions"];
+for (const [engine, exact, wild] of [
+  ["0", "1000", "0110"],
+  ["1", "1000", "0110"],
+  ["2", "1110", "1110"],
+]) {
+  for (const [rule, expected] of [
+    ["example.org", exact],
+    ["*.example.org", wild],
+    [".example.org", wild],
+  ]) {
+    const results = [
+      "example.org",
+      "x.example.org",
+      "x.y.example.org",
+      "badexample.org",
+    ]
+      .map((name) =>
+        exceptions(["0", engine, name, rule])[0][0] === "match" ? "1" : "0",
+      )
+      .join("");
+    assert.equal(results, expected);
+  }
+}
+assert.equal(
+  exceptions(["0", "0", "badexample.org", "*example.org"])[0][0],
+  "match",
+);
+assert.equal(
+  exceptions(["0", "1", "badexample.org", "*example.org"])[0][0],
+  "unknown",
+);
+assert.equal(
+  exceptions(["1", "0", "example.org", "example.org"])[0][0],
+  "unknown",
+);
+assert.equal(exceptions(["0", "0", "127.0.0.1", "127.*"])[0][0], "domainOnly");
+console.log("Verified manual proxy exception models");

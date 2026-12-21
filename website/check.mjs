@@ -1,5 +1,6 @@
 import { readFileSync, existsSync, statSync } from "node:fs";
 import assert from "node:assert/strict";
+import { languages, pathFor } from "./src/github.js";
 import { locales, paths } from "./src/content.js";
 import { topics, library } from "./src/help/index.js";
 import { groups } from "./src/help/search.js";
@@ -18,6 +19,14 @@ for (const { lang, prefix } of locales)
     const path = prefix + (slug ? slug + "/" : "");
     const html = readFileSync("dist/" + path + "index.html", "utf8");
     const url = origin + path;
+    if (slug === "download") {
+      for (const code of Object.keys(languages)) {
+        const guide = pathFor(code);
+        assert(existsSync("../" + guide), guide);
+        const repo = "https://github.com/maiyulao/NodeUnion/blob/main/";
+        assert(html.includes('href="' + repo + guide + '"'), url + " " + code);
+      }
+    }
     assert(html.includes('lang="' + lang + '"'), url);
     assert(html.includes('rel="canonical" href="' + url + '"'), url);
     assert(sitemap.includes("<loc>" + url + "</loc>"), url);

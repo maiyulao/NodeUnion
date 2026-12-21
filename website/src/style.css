@@ -291,6 +291,31 @@ p {
 .guide {
   display: grid;
 }
+.download-guides {
+  margin-top: 36px;
+}
+.download-guides h2,
+.download-guides div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.download-guides h2 {
+  font-size: 18px;
+  letter-spacing: normal;
+  margin-bottom: 8px;
+}
+.download-guides div {
+  flex-wrap: wrap;
+  gap: 0 22px;
+  color: var(--blue);
+}
+.download-guides a {
+  padding: 11px 0;
+}
+.download-guides a:hover {
+  text-decoration: underline;
+}
 .systems {
   grid-template-columns: repeat(4, 1fr);
   border-radius: 21px;

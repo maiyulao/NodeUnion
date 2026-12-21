@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Download NodeUnion · 下载客户端
+    url: https://github.com/maiyulao/NodeUnion/releases/latest
+    about: Android APK, Windows installer or ZIP, macOS DMG and Linux packages.
+  - name: Help with subscriptions and connections · 订阅与连接排查
+    url: https://nodeunion.net/help/
+    about: Guides in English, 简体中文, 日本語 and Русский. Keep subscription links and QR codes private.
+  - name: 中文帮助中心
+    url: https://nodeunion.net/zh-cn/help/
+    about: 排查订阅导入、节点超时和连接问题，公开反馈请先隐藏订阅地址、二维码和凭据。

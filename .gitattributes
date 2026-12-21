@@ -1,0 +1,3 @@
+# GitHub's language breakdown should describe the client and its own Go bridge.
+core/Clash.Meta/** linguist-vendored
+plugins/flutter_distributor/** linguist-vendored

@@ -1,198 +1,74 @@
-# NodeUnion
+# NodeUnion · Clash Meta proxy client
 
-A cross-platform proxy connection and network utility. Manage subscriptions from multiple services and local configurations, select nodes, connect, and diagnose networking.
+<!-- languages -->
 
-**Languages:** [中文](README.zh.md) · English
+**English** · [简体中文](README.zh.md) · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [Русский](docs/i18n/README.ru.md) · [فارسی](docs/i18n/README.fa.md) · [العربية](docs/i18n/README.ar.md) · [Türkçe](docs/i18n/README.tr.md) · [Tiếng Việt](docs/i18n/README.vi.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [မြန်မာ](docs/i18n/README.my.md) · [اردو](docs/i18n/README.ur.md) · [हिन्दी](docs/i18n/README.hi.md) · [বাংলা](docs/i18n/README.bn.md) · [Українська](docs/i18n/README.uk.md) · [Español](docs/i18n/README.es.md) · [Português](docs/i18n/README.pt-BR.md) · [Français](docs/i18n/README.fr.md)
 
-Official Telegram: [t.me/NodeUnion](http://t.me/NodeUnion)
+<!-- /languages -->
 
-| Platform | Support |
-|----------|---------|
-| Android | ✅ |
-| macOS | ✅ |
-| Windows | ✅ |
-| Linux | ✅ |
-| iOS | Not supported yet |
+Manage multiple proxy subscriptions on **Android, Windows, macOS and Linux**. Import a Clash YAML profile, compare node latency and check a different exit IP while your current connection stays active. NodeUnion uses **mihomo** and requires your own subscription or configuration.
 
-## Features
+[中文下载与机场订阅教程](README.zh.md) · [Website](https://nodeunion.net/) · [Help center](https://nodeunion.net/help/) · [Telegram](https://t.me/NodeUnion)
 
-- **Main navigation**: Connect, Nodes, Subscriptions, the configured service, and Settings; diagnostics and advanced controls live in Settings
-- **General imports**: URL, clipboard, QR, local files, and protocol links; duplicate subscription updates and rollback on failed switches
-- **Optional services**: configured services have a direct navigation entry; Linux opens the system browser
-- **Remote brand config**: compile-time injection of encrypted config URLs and key; multi-CDN racing fetch with local cache
-- **Optional AdMob**: remotely toggle banner, interstitial, native, and app-open ads plus cooldown rules via brand config
-- **i18n**: Chinese, English, Japanese, Russian
+## Download NodeUnion [v0.2.4][release]
 
-## Sources and licenses
+| Platform | Direct download |
+| --- | --- |
+| **Android** | **[ARM64 APK][arm64]** · [ARMv7 APK][arm32] · [x86_64 APK][x86] |
+| **Windows x64** | **[Installer EXE][exe]** · [Portable ZIP][zip] |
+| **macOS 12+** | **[Universal DMG][dmg]** · Apple silicon & Intel |
+| **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
-See [source notices](assets/licenses/upstream-notices.txt) and the in-app license list for attribution.
+[SHA-256 checksums][sums] · [Check a file locally](https://nodeunion.net/tools/file-check/) · [All versions](docs/downloads.md) · [Latest release](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+Most Android phones use **ARM64**. Use ARMv7 for 32-bit ARM devices and x86_64 for compatible emulators. The [Android App Bundle][aab] is for Google Play distribution only. There is no iOS release.
+
+The Windows installer is unsigned. Extract the entire ZIP for portable use. The macOS test build uses an ad hoc signature and has no Apple notarization. macOS may block it. On Linux, allow the AppImage to run as a program.
+
+**Upgrading from v0.2.3 or earlier?** Install the current package once. Future releases can be checked under **Settings → About → Check for updates**. [v0.2.3](https://github.com/maiyulao/NodeUnion/releases/tag/v0.2.3) and [0.2.01](https://github.com/maiyulao/NodeUnion/releases/tag/0.2.01) remain available for reference.
 
 ## Quick start
 
-### Requirements
+1. Open **Subscriptions** and add the private subscription URL from your provider. You can also scan a subscription QR code on Android or open a complete YAML file. Keep the link and code private.
+2. Activate the profile. In **Nodes**, compare latency on the same network and choose a server. Latency measures response time. Download speed also depends on the load and bandwidth of the route.
+3. In **Connect**, start with **Smart routing**. Review the VPN permission on Android. Test a domain that the profile sends through the proxy.
 
-- [Flutter](https://flutter.dev/) SDK **>= 3.41.0**
-- [Go](https://go.dev/) (to build the Clash.Meta core)
-- The macOS client requires macOS 12.0 or later
-- Native toolchains for your target platform (Android SDK, Visual Studio, Xcode for macOS desktop, etc.)
+[Step-by-step guide](https://nodeunion.net/guide/) · [Android app selection](https://nodeunion.net/help/android-app-proxy/) · [System proxy and TUN](https://nodeunion.net/help/system-proxy-vs-tun/) · [WebDAV backups](https://nodeunion.net/help/backup-restore-webdav/)
 
-### Clone and dependencies
+<p align="center">
+  <img src="website/public/nodes.webp" width="19%" alt="NodeUnion Android node picker with latency test and region filter">
+  <img src="website/public/mac.webp" width="73%" alt="NodeUnion on macOS with subscription and local file import">
+</p>
 
-```bash
-git clone https://github.com/maiyulao/NodeUnion.git
-cd NodeUnion
-flutter pub get
-```
+## Using Clash subscriptions and testing nodes
 
-### Build the core
+**Can I import a VLESS, VMess or Shadowsocks link?** A complete mihomo profile can use VLESS, VMess, Shadowsocks, Trojan, Hysteria 2 or TUIC nodes. The URL field expects an HTTP(S) subscription. For a single share link such as `ss://`, request a [compatible subscription or YAML file](https://nodeunion.net/help/subscription-url-or-yaml/) from the provider.
 
-On first build or after updating the `core/` submodule, compile the native core:
+**Can I check Netflix or ChatGPT without switching servers?** Tap the lock next to a node to check its exit IP, region and public responses from Netflix, YouTube Premium, Disney+, ChatGPT, Claude and Gemini. Account access and playback can differ. [Interpret the results](https://nodeunion.net/help/media-ai-check-results/).
 
-```bash
-dart run setup.dart android   # or linux / windows / macos
-```
+**Why does the connection work in only some apps?** Check [which rule matches the domain](https://nodeunion.net/tools/rule-preview/) and compare Smart routing with All traffic. If both fail, follow the [connection checklist](https://nodeunion.net/help/connected-no-internet/).
 
-`setup.dart` builds Clash.Meta and creates/updates `env.json` (see below).
+**Which languages are in the app?** English, Simplified Chinese, Japanese and Russian. The language links above change this guide.
 
-### Run locally
+## Build and support
 
-Without brand defines, proxy features still work and optional service entries are hidden:
+[Build from source and configure a provider portal](docs/building.md) · [Provider guide](https://nodeunion.net/providers/) · [CI and signing](docs/github-actions.md) · [Support](.github/SUPPORT.md) · [Privacy](docs/privacy.md) · [Contribute a translation](.github/CONTRIBUTING.md)
 
-```bash
-flutter run
-```
+NodeUnion builds on [FlClash](https://github.com/chen08209/FlClash) and [mihomo](https://github.com/MetaCubeX/mihomo). See the [source notices](assets/licenses/upstream-notices.txt), [core license](core/Clash.Meta/LICENSE) and the in-app dependency licenses.
 
-## Brand configuration (BrandConfig)
+<!-- downloads -->
 
-Brand config delivers the provider display name, portal URL, and optional ad settings. Values are injected at **compile time** via `--dart-define`; at runtime the app fetches **AES-GCM encrypted** JSON from remote URLs.
+[release]: https://github.com/maiyulao/NodeUnion/releases/tag/v0.2.4
+[sums]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/SHA256SUMS
+[arm64]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-android-arm64-v8a.apk
+[arm32]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-android-armeabi-v7a.apk
+[x86]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-android-x86_64.apk
+[exe]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-windows-amd64-setup.exe
+[zip]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-windows-amd64.zip
+[dmg]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-macos-universal-adhoc.dmg
+[deb]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-linux-x64.deb
+[rpm]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-linux-x64.rpm
+[appimage]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-linux-x64.AppImage
+[aab]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-android.aab
 
-### 1. Prepare plain JSON
-
-Copy the example and edit as needed:
-
-```bash
-cp brand.plain.json.example brand.plain.json
-```
-
-Plain JSON fields:
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `airportName` | string | Provider name shown in the UI (e.g. navigation) |
-| `airportUrl` | string | Provider portal URL (`http` / `https`) |
-| `ads` | object | Optional AdMob unit IDs and display policy; default `enabled: false` |
-
-See `lib/models/brand_config_ads.dart` and `brand.plain.json.example` for `ads` subfields.
-
-### 2. Encrypt and deploy
-
-Encrypt with the bundled tool (**64 hex characters** = 32-byte AES-256 key):
-
-```bash
-dart run tools/encrypt_brand_config.dart \
-  -i brand.plain.json \
-  -k <your-64-hex-key> \
-  -o brand.json
-```
-
-Upload `brand.json` to a CDN or static host. **Do not commit** `brand.plain.json`, `env.json`, or keys to Git (listed in `.gitignore`).
-
-### 3. Local builds: env.json
-
-Copy the env template:
-
-```bash
-cp env.json.example env.json
-```
-
-Edit `env.json`:
-
-```json
-{
-  "APP_ENV": "pre",
-  "BRAND_CONFIG_URLS": "https://cdn-a.example.com/brand.json,https://cdn-b.example.com/brand.json",
-  "BRAND_CONFIG_KEY": "<64-hex-aes-key>"
-}
-```
-
-- `BRAND_CONFIG_URLS`: comma-separated encrypted config URLs; the client requests them in parallel and uses the first successful response
-- `BRAND_CONFIG_KEY`: the same hex key used when encrypting
-
-Build with `dart-define-from-file`:
-
-```bash
-dart run setup.dart android
-flutter build apk --release --dart-define-from-file=env.json
-```
-
-Or pass defines directly:
-
-```bash
-flutter build apk --release \
-  --dart-define=BRAND_CONFIG_URLS=https://cdn.example.com/brand.json \
-  --dart-define=BRAND_CONFIG_KEY=<64-hex-key>
-```
-
-### 4. Android release signing
-
-```bash
-cp android/key.properties.example android/key.properties
-# Edit keystore path and passwords
-flutter build apk --release --dart-define-from-file=env.json
-```
-
-Release APKs and AABs require release signing. Use `flutter build apk --debug` for local testing without a keystore.
-
-## Platform builds
-
-[GitHub Actions builds and signing setup (Chinese)](docs/github-actions.md)
-
-After running `dart run setup.dart <platform>`:
-
-| Platform | Example command |
-|----------|-----------------|
-| Android APK | `dart run setup.dart android` |
-| Android AAB (Google Play) | `dart run setup.dart android --format aab` |
-| Windows | `dart run setup.dart windows` |
-| macOS | `dart run setup.dart macos` |
-| Linux | `dart run setup.dart linux --arch <arm64 or amd64>` |
-
-`setup.dart` uses [flutter_distributor](https://github.com/leanflutter/flutter_distributor) to produce artifacts (`apk`, `exe`, `deb`, `dmg`, etc.) and passes `dart-define` values from `env.json` into the Flutter build.
-
-AAB builds include all supported Android architectures by default and automatically inject `env.json`. Configure release signing with your upload keystore in `android/key.properties` before building for Google Play; AAB builds do not fall back to debug signing.
-
-Core only, no app package:
-
-```bash
-dart run setup.dart android --out=core
-```
-
-## Project layout (excerpt)
-
-```
-├── core/                 # Clash.Meta (mihomo) submodule and Go build
-├── lib/                  # Flutter app
-│   ├── common/brand.dart # compile-time brand constants
-│   ├── providers/        # brand config fetch and state
-│   └── views/            # includes airport_webview
-├── setup.dart            # core build and packaging entry
-├── tools/
-│   └── encrypt_brand_config.dart
-├── brand.plain.json.example
-└── env.json.example
-```
-
-## Security and compliance
-
-- **Secrets and plain config**: `env.json` and `brand.plain.json` are gitignored; verify no real keys were committed before publishing
-- **Ads**: enabling AdMob requires app and ad units in the Google AdMob console, plus the app ID in `AndroidManifest.xml` (see existing placeholders in the project)
-- **License**: the Clash.Meta core is [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/main/LICENSE); redistribution and modifications must comply with GPL and upstream terms
-
-## Acknowledgments
-
-- [UI source attribution](assets/licenses/upstream-notices.txt)
-- [Clash.Meta / mihomo](https://github.com/MetaCubeX/mihomo) — proxy core
-
-## License
-
-Original copyright and license notices are retained in the source notices and dependency licenses.
+<!-- /downloads -->

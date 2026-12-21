@@ -6,6 +6,7 @@ import { library, topics } from "../help/index.js";
 import "../help/help.css";
 import mobile from "../mobile.avif?inline";
 import { locales, paths, platforms } from "../content.js";
+import { languages, pathFor } from "../github.js";
 import { tag, files } from "../release.json";
 import { siApple, siAndroid, siLinux, siGithub } from "simple-icons";
 import {
@@ -148,6 +149,7 @@ const schema = {
         operatingSystem: platforms,
         applicationCategory: "UtilitiesApplication",
         softwareVersion: tag,
+        sameAs: [repo],
         downloadUrl: abs() + "download/",
         offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
       }
@@ -339,6 +341,20 @@ const schema = {
           ))}
         </section>
       )}
+      {i === 1 && (
+        <section class="download-guides">
+          <h2>
+            <Globe size={19} />
+            {l("Installation guides on GitHub|GitHub 多语言安装指南|GitHub のインストールガイド|Инструкции по установке на GitHub")}
+          </h2>
+          <div>
+            {Object.entries(languages).map(([code, name]) => (
+              <a href={repo + "/blob/main/" + pathFor(code)}
+                lang={code} dir="auto" hreflang={code}>{name}</a>
+            ))}
+          </div>
+        </section>
+      )}
       {!i && (
         <section id="features">
           <label>{h[3]}</label>
@@ -416,7 +432,7 @@ const schema = {
               </article>
             ))}
             {i === 4 ? (
-              <a class="more" href={repo + "#quick-start"}>
+              <a class="more" href={repo + (t.lang === "zh-CN" ? "/blob/main/docs/building.zh.md" : "/blob/main/docs/building.md")}>
                 {t.source} ↗
               </a>
             ) : (

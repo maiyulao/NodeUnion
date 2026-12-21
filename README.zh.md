@@ -1,204 +1,82 @@
-# NodeUnion
+# NodeUnion · Clash Meta 跨平台代理客户端
 
-跨平台代理连接与网络工具，支持多个服务的订阅与本地配置，提供连接、节点选择、订阅管理和诊断能力。
+<!-- languages -->
 
-**语言：** 中文 · [English](README.md)
+[English](README.md) · **简体中文** · [繁體中文](docs/i18n/README.zh-TW.md) · [日本語](docs/i18n/README.ja.md) · [Русский](docs/i18n/README.ru.md) · [فارسی](docs/i18n/README.fa.md) · [العربية](docs/i18n/README.ar.md) · [Türkçe](docs/i18n/README.tr.md) · [Tiếng Việt](docs/i18n/README.vi.md) · [Bahasa Indonesia](docs/i18n/README.id.md) · [မြန်မာ](docs/i18n/README.my.md) · [اردو](docs/i18n/README.ur.md) · [हिन्दी](docs/i18n/README.hi.md) · [বাংলা](docs/i18n/README.bn.md) · [Українська](docs/i18n/README.uk.md) · [Español](docs/i18n/README.es.md) · [Português](docs/i18n/README.pt-BR.md) · [Français](docs/i18n/README.fr.md)
 
-官方 Telegram 频道：[t.me/NodeUnion](http://t.me/NodeUnion)
+<!-- /languages -->
 
+在 **Android、Windows、macOS 和 Linux** 上管理多个机场订阅，导入 Clash YAML 配置，比较节点延迟。无需切换当前连接，就能检测其他节点的出口 IP、地区和流媒体访问情况。NodeUnion 使用 **mihomo** 内核，线路由你自己的订阅或本地配置提供。
 
-| 平台      | 支持   |
-| ------- | ---- |
-| Android | ✅    |
-| macOS   | ✅    |
-| Windows | ✅    |
-| Linux   | ✅    |
-| iOS     | 暂不支持 |
+[官网](https://nodeunion.net/zh-cn/) · [中文帮助中心](https://nodeunion.net/zh-cn/help/) · [实用工具](https://nodeunion.net/zh-cn/tools/) · [官方 Telegram](https://t.me/NodeUnion)
 
+## 下载 NodeUnion [v0.2.4][release]
 
-## 特性
+| 平台 | 直接下载安装包 |
+| --- | --- |
+| **安卓** | **[ARM64 APK][arm64]** · [ARMv7 APK][arm32] · [x86_64 APK][x86] |
+| **Windows x64** | **[EXE 安装版][exe]** · [ZIP 便携版][zip] |
+| **macOS 12+** | **[通用版 DMG][dmg]** · 支持苹果芯片和 Intel |
+| **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
-- **主导航**：连接、节点、订阅、配置的服务、设置；诊断工具与高级功能集中在设置中
-- **通用导入**：URL、剪贴板、二维码、本地文件和协议回流；支持重复订阅更新与切换失败回滚
-- **可选服务**：有效品牌配置下在主导航展示原服务入口；Linux 使用系统浏览器
-- **远程品牌配置**：编译期注入加密配置地址与密钥；支持多 CDN 竞速拉取与本地缓存
-- **可选 AdMob**：通过品牌配置远程开关 Banner / 插屏 / 原生 / 开屏广告及冷却策略
-- **多语言**：中文、英文、日文、俄文
+[SHA-256 校验清单][sums] · [在本机核对文件](https://nodeunion.net/zh-cn/tools/file-check/) · [所有版本直链](docs/downloads.md) · [最新发布页](https://github.com/maiyulao/NodeUnion/releases/latest)
 
-## 来源与许可
+多数安卓手机选 **ARM64**。旧款 32 位 ARM 设备选 ARMv7，x86_64 设备或模拟器选 x86_64。[AAB][aab] 仅用于 Google Play 分发，手机请直接下载 APK。目前没有 iOS 安装包。
 
-来源与版权归属见[来源声明](assets/licenses/upstream-notices.txt)及应用内开源许可。
+Windows 安装程序未签名，便携版请先完整解压。macOS 测试版使用临时签名，未经 Apple 公证，系统可能拦截。Linux 使用 AppImage 前请在文件属性中允许执行。
 
-## 快速开始
+**从 v0.2.3 或更早版本升级**时，先手动安装一次当前版本。以后可在「设置 → 关于 → 检查更新」里下载新版。历史发布页保留了 [v0.2.3](https://github.com/maiyulao/NodeUnion/releases/tag/v0.2.3) 和 [0.2.01](https://github.com/maiyulao/NodeUnion/releases/tag/0.2.01) 的版本说明。
 
-### 环境要求
+## 如何导入机场订阅并连接
 
-- [Flutter](https://flutter.dev/) SDK **>= 3.41.0**
-- [Go](https://go.dev/)（用于编译 Clash.Meta 内核）
-- macOS 客户端最低支持 macOS 12.0
-- 目标平台对应的原生工具链（Android SDK / Visual Studio / Xcode（macOS 桌面）等）
+1. 打开「订阅」并添加服务商提供的专用订阅地址。安卓支持[从相册识别订阅二维码](https://nodeunion.net/zh-cn/help/android-qr-from-gallery/)，已有完整 YAML 配置可以直接选文件。请勿公开订阅链接和二维码。
+2. 启用配置，在「节点」里测试延迟，再选择服务器。建议在同一网络下测两次，响应快的节点也可能受带宽或负载限制。
+3. 在「连接」里选择「智能分流」，安卓按系统提示确认 VPN 授权。访问一条应当走代理规则的域名，检查连接结果。
 
-### 克隆与依赖
+[图文上手指南](https://nodeunion.net/zh-cn/guide/) · [安卓分应用代理](https://nodeunion.net/zh-cn/help/android-app-proxy/) · [系统代理与 TUN](https://nodeunion.net/zh-cn/help/system-proxy-vs-tun/) · [WebDAV 备份](https://nodeunion.net/zh-cn/help/backup-restore-webdav/)
 
-```bash
-git clone https://github.com/maiyulao/NodeUnion.git
-cd NodeUnion
-flutter pub get
-```
+<p align="center">
+  <img src="website/public/nodes.webp" width="19%" alt="NodeUnion 安卓节点列表、地区筛选与延迟测试">
+  <img src="website/public/mac.webp" width="73%" alt="NodeUnion Mac 版导入机场订阅与本地配置">
+</p>
 
-### 编译内核
+## 机场订阅、节点测速和解锁检测常见问题
 
-首次构建或更新 `core/` 子模块后，需要编译原生内核：
+**支持哪些代理协议？为什么粘贴单节点链接会失败？**
 
-```bash
-dart run setup.dart android   # 或 linux / windows / macos
-```
+mihomo 配置可包含 VLESS、VMess、Shadowsocks、Trojan、Hysteria 2、TUIC 节点。订阅地址栏需要 HTTP(S) 链接。如果手里只有 `ss://` 等单节点分享串，请向服务商索取[兼容的订阅地址或完整 YAML](https://nodeunion.net/zh-cn/help/subscription-url-or-yaml/)。
 
-`setup.dart` 会编译 Clash.Meta 并生成/更新 `env.json`（见下文）。
+**怎么检测 Netflix、ChatGPT 等服务的访问情况？**
 
-### 本地调试运行
+点节点旁的锁形图标，可以查看该节点出口 IP、地区，以及 Netflix、YouTube Premium、Disney+、ChatGPT、Claude 和 Gemini 公开页面的响应。实际播放和登录还受账号与服务策略影响。[查看各项检测结果的含义](https://nodeunion.net/zh-cn/help/media-ai-check-results/)。
 
-未配置品牌参数时，代理功能仍可使用，可选服务导航入口隐藏：
+**为什么连接成功，部分网站仍打不开？**
 
-```bash
-flutter run
-```
+先[预览域名匹配的规则](https://nodeunion.net/zh-cn/tools/rule-preview/)，再对比「智能分流」和「全部代理」。若两种模式都失败，按[已连接但无法上网](https://nodeunion.net/zh-cn/help/connected-no-internet/)逐项排查。
 
-## 品牌配置（BrandConfig）
+**客户端支持哪些语言？**
 
-品牌配置用于下发机场名称、门户 URL，以及可选的广告参数。配置在**编译期**通过 `--dart-define` 注入，运行时从远程拉取** AES-GCM 加密**的 JSON。
+客户端界面有简体中文、英语、日语和俄语。页首的语言切换用于阅读各语种的下载指南。
 
-### 1. 准备明文配置
+## 编译、机场品牌配置与反馈
 
-复制示例并按需修改：
+[从源码编译与配置服务入口](docs/building.zh.md) · [机场服务商指南](https://nodeunion.net/zh-cn/providers/) · [四端打包与签名](docs/github-actions.md) · [问题反馈](.github/SUPPORT.md) · [隐私政策](docs/privacy.md) · [完善译文](.github/CONTRIBUTING.md)
 
-```bash
-cp brand.plain.json.example brand.plain.json
-```
+NodeUnion 基于 [FlClash](https://github.com/chen08209/FlClash) 二次开发，使用 [mihomo](https://github.com/MetaCubeX/mihomo) 内核。版权及许可请查看[来源声明](assets/licenses/upstream-notices.txt)、[内核许可证](core/Clash.Meta/LICENSE)与应用内依赖许可。
 
-明文 JSON 字段说明：
+<!-- downloads -->
 
+[release]: https://github.com/maiyulao/NodeUnion/releases/tag/v0.2.4
+[sums]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/SHA256SUMS
+[arm64]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-android-arm64-v8a.apk
+[arm32]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-android-armeabi-v7a.apk
+[x86]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-android-x86_64.apk
+[exe]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-windows-amd64-setup.exe
+[zip]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-windows-amd64.zip
+[dmg]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-macos-universal-adhoc.dmg
+[deb]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-linux-x64.deb
+[rpm]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-linux-x64.rpm
+[appimage]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-linux-x64.AppImage
+[aab]: https://github.com/maiyulao/NodeUnion/releases/download/v0.2.4/NodeUnion-0.2.4-android.aab
 
-| 字段            | 类型     | 说明                                       |
-| ------------- | ------ | ---------------------------------------- |
-| `airportName` | string | 可选服务显示名称（用于设置入口）                           |
-| `airportUrl`  | string | 机场门户 URL（`http` / `https`）               |
-| `ads`         | object | 可选；AdMob 单元 ID 与展示策略，默认 `enabled: false` |
-
-
-`ads` 子字段见 `lib/models/brand_config_ads.dart` 与 `brand.plain.json.example`。
-
-### 2. 生成加密配置并部署
-
-使用项目自带工具加密（密钥为 **64 位十六进制**，即 32 字节 AES-256）：
-
-```bash
-dart run tools/encrypt_brand_config.dart \
-  -i brand.plain.json \
-  -k <your-64-hex-key> \
-  -o brand.json
-```
-
-将生成的 `brand.json` 上传到 CDN 或静态存储。**不要将 `brand.plain.json`、`env.json` 或密钥提交到 Git**（已在 `.gitignore` 中忽略）。
-
-### 3. 本地构建：env.json
-
-复制环境配置模板：
-
-```bash
-cp env.json.example env.json
-```
-
-编辑 `env.json`：
-
-```json
-{
-  "APP_ENV": "pre",
-  "BRAND_CONFIG_URLS": "https://cdn-a.example.com/brand.json,https://cdn-b.example.com/brand.json",
-  "BRAND_CONFIG_KEY": "<64-hex-aes-key>"
-}
-```
-
-- `BRAND_CONFIG_URLS`：逗号分隔的加密配置 URL，客户端会并行请求并采用最先成功的结果
-- `BRAND_CONFIG_KEY`：与加密时相同的十六进制密钥
-
-使用 `dart-define-from-file` 构建：
-
-```bash
-dart run setup.dart android
-flutter build apk --release --dart-define-from-file=env.json
-```
-
-也可直接传参：
-
-```bash
-flutter build apk --release \
-  --dart-define=BRAND_CONFIG_URLS=https://cdn.example.com/brand.json \
-  --dart-define=BRAND_CONFIG_KEY=<64-hex-key>
-```
-
-### 4. Android Release 签名
-
-```bash
-cp android/key.properties.example android/key.properties
-# 编辑 keystore 路径与密码
-flutter build apk --release --dart-define-from-file=env.json
-```
-
-APK 和 AAB 的 Release 构建均要求有效的发行签名。未配置时请用 `flutter build apk --debug` 做本地测试。
-
-## 各平台构建
-
-[GitHub Actions 四端打包与签名配置](docs/github-actions.md)
-
-在已执行 `dart run setup.dart <platform>` 的前提下：
-
-
-| 平台          | 命令示例                          |
-| ----------- | ----------------------------- |
-| Android APK | `dart run setup.dart android` |
-| Android AAB（Google Play） | `dart run setup.dart android --format aab` |
-| Windows     | `dart run setup.dart windows` |
-| macOS       | `dart run setup.dart macos`   |
-| Linux       | `dart run setup.dart linux --arch <arm64 or amd64>`   |
-
-
-`setup.dart` 会通过 [flutter_distributor](https://github.com/leanflutter/flutter_distributor) 打包对应产物（如 `apk`、`exe`、`deb`、`dmg` 等），并自动把 `env.json` 中的 `dart-define` 传入 Flutter 构建。
-
-AAB 默认包含全部支持的 Android 架构，也会自动注入 `env.json`。上传 Google Play 前，需要在 `android/key.properties` 中配置上传密钥的发布签名；AAB 构建不会回退到调试签名。
-
-仅编译内核、不打包应用：
-
-```bash
-dart run setup.dart android --out=core
-```
-
-## 项目结构（节选）
-
-```
-├── core/                 # Clash.Meta (mihomo) 子模块与 Go 构建
-├── lib/                  # Flutter 应用代码
-│   ├── common/brand.dart # 编译期品牌配置常量
-│   ├── providers/        # 品牌配置拉取与状态
-│   └── views/              # 含 airport_webview
-├── setup.dart            # 内核编译与应用打包入口
-├── tools/
-│   └── encrypt_brand_config.dart
-├── brand.plain.json.example
-└── env.json.example
-```
-
-## 安全与合规
-
-- **密钥与明文配置**：`env.json`、`brand.plain.json` 已加入 `.gitignore`；发布前请确认历史中未泄露真实密钥
-- **广告**：启用 AdMob 需在 Google AdMob 控制台创建应用与广告单元，并在 `AndroidManifest.xml` 中配置应用 ID（见项目内现有配置位）
-- **许可证**：Clash.Meta 内核为 [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/main/LICENSE)；二次分发与修改请遵守 GPL 及上游许可要求
-
-## 致谢
-
-- [界面来源归属](assets/licenses/upstream-notices.txt)
-- [Clash.Meta / mihomo](https://github.com/MetaCubeX/mihomo) — 代理内核
-
-## 许可证
-
-原始版权与许可证原文保留于来源声明和依赖许可中。
+<!-- /downloads -->

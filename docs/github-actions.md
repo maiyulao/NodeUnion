@@ -51,3 +51,21 @@ base64 < /path/to/upload.jks | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE6
 | Linux x64 | 根据当前可执行文件所属的 DEB 或 RPM 包选择系统安装方式。AppImage 在原位置替换并重新启动。 |
 
 已发布的旧客户端仍使用各自内置的更新逻辑。用户首次装上支持应用内更新的版本后，下次升级才会使用新流程。
+
+## 同步 GitHub 下载链接与官网
+
+发布正式版之前，先在草稿中上传 9 个安装包、Android AAB 和 `SHA256SUMS`。使用现有文件名，核对校验清单，再将正式版设为 Latest。
+
+1. [Sync NodeUnion downloads](../.github/workflows/downloads.yml) 从 `main` 读取脚本，按 GitHub Latest Release 核对标签、下载地址、大小和 SHA-256。验证失败时保留原有直链。
+2. 同步程序更新各语言 README 的语言导航、下载引用和版本号，将当前版本放到[下载归档](downloads.md)首位并保留旧版，同时刷新官网的发行清单。没有变化时跳过提交。
+3. [NodeUnion website](../.github/workflows/website.yml) 在同步成功后从默认分支部署。若调整了 Latest、补传附件或推送发生冲突，可在 Actions 选择 `main` 手动运行同步工作流。由其他工作流用默认令牌创建的发布也需要手动触发同步。
+
+本地在仓库根目录运行以下命令。最后一条只检查已跟踪的清单与文档，不访问网络。
+
+```sh
+(cd website && node release.mjs)
+node tools/downloads.mjs
+node tools/downloads.mjs --check
+```
+
+新增译文时，在 [website/src/github.js](../website/src/github.js) 登记语言名称并创建对应的 `docs/i18n/README.<语言代码>.md`。沿用现有的下载引用和注释标记，正文直接写在 Markdown 内。若签名、公证或包格式发生变化，请一同更新各语言的安装说明。

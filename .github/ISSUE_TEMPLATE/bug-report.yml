@@ -1,0 +1,38 @@
+name: Download, installation or connection issue · 下载、安装或连接问题
+description: Report a reproducible NodeUnion problem. 请勿公开订阅地址、二维码或完整配置。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Downloads](https://github.com/maiyulao/NodeUnion/releases/latest) · [Help](https://nodeunion.net/help/) · [中文帮助](https://nodeunion.net/zh-cn/help/)
+
+        This report will be public. Omit subscription links, QR codes, IP addresses, tokens and full profiles.
+        此页面公开可见。请勿粘贴订阅、二维码、IP、令牌、完整配置或原始日志。
+  - type: input
+    id: version
+    attributes:
+      label: Version and package · 版本与安装包
+      placeholder: v0.2.4, Android ARM64 APK
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and architecture · 系统版本与架构
+      placeholder: Android 14 arm64 / Windows 11 x64 / macOS 15 Apple silicon
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected result · 复现步骤与预期结果
+      description: You can write in your own language. 可使用你熟悉的语言。
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened? · 实际结果
+      description: Include only the redacted error message. 仅附上已脱敏的错误信息。
+    validations:
+      required: true

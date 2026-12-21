@@ -7,9 +7,9 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:jichanglianmeng/common/common.dart';
 import 'package:jichanglianmeng/controller.dart';
-import 'package:jichanglianmeng/enum/enum.dart';
 import 'package:jichanglianmeng/models/models.dart';
 import 'package:jichanglianmeng/state.dart';
+import 'package:jichanglianmeng/update/release.dart';
 import 'package:flutter/cupertino.dart';
 
 class Request {
@@ -76,24 +76,22 @@ class Request {
     return MemoryImage(data);
   }
 
-  Future<Map<String, dynamic>?> checkForUpdate() async {
-    try {
-      final response = await dio.get(
-        'https://api.github.com/repos/$forkRepository/releases/latest',
-        options: Options(responseType: ResponseType.json),
-      );
-      if (response.statusCode != 200) return null;
-      final data = response.data as Map<String, dynamic>;
-      final remoteVersion = data['tag_name'];
-      final version = globalState.packageInfo.version;
-      final hasUpdate =
-          utils.compareVersions(remoteVersion.replaceAll('v', ''), version) > 0;
-      if (!hasUpdate) return null;
-      return data;
-    } catch (e) {
-      commonPrint.log('checkForUpdate failed', logLevel: LogLevel.warning);
-      return null;
-    }
+  final updates = Dio(
+    BaseOptions(
+      headers: {'User-Agent': 'NodeUnion'},
+      connectTimeout: const Duration(seconds: 12),
+      receiveTimeout: const Duration(seconds: 20),
+    ),
+  );
+
+  Future<UpdateRelease?> checkForUpdate() async {
+    final response = await updates.get<Map<String, dynamic>>(
+      'https://api.github.com/repos/$forkRepository/releases/latest',
+      options: Options(followRedirects: false),
+    );
+    final release = UpdateRelease.fromGitHub(response.data!, forkRepository);
+    final version = globalState.packageInfo.version;
+    return utils.compareVersions(release.version, version) > 0 ? release : null;
   }
 
   final Map<String, IpInfo Function(Map<String, dynamic>)> _ipInfoSources = {

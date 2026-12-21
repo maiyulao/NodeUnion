@@ -35,3 +35,19 @@ base64 < /path/to/upload.jks | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE6
 - 也可以在仓库目录运行 `gh workflow run build.yml -f platform=all`。只需要某一端时，把 all 换成表中的选项。
 - 在运行详情的 **Artifacts** 下载各平台压缩包，解压后在包内执行 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS`。Windows 可用 `Get-FileHash -Algorithm SHA256 .\\文件名` 对照清单。
 - 产物保留 14 天。按公开仓库可下载的内容处理产物。工作流不创建 GitHub Release，也不上传应用商店。
+
+## 应用内更新
+
+客户端启动检查和「设置 → 关于 → 检查更新」都读取本仓库的 GitHub Latest Release。发布时先上传全部安装包，再将正式版设为 Latest。标签使用 `v主版本.次版本.修订号`，提高版本号和 Android 的构建号。只更新构建号不会触发新版本提示。
+
+保留打包脚本生成的文件名。客户端只接受该标签下与当前安装方式匹配的资产，校验 GitHub 提供的文件大小和 SHA-256 摘要。安装时可能需要系统确认。
+
+| 当前安装方式 | 更新行为 |
+|---|---|
+| Android GitHub APK | 通过 `flutter build apk --release --split-per-abi` 构建。按设备支持的 ABI 选择 APK，核对包名、版本码和签名后请求系统安装。 |
+| Android Play AAB | 使用 `flutter build appbundle --release`。GitHub 有新版且 Google Play 允许更新时使用 Play 应用内更新。商店包不包含 APK 安装权限。 |
+| Windows x64 | 安装版启动 EXE 安装到原目录。便携版使用 ZIP，在原进程退出后替换对应文件并重新启动。 |
+| macOS | 校验通用 DMG 中应用的标识、版本和代码签名，在可写的安装位置替换并重启。请先把应用从磁盘映像移到「应用程序」目录。 |
+| Linux x64 | 根据当前可执行文件所属的 DEB 或 RPM 包选择系统安装方式。AppImage 在原位置替换并重新启动。 |
+
+已发布的旧客户端仍使用各自内置的更新逻辑。用户首次装上支持应用内更新的版本后，下次升级才会使用新流程。

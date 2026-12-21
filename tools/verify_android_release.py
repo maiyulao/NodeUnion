@@ -75,6 +75,8 @@ def main():
             require(field in meta, f"{apk}: missing {field}")
         require("application-debuggable" not in meta, f"Debuggable APK: {apk}")
         manifest = run(tools / "aapt", "dump", "xmltree", apk, "AndroidManifest.xml")
+        require("android.permission.REQUEST_INSTALL_PACKAGES" in manifest and
+                "com.jichanglianmeng.app.updates" in manifest, f"{apk}: missing APK updater")
         for marker, field in (("E: application ", "allowBackup"),
                               ("com.jichanglianmeng.app.TempActivity", "exported"),
                               ("firebase_crashlytics_collection_enabled", "value")):
@@ -92,6 +94,10 @@ def main():
     cert = run("keytool", "-J-Duser.language=en", "-printcert", "-jarfile", bundle)
     digest = re.search(r"SHA256: ([A-Fa-f0-9:]+)", cert)[1]
     require(digest.replace(":", "").lower() == expected, "Bundle signer mismatch")
+    with ZipFile(bundle) as archive:
+        manifest = archive.read("base/manifest/AndroidManifest.xml")
+        require(b"android.permission.REQUEST_INSTALL_PACKAGES" not in manifest and
+                b"com.jichanglianmeng.app.updates" not in manifest, "APK updater in Play bundle")
     check_native(bundle, "base/", ABIS)
     print(f"Verified {bundle.name}")
 

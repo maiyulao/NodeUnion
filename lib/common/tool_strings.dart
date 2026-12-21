@@ -7,6 +7,25 @@ String toolText(String key) {
 
 const _translations = <String, Map<String, String>>{
   'en': {
+    'updateCheckError':
+        'Could not check GitHub for updates. Check your connection and try again.',
+    'updateMissing':
+        'No verifiable package is available for this installation.',
+    'updateNow': 'Download and install',
+    'updateLater': 'Later',
+    'updateRetry': 'Retry',
+    'updateVerify': 'Verifying download…',
+    'updateInstall': 'Starting installation…',
+    'updateExit': 'NodeUnion will disconnect and close during installation.',
+    'updatePermission': 'Allow installation from NodeUnion and retry.',
+    'updatePlay':
+        'This update is not yet available through Google Play. Try again later.',
+    'updateIntegrity':
+        'Verification failed. Installation stopped. Retry the download.',
+    'updateDownloadError':
+        'Download failed. Check your connection and free disk space.',
+    'updateInstallError':
+        'Installation failed. Check installation permissions and free disk space.',
     'confirmSubscription': 'Import a subscription from {host}?',
     'unlock': 'Unlock check',
     'unlockExit': 'Exit IP',
@@ -96,6 +115,19 @@ const _translations = <String, Map<String, String>>{
         'Configuration was not changed. The last valid configuration has been kept.',
   },
   'zh': {
+    'updateCheckError': '无法从 GitHub 获取版本信息，请检查网络后重试。',
+    'updateMissing': '暂未找到适用于当前安装方式且可校验的安装包。',
+    'updateNow': '下载并安装',
+    'updateLater': '稍后',
+    'updateRetry': '重试',
+    'updateVerify': '正在校验安装包…',
+    'updateInstall': '正在准备安装…',
+    'updateExit': '安装时 NodeUnion 将断开连接并退出。',
+    'updatePermission': '请允许 NodeUnion 安装应用后重试。',
+    'updatePlay': 'Google Play 暂未提供此次更新，请稍后重试。',
+    'updateIntegrity': '安装包校验失败，已停止安装，请重新下载。',
+    'updateDownloadError': '下载失败，请检查网络连接和剩余存储空间。',
+    'updateInstallError': '安装失败，请检查安装权限和剩余存储空间后重试。',
     'confirmSubscription': '要从 {host} 导入订阅吗？',
     'unlock': '解锁检测',
     'unlockExit': '出口 IP',
@@ -178,6 +210,19 @@ const _translations = <String, Map<String, String>>{
     'switchFailed': '配置未切换，已保留上一份有效配置。',
   },
   'ja': {
+    'updateCheckError': 'GitHub で更新を確認できません。接続を確認して再試行してください。',
+    'updateMissing': '現在の環境に対応する検証可能なパッケージがありません。',
+    'updateNow': 'ダウンロードしてインストール',
+    'updateLater': 'あとで',
+    'updateRetry': '再試行',
+    'updateVerify': 'ダウンロードを検証中…',
+    'updateInstall': 'インストールを準備中…',
+    'updateExit': 'インストール時に接続を切断して NodeUnion を終了します。',
+    'updatePermission': 'NodeUnion からのインストールを許可して再試行してください。',
+    'updatePlay': 'Google Play で更新を取得できません。後でもう一度お試しください。',
+    'updateIntegrity': '検証に失敗したためインストールを中止しました。再度ダウンロードしてください。',
+    'updateDownloadError': 'ダウンロードに失敗しました。接続と空き容量を確認してください。',
+    'updateInstallError': 'インストールに失敗しました。権限と空き容量を確認してください。',
     'confirmSubscription': '{host} からサブスクリプションを読み込みますか？',
     'unlock': '利用制限チェック',
     'unlockExit': '出口 IP',
@@ -260,6 +305,26 @@ const _translations = <String, Map<String, String>>{
     'switchFailed': '以前の有効な設定を維持しました。',
   },
   'ru': {
+    'updateCheckError':
+        'Не удалось проверить обновления на GitHub. Проверьте подключение и повторите попытку.',
+    'updateMissing':
+        'Для этой установки нет подходящего пакета с контрольной суммой.',
+    'updateNow': 'Скачать и установить',
+    'updateLater': 'Позже',
+    'updateRetry': 'Повторить',
+    'updateVerify': 'Проверка пакета…',
+    'updateInstall': 'Подготовка к установке…',
+    'updateExit':
+        'Во время установки NodeUnion отключится от сети и закроется.',
+    'updatePermission': 'Разрешите установку из NodeUnion и повторите попытку.',
+    'updatePlay':
+        'Обновление пока недоступно в Google Play. Повторите попытку позже.',
+    'updateIntegrity':
+        'Проверка не пройдена. Установка остановлена. Скачайте пакет заново.',
+    'updateDownloadError':
+        'Ошибка скачивания. Проверьте подключение и свободное место.',
+    'updateInstallError':
+        'Ошибка установки. Проверьте права доступа и свободное место.',
     'confirmSubscription': 'Импортировать подписку с {host}?',
     'unlock': 'Проверка доступа',
     'unlockExit': 'Выходной IP',

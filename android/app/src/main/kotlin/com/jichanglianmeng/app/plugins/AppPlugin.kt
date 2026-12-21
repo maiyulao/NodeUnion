@@ -50,6 +50,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     private var activityRef: WeakReference<Activity>? = null
 
+    private val updater = AppUpdater()
     private lateinit var channel: MethodChannel
 
     private lateinit var scope: CoroutineScope
@@ -119,6 +120,15 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
+            "updateTarget", "installUpdate" -> {
+                val activity = activityRef?.get()
+                when {
+                    activity == null -> result.error("activity", null, null)
+                    call.method == "updateTarget" -> updater.resolveTarget(activity, result)
+                    else -> updater.install(activity, scope, call, result)
+                }
+            }
+
             "moveTaskToBack" -> {
                 activityRef?.get()?.moveTaskToBack(true)
                 result.success(true)
@@ -403,6 +413,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     }
 
     private fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (updater.onActivityResult(requestCode, activityRef?.get())) return true
         if (requestCode == VPN_PERMISSION_REQUEST_CODE) {
             invokeVpnPrepareCallback(resultCode == FlutterActivity.RESULT_OK)
             return true

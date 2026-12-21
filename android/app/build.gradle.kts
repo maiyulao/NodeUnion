@@ -14,7 +14,20 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(keystorePropertiesFile.inputStream())
 }
 
+// The GitHub release publishes ABI-specific APKs. Store bundles must never
+// include the sideload permission, provider or the APK installer.
+val githubApk = providers.gradleProperty("split-per-abi").orNull == "true"
+
 android {
+    sourceSets {
+        val channel = if (githubApk) "direct" else "play"
+        getByName("main").java.srcDir("src/$channel/kotlin")
+        if (githubApk) {
+            getByName("release").manifest.srcFile("src/direct/AndroidManifest.xml")
+            getByName("release").res.srcDir("src/direct/res")
+        }
+    }
+
     namespace = "com.jichanglianmeng.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -62,6 +75,7 @@ flutter {
     source = "../.."
 }
 dependencies {
+    if (!githubApk) implementation("com.google.android.play:app-update:2.1.0")
     implementation(project(":service"))
     implementation(project(":common"))
     implementation(libs.core.splashscreen)

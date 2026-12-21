@@ -14,8 +14,11 @@ import 'package:jichanglianmeng/providers/providers.dart';
 import 'package:jichanglianmeng/state.dart';
 import 'package:jichanglianmeng/widgets/dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'update/dialog.dart';
+import 'update/installer.dart';
+import 'update/release.dart';
 
 import 'common/common.dart';
 import 'database/database.dart';
@@ -26,6 +29,18 @@ class AppController {
   late final BuildContext _context;
   late final WidgetRef _ref;
   bool isAttach = false;
+  final checkingForUpdate = ValueNotifier(false);
+  bool _manualCheck = false;
+  late final Future<UpdateDownloader> _updates = appPath.cacheDir.future.then((
+    cache,
+  ) async {
+    final downloader = UpdateDownloader(
+      request.updates,
+      Directory('${cache.path}/updates'),
+    );
+    await downloader.cleanCache(globalState.packageInfo.version);
+    return downloader;
+  });
   bool _connectionBusy = false;
   bool isSwitchingProfile = false;
   Future<void> _nodeSelection = Future.value();
@@ -75,7 +90,10 @@ extension InitControllerExt on AppController {
       );
     };
     updateTray();
-    autoCheckUpdate();
+    unawaited(_updates);
+    if (_ref.read(appSettingProvider).autoCheckUpdate) {
+      unawaited(checkForUpdate(automatic: true));
+    }
     unawaited(_ref.read(brandConfigProvider.notifier).refresh());
     autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
     if (!_ref.read(appSettingProvider).silentLaunch) {
@@ -160,50 +178,59 @@ extension InitControllerExt on AppController {
     }
   }
 
-  Future<void> autoCheckUpdate() async {
-    if (!_ref.read(appSettingProvider).autoCheckUpdate) return;
-    final res = await request.checkForUpdate();
-    checkUpdateResultHandle(data: res);
+  Future<void> checkForUpdate({bool automatic = false}) async {
+    if (!automatic) _manualCheck = true;
+    if (checkingForUpdate.value) return;
+    checkingForUpdate.value = true;
+    try {
+      final release = await request.checkForUpdate();
+      if (release == null) {
+        if (_manualCheck) {
+          await _updateMessage(appLocalizations.checkUpdateError);
+        }
+        return;
+      }
+      final target = await detectUpdateTarget();
+      final package = target == null ? null : release.packageFor(target);
+      if (target == null || (package == null && target != UpdateTarget.play)) {
+        if (_manualCheck) await _updateMessage(toolText('updateMissing'));
+        return;
+      }
+
+      final exit = await globalState.showCommonDialog<bool>(
+        dismissible: false,
+        child: AppUpdateDialog(
+          release: release,
+          package: package,
+          desktop: system.isDesktop,
+          downloader: await _updates,
+          install: (file) => installUpdate(release, target, file),
+        ),
+      );
+      if (exit == true) await handleExit(true);
+    } catch (error) {
+      commonPrint.log(
+        'Update check failed (${error.runtimeType})',
+        logLevel: LogLevel.warning,
+      );
+      if (_manualCheck) {
+        final key = error is PlatformException && error.code == 'play'
+            ? 'updatePlay'
+            : 'updateCheckError';
+        await _updateMessage(toolText(key));
+      }
+    } finally {
+      checkingForUpdate.value = false;
+      _manualCheck = false;
+    }
   }
 
-  Future<void> checkUpdateResultHandle({
-    Map<String, dynamic>? data,
-    bool isUser = false,
-  }) async {
-    if (data != null) {
-      final tagName = data['tag_name'];
-      final body = data['body'];
-      final submits = utils.parseReleaseBody(body);
-      final textTheme = _context.textTheme;
-      final res = await globalState.showMessage(
-        title: appLocalizations.discoverNewVersion,
-        message: TextSpan(
-          text: '$tagName \n',
-          style: textTheme.headlineSmall,
-          children: [
-            TextSpan(text: '\n', style: textTheme.bodyMedium),
-            for (final submit in submits)
-              TextSpan(text: '- $submit \n', style: textTheme.bodyMedium),
-          ],
-        ),
-        confirmText: appLocalizations.goDownload,
-        cancelText: isUser ? null : appLocalizations.noLongerRemind,
-      );
-      if (res == true) {
-        launchUrl(
-          Uri.parse('https://github.com/$forkRepository/releases/latest'),
-        );
-      } else if (!isUser && res == false) {
-        _ref
-            .read(appSettingProvider.notifier)
-            .update((state) => state.copyWith(autoCheckUpdate: false));
-      }
-    } else if (isUser) {
-      globalState.showMessage(
-        title: appLocalizations.checkUpdate,
-        message: TextSpan(text: appLocalizations.checkUpdateError),
-      );
-    }
+  Future<void> _updateMessage(String message) async {
+    await globalState.showMessage(
+      title: appLocalizations.checkUpdate,
+      cancelable: false,
+      message: TextSpan(text: message),
+    );
   }
 }
 

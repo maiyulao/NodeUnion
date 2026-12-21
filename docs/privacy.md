@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** May 28, 2026
+**Last updated:** December 21, 2026
 
 This Privacy Policy describes how **NodeUnion** (the “App”) and its operators collect, use, store, and share information when you install or use the App on Android, Windows, macOS, or Linux.
 
@@ -79,7 +79,7 @@ We use the information described above to:
 - Show optional advertisements and enforce cooldown rules when enabled;
 - Diagnose crashes and errors when you opt in to Crashlytics on Android;
 - Perform backup and restore you request via WebDAV or files;
-- Check for application updates when you enable automatic update checks;
+- Check GitHub Releases at startup when automatic checks are enabled or when you request a check. The app selects a package locally and downloads it after you confirm. Google Play builds also check availability with Google Play and use its in-app update flow.
 - Comply with applicable law and protect the security of the App.
 
 We do **not** sell your personal information. We do **not** use your proxied traffic content for advertising or profiling.
@@ -128,6 +128,7 @@ The App may request or use permissions including:
 | Post notifications | Show proxy status and alerts |
 | Query all packages | Per-app proxy and access control (optional feature) |
 | Camera | Scan QR codes to import profiles (when you use the scanner) |
+| Install unknown apps | GitHub APK builds only. Lets you confirm installation of a verified NodeUnion update through the Android system installer. |
 
 You can revoke many permissions in system settings; some features may stop working if you do.
 

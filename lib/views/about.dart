@@ -13,24 +13,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class AboutView extends StatelessWidget {
   const AboutView({super.key});
 
-  Future<void> _checkUpdate(BuildContext context) async {
-    final data = await appController.safeRun<Map<String, dynamic>?>(
-      request.checkForUpdate,
-      title: appLocalizations.checkUpdate,
-    );
-    appController.checkUpdateResultHandle(data: data, isUser: true);
-  }
-
   List<Widget> _buildMoreSection(BuildContext context) {
     return generateSection(
       separated: false,
       title: appLocalizations.more,
       items: [
-        ListItem(
-          title: Text(appLocalizations.checkUpdate),
-          onTap: () {
-            _checkUpdate(context);
-          },
+        ValueListenableBuilder<bool>(
+          valueListenable: appController.checkingForUpdate,
+          builder: (_, checking, _) => ListItem(
+            title: Text(appLocalizations.checkUpdate),
+            trailing: checking
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : null,
+            onTap: () => appController.checkForUpdate(),
+          ),
         ),
       ],
     );

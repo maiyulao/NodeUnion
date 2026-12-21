@@ -19,6 +19,8 @@ cd NodeUnion
 flutter pub get
 ```
 
+Before making maintainer commits, [install the repository hooks](../.github/CONTRIBUTING.md). Android builds without local service settings skip Firebase and use a sample ad app ID. For your own services, provide `android/app/google-services.json` and `android/admob-app-id.txt`. For macOS supply your app's `macos/Runner/GoogleService-Info.plist` before building. Keep these files local.
+
 ### Build the core
 
 On first build or after updating the sources in `core/`, compile the native core:

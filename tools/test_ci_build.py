@@ -1,8 +1,10 @@
+import base64
 import contextlib
 import io
 import json
 import os
 from pathlib import Path
+import plistlib
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -50,6 +52,24 @@ class BuildTest(unittest.TestCase):
         os.environ["BRAND_CONFIG_KEY"] = "a" * 64
         ci.configure()
         self.assertEqual(json.loads(Path("env.json").read_text())["BRAND_CONFIG_KEY"], "a" * 64)
+
+    def test_service_files(self):
+        Path("android/app").mkdir(parents=True)
+        Path("macos/Runner").mkdir(parents=True)
+        android = {"android_client_info": {"package_name": "com.jichanglianmeng.app"}}
+        payload = json.dumps({"client": [{"client_info": android}]}).encode()
+        plist = plistlib.dumps({"GOOGLE_APP_ID": "test"})
+        self.assertRaises(SystemExit, ci.services, "android")
+        os.environ.update(NU_FIREBASE_ANDROID_BASE64=base64.b64encode(payload).decode(),
+                          NU_ADMOB_ANDROID_APP_ID="ca-app-pub-3940256099942544~3347511713",
+                          NU_FIREBASE_MACOS_BASE64=base64.b64encode(plist).decode())
+        ci.services("android")
+        self.assertEqual(Path("android/app/google-services.json").read_bytes(), payload)
+        self.assertEqual(Path("android/admob-app-id.txt").read_text().strip(),
+                         os.environ["NU_ADMOB_ANDROID_APP_ID"])
+        self.assertRaises(FileExistsError, ci.services, "android")
+        ci.services("macos")
+        self.assertEqual(Path("macos/Runner/GoogleService-Info.plist").read_bytes(), plist)
 
     def test_signing_required(self):
         self.assertRaises(SystemExit, ci.signing)

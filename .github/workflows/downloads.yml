@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
+          fetch-depth: 0
       - name: Verify the current stable release and refresh download links
         run: |
           (cd website && node release.mjs)
@@ -39,4 +40,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           tag=$(node -p "require('./website/src/release.json').tag")
           git commit -m "Refresh NodeUnion downloads for $tag"
+          python3 tools/git_privacy.py check HEAD
           git push origin HEAD:main

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import shutil
 import subprocess
@@ -43,6 +44,41 @@ def configure():
     with Path("env.json").open("x", encoding="utf-8") as f:
         json.dump({"APP_ENV": "stable", "BRAND_CONFIG_URLS": urls, "BRAND_CONFIG_KEY": key}, f)
     OUTPUT.mkdir()
+
+
+def services(platform):
+    """Restore only the files needed by this runner. Never echo their contents."""
+    if platform == "android":
+        source = "NU_FIREBASE_ANDROID_BASE64"
+        destination = Path("android/app/google-services.json")
+        ad_id = os.getenv("NU_ADMOB_ANDROID_APP_ID", "").strip()
+        if not re.fullmatch(r"ca-app-pub-[0-9]{16}~[0-9]{10}", ad_id):
+            raise SystemExit("Missing or invalid Android AdMob application ID")
+    elif platform == "macos":
+        source = "NU_FIREBASE_MACOS_BASE64"
+        destination = Path("macos/Runner/GoogleService-Info.plist")
+    else:
+        raise SystemExit("Unexpected service platform")
+
+    try:
+        contents = base64.b64decode(os.environ[source].strip(), validate=True)
+        if platform == "android":
+            clients = json.loads(contents)["client"]
+            valid = any(
+                item["client_info"]["android_client_info"]["package_name"]
+                == "com.jichanglianmeng.app" for item in clients
+            )
+        else:
+            valid = bool(plistlib.loads(contents).get("GOOGLE_APP_ID"))
+    except (ValueError, TypeError, KeyError, AttributeError, plistlib.InvalidFileException):
+        valid = False
+    if not valid:
+        raise SystemExit(f"Missing or invalid {platform} Firebase configuration")
+    with destination.open("xb") as out:
+        out.write(contents)
+    if platform == "android":
+        with Path("android/admob-app-id.txt").open("x", encoding="ascii") as out:
+            out.write(ad_id + "\n")
 
 
 def java_property(value):
@@ -109,4 +145,5 @@ def checksums():
 
 if __name__ == "__main__":
     {"plan": plan, "configure": configure, "signing": signing,
+     "services": lambda: services(sys.argv[2]),
      "windows": windows, "checksums": checksums}[sys.argv[1]]()

@@ -19,6 +19,8 @@ cd NodeUnion
 flutter pub get
 ```
 
+维护者首次提交前请[安装本仓库的 Git 钩子](../.github/CONTRIBUTING.md)。未提供本地配置时，Android 构建跳过 Firebase 并使用测试广告应用 ID。接入自己的服务时，提供 `android/app/google-services.json` 和 `android/admob-app-id.txt`。编译 macOS 前请准备对应的 `macos/Runner/GoogleService-Info.plist`。这些文件仅保留在本地。
+
 ### 编译内核
 
 首次构建或更新 `core/` 源码后，需要编译原生内核：

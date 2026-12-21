@@ -19,6 +19,10 @@
 | `ANDROID_STORE_PASSWORD` | 密钥库密码 |
 | `ANDROID_KEY_ALIAS` | 用于签名的别名 |
 | `ANDROID_KEY_PASSWORD` | 该别名的私钥密码 |
+| `NU_FIREBASE_ANDROID_BASE64` | Android 客户端对应的 google-services.json 的 Base64 内容 |
+| `NU_ADMOB_ANDROID_APP_ID` | Android 应用的 AdMob App ID |
+
+macOS 构建另需 `NU_FIREBASE_MACOS_BASE64`，值为对应的 GoogleService-Info.plist 的 Base64 内容。打包任务按平台还原配置，结束时删除临时文件。客户端内仍可读取这些标识，请在服务提供商处限制用途。不要把服务账号私钥当作客户端配置。
 
 有管理 Secrets 权限的账号可从本地通过管道设置密钥库，避免把内容输出到终端。请将路径替换成实际文件路径，其余三项在 GitHub 界面填写。
 

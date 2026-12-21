@@ -38,6 +38,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check project identities and private files before packaging
+        if: github.event_name != 'pull_request'
+        run: python3 tools/git_privacy.py check HEAD
       - run: node tools/downloads.mjs --check
       - id: plan
         env:
@@ -123,6 +127,17 @@ jobs:
           BRAND_CONFIG_KEY: ${{ secrets.BRAND_CONFIG_KEY }}
         run: python tools/ci_build.py configure
 
+      - name: Restore Android services
+        if: matrix.platform == 'android'
+        env:
+          NU_FIREBASE_ANDROID_BASE64: ${{ secrets.NU_FIREBASE_ANDROID_BASE64 }}
+          NU_ADMOB_ANDROID_APP_ID: ${{ secrets.NU_ADMOB_ANDROID_APP_ID }}
+        run: python3 tools/ci_build.py services android
+      - name: Restore macOS services
+        if: matrix.platform == 'macos'
+        env:
+          NU_FIREBASE_MACOS_BASE64: ${{ secrets.NU_FIREBASE_MACOS_BASE64 }}
+        run: python3 tools/ci_build.py services macos
       - name: Restore Android release signing
         if: matrix.platform == 'android'
         env:
@@ -183,7 +198,8 @@ jobs:
       - name: Remove temporary configuration
         if: always()
         run: |
-          rm -f env.json android/key.properties
+          rm -f env.json android/key.properties android/admob-app-id.txt
+          rm -f android/app/google-services.json macos/Runner/GoogleService-Info.plist
           if [[ "$RUNNER_OS" == Linux ]]; then
             rm -f "$RUNNER_TEMP/nodeunion.jks" "$RUNNER_TEMP/android-signer.sha256"
           fi

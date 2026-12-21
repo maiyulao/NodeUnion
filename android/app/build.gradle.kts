@@ -2,11 +2,19 @@ plugins {
     id("com.android.application")
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
+    id("com.google.gms.google-services") apply false
+    id("com.google.firebase.crashlytics") apply false
 }
 
 import java.util.Properties
+
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
+val adMobAppId = rootProject.file("admob-app-id.txt")
+    .takeIf { it.isFile }?.readText()?.trim() ?: "ca-app-pub-3940256099942544~3347511713"
 
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
@@ -43,6 +51,7 @@ android {
 
     defaultConfig {
         applicationId = "com.jichanglianmeng.app"
+        manifestPlaceholders["nodeUnionAdMobAppId"] = adMobAppId
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -71,3 +71,17 @@ env.json
 # FVM Version Cache
 .fvm/
 .fvmrc
+
+# Local service integrations. Release builds receive these from repository secrets.
+/android/app/google-services.json
+/android/admob-app-id.txt
+/macos/Runner/GoogleService-Info.plist
+/firebase.json
+/lib/firebase_options.dart
+*.keystore
+*.jks
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example

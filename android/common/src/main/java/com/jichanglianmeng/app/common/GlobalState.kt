@@ -37,7 +37,7 @@ object GlobalState : CoroutineScope by CoroutineScope(Dispatchers.Default) {
 
     fun setCrashlytics(enable: Boolean) {
         _application?.let {
-            FirebaseApp.initializeApp(it)
+            FirebaseApp.initializeApp(it) ?: return@let
             FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled = enable
             if (enable) {
                 log("init crashlytics ${it.processName}")

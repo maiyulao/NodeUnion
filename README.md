@@ -6,11 +6,9 @@
 
 <!-- /languages -->
 
-Manage multiple proxy subscriptions on **Android, Windows, macOS and Linux**. Import a Clash YAML profile, compare node latency and check a different exit IP while your current connection stays active. NodeUnion uses **mihomo** and requires your own subscription or configuration.
+Manage your own Clash subscriptions and YAML profiles with **mihomo**.
 
-[中文下载与机场订阅教程](README.zh.md) · [Website](https://nodeunion.net/) · [Help center](https://nodeunion.net/help/) · [Telegram](https://t.me/NodeUnion)
-
-## Download NodeUnion [v0.2.4][release]
+## Download [v0.2.4][release]
 
 | Platform | Direct download |
 | --- | --- |
@@ -28,6 +26,10 @@ The Windows installer is unsigned. Extract the entire ZIP for portable use. The 
 **Upgrading from v0.2.3 or earlier?** Install the current package once. Future releases can be checked under **Settings → About → Check for updates**. [v0.2.3](https://github.com/maiyulao/NodeUnion/releases/tag/v0.2.3) and [0.2.01](https://github.com/maiyulao/NodeUnion/releases/tag/0.2.01) remain available for reference.
 
 ## Quick start
+
+[中文下载与机场订阅教程](README.zh.md) · [Website](https://nodeunion.net/) · [Help center](https://nodeunion.net/help/) · [Telegram](https://t.me/NodeUnion)
+
+Compare latency across subscriptions and check the exit IP of another node without switching your current connection.
 
 1. Open **Subscriptions** and add the private subscription URL from your provider. You can also scan a subscription QR code on Android or open a complete YAML file. Keep the link and code private.
 2. Activate the profile. In **Nodes**, compare latency on the same network and choose a server. Latency measures response time. Download speed also depends on the load and bandwidth of the route.

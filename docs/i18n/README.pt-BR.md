@@ -6,8 +6,6 @@
 
 <!-- /languages -->
 
-Gerencie várias assinaturas, compare a latência dos servidores e confira o IP de saída de outro servidor sem trocar de conexão. O NodeUnion usa o núcleo mihomo. Você precisa de um link de assinatura ou de um arquivo YAML compatível com o Clash.
-
 ## Baixar [v0.2.4][release]
 
 | Sistema | Baixar |
@@ -18,6 +16,8 @@ Gerencie várias assinaturas, compare a latência dos servidores e confira o IP 
 | **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
 [SHA-256][sums] · [Todas as versões](../downloads.md) · [GitHub Releases](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+Gerencie várias assinaturas, compare a latência dos servidores e confira o IP de saída de outro servidor sem trocar de conexão. O NodeUnion usa o núcleo mihomo. Você precisa de um link de assinatura ou de um arquivo YAML compatível com o Clash.
 
 Na maioria dos celulares Android, escolha **ARM64**. Use ARMv7 em aparelhos ARM de 32 bits e x86_64 em emuladores compatíveis. O pacote [AAB][aab] serve para distribuição pelo Google Play. Não há versão para iOS.
 

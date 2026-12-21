@@ -6,8 +6,6 @@
 
 <!-- /languages -->
 
-Kelola beberapa langganan, bandingkan latensi server, dan periksa IP keluar tanpa memindahkan koneksi aktif. NodeUnion memakai inti mihomo. Siapkan tautan langganan dari penyedia atau berkas konfigurasi Clash berformat YAML.
-
 ## Unduh [v0.2.4][release]
 
 | Platform | Unduh |
@@ -18,6 +16,8 @@ Kelola beberapa langganan, bandingkan latensi server, dan periksa IP keluar tanp
 | **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
 [SHA-256][sums] · [Semua versi](../downloads.md) · [GitHub Releases](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+Kelola beberapa langganan, bandingkan latensi server, dan periksa IP keluar tanpa memindahkan koneksi aktif. NodeUnion memakai inti mihomo. Siapkan tautan langganan dari penyedia atau berkas konfigurasi Clash berformat YAML.
 
 Pilih **ARM64** untuk sebagian besar ponsel Android, ARMv7 untuk perangkat ARM 32-bit, dan x86_64 untuk emulator yang sesuai. [AAB][aab] khusus untuk distribusi melalui Google Play. Belum ada versi iOS.
 

@@ -6,8 +6,6 @@
 
 <!-- /languages -->
 
-يمكنك إدارة عدة اشتراكات وقياس زمن استجابة الخوادم وفحص عنوان IP للخروج دون تغيير اتصالك الحالي. يستخدم NodeUnion محرك mihomo ويحتاج إلى رابط اشتراك خاص بك أو ملف إعدادات YAML متوافق مع Clash.
-
 ## تنزيل [v0.2.4][release]
 
 | نظام التشغيل | تنزيل |
@@ -18,6 +16,8 @@
 | **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
 [SHA-256][sums] · [جميع الإصدارات](../downloads.md) · [GitHub Releases](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+يمكنك إدارة عدة اشتراكات وقياس زمن استجابة الخوادم وفحص عنوان IP للخروج دون تغيير اتصالك الحالي. يستخدم NodeUnion محرك mihomo ويحتاج إلى رابط اشتراك خاص بك أو ملف إعدادات YAML متوافق مع Clash.
 
 اختر **ARM64** لمعظم هواتف أندرويد، وARMv7 لأجهزة ARM ذات 32 بت، وx86_64 للمحاكيات المتوافقة. حزمة [AAB][aab] مخصصة للنشر عبر Google Play فقط. لا يتوفر إصدار لنظام iOS.
 

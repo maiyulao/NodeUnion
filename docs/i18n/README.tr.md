@@ -6,8 +6,6 @@
 
 <!-- /languages -->
 
-Birden çok aboneliği yönetin, sunucuların gecikmesini ölçün ve bağlantıyı değiştirmeden başka bir sunucunun çıkış IP adresini kontrol edin. NodeUnion, mihomo çekirdeğini kullanır. Kendi abonelik bağlantınız veya Clash uyumlu YAML dosyanız gerekir.
-
 ## İndir [v0.2.4][release]
 
 | Platform | İndir |
@@ -18,6 +16,8 @@ Birden çok aboneliği yönetin, sunucuların gecikmesini ölçün ve bağlantı
 | **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
 [SHA-256][sums] · [Tüm sürümler](../downloads.md) · [GitHub Releases](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+Birden çok aboneliği yönetin, sunucuların gecikmesini ölçün ve bağlantıyı değiştirmeden başka bir sunucunun çıkış IP adresini kontrol edin. NodeUnion, mihomo çekirdeğini kullanır. Kendi abonelik bağlantınız veya Clash uyumlu YAML dosyanız gerekir.
 
 Çoğu Android telefon için **ARM64**, 32 bit ARM cihazlar için ARMv7, uyumlu emülatörler için x86_64 APK dosyasını seçin. [AAB][aab] yalnızca Google Play dağıtımı içindir. iOS sürümü yoktur.
 

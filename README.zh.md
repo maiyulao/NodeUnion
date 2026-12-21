@@ -6,11 +6,9 @@
 
 <!-- /languages -->
 
-在 **Android、Windows、macOS 和 Linux** 上管理多个机场订阅，导入 Clash YAML 配置，比较节点延迟。无需切换当前连接，就能检测其他节点的出口 IP、地区和流媒体访问情况。NodeUnion 使用 **mihomo** 内核，线路由你自己的订阅或本地配置提供。
+使用 **mihomo** 管理多个机场订阅和 Clash YAML 配置。请自备线路。
 
-[官网](https://nodeunion.net/zh-cn/) · [中文帮助中心](https://nodeunion.net/zh-cn/help/) · [实用工具](https://nodeunion.net/zh-cn/tools/) · [官方 Telegram](https://t.me/NodeUnion)
-
-## 下载 NodeUnion [v0.2.4][release]
+## 下载 [v0.2.4][release]
 
 | 平台 | 直接下载安装包 |
 | --- | --- |
@@ -28,6 +26,10 @@ Windows 安装程序未签名，便携版请先完整解压。macOS 测试版使
 **从 v0.2.3 或更早版本升级**时，先手动安装一次当前版本。以后可在「设置 → 关于 → 检查更新」里下载新版。历史发布页保留了 [v0.2.3](https://github.com/maiyulao/NodeUnion/releases/tag/v0.2.3) 和 [0.2.01](https://github.com/maiyulao/NodeUnion/releases/tag/0.2.01) 的版本说明。
 
 ## 如何导入机场订阅并连接
+
+[官网](https://nodeunion.net/zh-cn/) · [中文帮助中心](https://nodeunion.net/zh-cn/help/) · [实用工具](https://nodeunion.net/zh-cn/tools/) · [官方 Telegram](https://t.me/NodeUnion)
+
+可对比多个节点的延迟，也可以在保持当前连接的同时，检测其他节点的出口 IP、地区和流媒体访问情况。
 
 1. 打开「订阅」并添加服务商提供的专用订阅地址。安卓支持[从相册识别订阅二维码](https://nodeunion.net/zh-cn/help/android-qr-from-gallery/)，已有完整 YAML 配置可以直接选文件。请勿公开订阅链接和二维码。
 2. 启用配置，在「节点」里测试延迟，再选择服务器。建议在同一网络下测两次，响应快的节点也可能受带宽或负载限制。

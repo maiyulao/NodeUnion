@@ -6,8 +6,6 @@
 
 <!-- /languages -->
 
-Quản lý nhiều gói proxy, đo độ trễ và kiểm tra IP đầu ra của máy chủ khác mà vẫn giữ kết nối hiện tại. NodeUnion dùng lõi mihomo. Bạn cần có đường dẫn đăng ký do nhà cung cấp cấp hoặc tệp cấu hình Clash YAML.
-
 ## Tải xuống [v0.2.4][release]
 
 | Nền tảng | Tải xuống |
@@ -18,6 +16,8 @@ Quản lý nhiều gói proxy, đo độ trễ và kiểm tra IP đầu ra của
 | **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
 [SHA-256][sums] · [Tất cả phiên bản](../downloads.md) · [GitHub Releases](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+Quản lý nhiều gói proxy, đo độ trễ và kiểm tra IP đầu ra của máy chủ khác mà vẫn giữ kết nối hiện tại. NodeUnion dùng lõi mihomo. Bạn cần có đường dẫn đăng ký do nhà cung cấp cấp hoặc tệp cấu hình Clash YAML.
 
 Đa số điện thoại Android dùng **ARM64**. Chọn ARMv7 cho thiết bị ARM 32 bit hoặc x86_64 cho trình giả lập tương thích. [AAB][aab] chỉ dùng để phát hành qua Google Play. Chưa có bản iOS.
 

@@ -6,8 +6,6 @@
 
 <!-- /languages -->
 
-Gestiona varias suscripciones, compara la latencia de los servidores y consulta su IP de salida sin cambiar de conexión. NodeUnion utiliza el núcleo mihomo. Necesitas tu propio enlace de suscripción o un archivo YAML compatible con Clash.
-
 ## Descargar [v0.2.4][release]
 
 | Sistema | Descargar |
@@ -18,6 +16,8 @@ Gestiona varias suscripciones, compara la latencia de los servidores y consulta 
 | **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
 [SHA-256][sums] · [Todas las versiones](../downloads.md) · [GitHub Releases](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+Gestiona varias suscripciones, compara la latencia de los servidores y consulta su IP de salida sin cambiar de conexión. NodeUnion utiliza el núcleo mihomo. Necesitas tu propio enlace de suscripción o un archivo YAML compatible con Clash.
 
 Elige **ARM64** para la mayoría de los teléfonos Android, ARMv7 para equipos ARM de 32 bits y x86_64 para emuladores compatibles. El archivo [AAB][aab] se usa para publicar en Google Play. No hay versión para iOS.
 

@@ -6,8 +6,6 @@
 
 <!-- /languages -->
 
-在 Android、Windows、macOS 和 Linux 管理多個機場訂閱，匯入 Clash YAML 設定檔並比較節點延遲。NodeUnion 採用 mihomo 核心，請自備訂閱網址或設定檔。
-
 ## 下載 [v0.2.4][release]
 
 | 平台 | 下載 |
@@ -18,6 +16,8 @@
 | **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
 [SHA-256][sums] · [歷史版本](../downloads.md) · [GitHub Releases](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+在 Android、Windows、macOS 和 Linux 管理多個機場訂閱，匯入 Clash YAML 設定檔並比較節點延遲。NodeUnion 採用 mihomo 核心，請自備訂閱網址或設定檔。
 
 大多數 Android 手機請選 **ARM64**，舊款 32 位元 ARM 裝置選 ARMv7，x86_64 模擬器選同名 APK。[AAB][aab] 僅供 Google Play 發佈。目前沒有 iOS 版本。
 

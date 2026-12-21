@@ -6,8 +6,6 @@
 
 <!-- /languages -->
 
-Android、Windows、macOS、Linux で複数のサブスクリプションを管理し、ノードの遅延や出口 IP を確認できます。NodeUnion は mihomo を使用します。プロキシの契約または Clash 用の YAML 設定ファイルを別途ご用意ください。
-
 ## ダウンロード [v0.2.4][release]
 
 | 対応 OS | ダウンロード |
@@ -18,6 +16,8 @@ Android、Windows、macOS、Linux で複数のサブスクリプションを管�
 | **Linux x64** | **[AppImage][appimage]** · [Debian / Ubuntu DEB][deb] · [Fedora RPM][rpm] |
 
 [SHA-256][sums] · [過去のバージョン](../downloads.md) · [GitHub Releases](https://github.com/maiyulao/NodeUnion/releases/latest)
+
+Android、Windows、macOS、Linux で複数のサブスクリプションを管理し、ノードの遅延や出口 IP を確認できます。NodeUnion は mihomo を使用します。プロキシの契約または Clash 用の YAML 設定ファイルを別途ご用意ください。
 
 多くの Android 端末では **ARM64** を選びます。32 ビット ARM 端末は ARMv7、x86_64 のエミュレーターは x86_64 が対象です。[AAB][aab] は Google Play 配信用です。iOS 版はありません。
 
